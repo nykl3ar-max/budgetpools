@@ -132,11 +132,11 @@ Main components:
 
 ## Update check
 
-The settings offer a manual update check. The app reads the latest release from the public release repository `nykl3ar-max/Budgetpools-releases`, with the private source repository as a fallback, compares the tag with the installed version and, if a newer version exists, downloads the APK and hands it to the Android installer.
+The settings offer a manual update check. The app reads the latest release from the release repository `nykl3ar-max/Budgetpools-releases`, with this repository as a fallback, compares the tag with the installed version and, if a newer version exists, downloads the APK and hands it to the Android installer.
 
 - The file is downloaded into the app cache and passed to the system installer; the app never installs anything silently.
 - Android 8 and newer needs the "install unknown apps" permission for Budgetpools once. When it is missing, the app opens the matching settings screen.
-- The source code stays in the private repository `nykl3ar-max/Budgetpools`. The public repository only carries the release APKs, no source.
+- The source code lives in `nykl3ar-max/Budgetpools`. The release repository `nykl3ar-max/Budgetpools-releases` only carries the release APKs, no source.
 
 ## Privacy
 
