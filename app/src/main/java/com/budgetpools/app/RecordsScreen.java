@@ -1,5 +1,6 @@
 package com.budgetpools.app;
 
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
@@ -9,11 +10,15 @@ import android.widget.TextView;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
-/** Booking history with one filter row, key figures and day groups. */
+/** Monthly review: one financial month at a time, with figures, categories and day groups. */
 public class RecordsScreen {
 
     static String filterKey(int index) {
@@ -123,13 +128,49 @@ public class RecordsScreen {
                 }));
         col.addView(titleRow);
 
-        final String monthKey = a.recordsAllTime ? null : MonthEngine.currentKey(a);
+        // Month navigation
+        if (!a.recordsAllTime) {
+            LinearLayout monthBar = Ui.row(a);
+            monthBar.setBackground(Ui.shape(a, Ui.pal.surface, 12, Ui.pal.divider));
+            monthBar.setPadding(Ui.dp(a, 12), Ui.dp(a, 6), Ui.dp(a, 12), Ui.dp(a, 6));
+            LinearLayout.LayoutParams monthParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            monthParams.topMargin = Ui.dp(a, 12);
+            monthBar.addView(Ui.link(a, a.getString(R.string.month_prev), Ui.pal.text,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            a.recordsMonthOffset--;
+                            a.render();
+                        }
+                    }));
+            TextView label = Ui.amount(a,
+                    MonthEngine.labelForOffset(a, a.recordsMonthOffset), 15, Ui.pal.text, true);
+            label.setGravity(Gravity.CENTER);
+            monthBar.addView(label, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            final boolean canForward = a.recordsMonthOffset < 0;
+            monthBar.addView(Ui.link(a, a.getString(R.string.month_next),
+                    canForward ? Ui.pal.text : Ui.pal.muted, new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            if (canForward) {
+                                a.recordsMonthOffset++;
+                                a.render();
+                            }
+                        }
+                    }));
+            col.addView(monthBar, monthParams);
+        }
 
-        // Key figures for the selected period, independent of the type filter
+        final String monthKey = a.recordsAllTime ? null
+                : MonthEngine.keyForOffset(a, a.recordsMonthOffset);
+
+        // Key figures for the selected period
         LinearLayout summary = Ui.card(a);
         LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        summaryParams.topMargin = Ui.dp(a, 14);
+        summaryParams.topMargin = Ui.dp(a, 12);
         LinearLayout stats = Ui.row(a);
         stats.addView(Ui.stat(a, a.getString(R.string.records_filter_income),
                 Money.format(a.db.sumFor("income", monthKey)), Ui.pal.good),
@@ -143,6 +184,7 @@ public class RecordsScreen {
         summary.addView(stats);
         col.addView(summary, summaryParams);
 
+        // Filters
         String[] filters = {
                 a.getString(R.string.records_filter_all),
                 a.getString(R.string.records_filter_expenses),
@@ -172,8 +214,41 @@ public class RecordsScreen {
         chipScroll.addView(chipRow);
         col.addView(chipScroll);
 
-        List<Tx> entries = a.db.entries(filterKey(a.recordsFilter), 0, monthKey, 0);
+        // Category breakdown
+        List<Tx> expenses = a.db.entries("expense", 0, monthKey, 0);
+        long expenseTotal = 0;
+        for (Tx t : expenses) {
+            expenseTotal += t.amount;
+        }
+        if (expenseTotal > 0) {
+            Map<Long, Long> byCategory = new LinkedHashMap<>();
+            for (Tx t : expenses) {
+                Long current = byCategory.get(t.categoryId);
+                byCategory.put(t.categoryId, current == null ? t.amount : current + t.amount);
+            }
+            List<Map.Entry<Long, Long>> sorted = new ArrayList<>(byCategory.entrySet());
+            Collections.sort(sorted, new Comparator<Map.Entry<Long, Long>>() {
+                @Override
+                public int compare(Map.Entry<Long, Long> first, Map.Entry<Long, Long> second) {
+                    return Long.compare(second.getValue(), first.getValue());
+                }
+            });
 
+            LinearLayout card = Ui.card(a);
+            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            cardParams.topMargin = Ui.dp(a, 14);
+            card.addView(Ui.sectionLabel(a, a.getString(R.string.expense_by_category)));
+            for (int i = 0; i < Math.min(5, sorted.size()); i++) {
+                Map.Entry<Long, Long> entry = sorted.get(i);
+                card.addView(categoryRow(a, Text.categoryName(a, entry.getKey()),
+                        entry.getValue(), expenseTotal));
+            }
+            col.addView(card, cardParams);
+        }
+
+        // Day groups
+        List<Tx> entries = a.db.entries(filterKey(a.recordsFilter), 0, monthKey, 0);
         if (entries.isEmpty()) {
             TextView empty = Ui.muted(a, a.getString(R.string.records_empty), 13);
             empty.setPadding(0, Ui.dp(a, 18), 0, 0);
@@ -214,5 +289,27 @@ public class RecordsScreen {
 
         scroll.addView(col);
         return scroll;
+    }
+
+    private static View categoryRow(MainActivity a, String name, long amount, long total) {
+        LinearLayout row = Ui.column(a);
+        row.setPadding(0, Ui.dp(a, 10), 0, 0);
+
+        LinearLayout top = Ui.row(a);
+        top.addView(Ui.text(a, name, 13, Ui.pal.text, false),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        top.addView(Ui.muted(a, Ui.percent(amount, total), 11));
+        TextView value = Ui.amount(a, Money.format(amount), 13, Ui.pal.text, true);
+        value.setPadding(Ui.dp(a, 8), 0, 0, 0);
+        top.addView(value);
+        row.addView(top);
+
+        Bar bar = new Bar(a);
+        bar.set(Ui.fraction(amount, total), Ui.pal.accent, Ui.pal.divider);
+        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 4));
+        barParams.topMargin = Ui.dp(a, 6);
+        row.addView(bar, barParams);
+        return row;
     }
 }

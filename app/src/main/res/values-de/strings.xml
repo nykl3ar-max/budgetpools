@@ -270,5 +270,13 @@
     <string name="yesterday">Gestern</string>
     <string name="pools_count">Pools (%1$d)</string>
     <string name="paid_short">Bezahlt</string>
+    <string name="month_prev">Zurück</string>
+    <string name="month_next">Weiter</string>
+    <string name="days_left">noch %1$d Tage</string>
+    <string name="expense_by_category">Ausgaben nach Kategorie</string>
+    <string name="fixed_open_line">%1$d offen · %2$s</string>
+    <string name="fixed_all_paid">Alle Fixkosten bezahlt</string>
+    <string name="action_pay_all">Alle bezahlen</string>
+    <string name="open_items">Diesen Monat erledigen</string>
 
 </resources>

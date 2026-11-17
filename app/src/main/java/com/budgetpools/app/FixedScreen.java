@@ -151,6 +151,34 @@ public class FixedScreen {
         return scroll;
     }
 
+    /** Books every open manual fixed cost of the current month at once. */
+    static void payAllOpen(final MainActivity a) {
+        List<Pool> pools = a.db.pools();
+        if (pools.isEmpty()) {
+            a.toast(a.getString(R.string.err_pool_required));
+            return;
+        }
+        String monthKey = MonthEngine.currentKey(a);
+        boolean globalAuto = Prefs.autoFixed(a);
+        long now = System.currentTimeMillis();
+        int paid = 0;
+        for (FixedCost f : a.db.fixedCosts()) {
+            boolean automatic = f.auto == 1 || (f.auto == -1 && globalAuto);
+            if (automatic || monthKey.equals(f.paidMonth)) {
+                continue;
+            }
+            long poolId = f.poolId > 0 ? f.poolId : pools.get(0).id;
+            a.db.addEntry("expense", f.amount, poolId, 0, 0,
+                    a.getString(R.string.auto_fixed_note, f.name), now);
+            a.db.markFixedPaid(f.id, monthKey);
+            paid++;
+        }
+        if (paid == 0) {
+            a.toast(a.getString(R.string.fixed_all_paid));
+        }
+        a.render();
+    }
+
     private static View fixedRow(final MainActivity a, final FixedCost f, final String monthKey) {
         final boolean paid = monthKey.equals(f.paidMonth);
         boolean automatic = f.auto == 1 || (f.auto == -1 && Prefs.autoFixed(a));

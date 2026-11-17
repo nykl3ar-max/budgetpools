@@ -270,5 +270,13 @@
     <string name="yesterday">Yesterday</string>
     <string name="pools_count">Pools (%1$d)</string>
     <string name="paid_short">Paid</string>
+    <string name="month_prev">Back</string>
+    <string name="month_next">Next</string>
+    <string name="days_left">%1$d days left</string>
+    <string name="expense_by_category">Expenses by category</string>
+    <string name="fixed_open_line">%1$d open · %2$s</string>
+    <string name="fixed_all_paid">All fixed costs paid</string>
+    <string name="action_pay_all">Pay all</string>
+    <string name="open_items">To do this month</string>
 
 </resources>

@@ -39,6 +39,29 @@ public class MonthEngine {
         return key(System.currentTimeMillis(), Prefs.monthStart(c));
     }
 
+    /** Key of the financial month shifted by the given number of months. */
+    public static String keyForOffset(Context c, int offset) {
+        Calendar cal = startOf(System.currentTimeMillis(), Prefs.monthStart(c));
+        cal.add(Calendar.MONTH, offset);
+        return String.format(Locale.US, "%04d-%02d",
+                cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1);
+    }
+
+    public static String labelForOffset(Context c, int offset) {
+        Calendar cal = startOf(System.currentTimeMillis(), Prefs.monthStart(c));
+        cal.add(Calendar.MONTH, offset);
+        Locale locale = c.getResources().getConfiguration().getLocales().get(0);
+        if (locale == null) {
+            locale = Locale.getDefault();
+        }
+        SimpleDateFormat format = new SimpleDateFormat("LLLL yyyy", locale);
+        String text = format.format(new Date(cal.getTimeInMillis()));
+        if (!text.isEmpty()) {
+            text = text.substring(0, 1).toUpperCase(locale) + text.substring(1);
+        }
+        return text;
+    }
+
     public static String label(Context c) {
         Calendar cal = startOf(System.currentTimeMillis(), Prefs.monthStart(c));
         Locale locale = c.getResources().getConfiguration().getLocales().get(0);

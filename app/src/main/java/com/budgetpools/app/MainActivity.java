@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
     boolean unlocked;
     int recordsFilter = 0;
     boolean recordsAllTime;
+    int recordsMonthOffset = 0;
 
     private FrameLayout content;
     private LinearLayout nav;

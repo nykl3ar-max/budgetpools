@@ -4,7 +4,7 @@ Budgetpools is a local-first budgeting app for Android. It organises a monthly b
 
 The app is written in Java against the Android framework only. It has no third-party runtime dependencies, no analytics, no advertising and no background services.
 
-Current release: **v1.0.2** (Android 7.0 and newer)
+Current release: **v1.0.3** (Android 7.0 and newer)
 
 ## Offline by design
 
@@ -60,7 +60,16 @@ Current release: **v1.0.2** (Android 7.0 and newer)
 
 The interface is deliberately plain: flat surfaces, one accent colour per element, no gradients, no illustrations, no emojis. Light and dark themes use the same layout.
 
-Navigation is limited to four tabs: Start, Records, Fixed costs and Settings. The start screen is the single hub. It shows the greeting, the total budget with all three values, quick actions for a new entry and a transfer, the cash balance, the pools and the recent activity. A pool is opened with a tap and offers its detail and actions in one place, instead of showing four separate links on every card.
+### Structure
+
+Navigation is limited to four tabs and each tab has one job.
+
+1. **Start** answers "where do I stand right now". It covers the current financial month only: greeting, days left, total budget with amount, percentage, bar and status, three headline figures, quick actions, the pools, cash, what is still open in fixed costs, and the latest bookings.
+2. **Records** is the monthly review. It shows one financial month at a time with a month selector, key figures for that month, a breakdown of expenses by category, a type filter and the entries grouped by day.
+3. **Fixed costs** handles the monthly obligations: total, automatic and manual items, the global deduction rule, the income rule, and the mark-as-paid flow.
+4. **Settings** holds language, name, currency, appearance, month start day, backup, app lock, categories, rollover and the update check.
+
+The screen flow follows the month: start it with income and fixed costs, book day to day from the start screen, review the month in records, and let the rollover rule carry or reset what is left.
 
 All booking types (expense, income, saving, cash in, cash out, transfer) are handled by one form. The type chips inside that form show or hide only the fields that are needed, so a booking is two taps away from the start screen. A floating button on the start and records screens opens that form from anywhere.
 
@@ -69,12 +78,14 @@ To make the state readable at a glance:
 - Every pool and the total budget carry a status label: on track, low below 20 percent, empty at zero.
 - Amounts use tabular figures so columns align, and the progress bars show the remaining share directly under the figures.
 - The total card adds three headline figures: available per remaining day, income this month and expenses this month.
-- The records screen shows income, expenses and savings for the selected period above the list, and groups entries by day with the daily net amount.
+- The records screen shows income, expenses and savings for the selected month above the list, groups entries by day with the daily net amount, and ranks the month expenses by category with share bars.
+- Earlier financial months can be reviewed with the month selector, including their figures and category breakdown.
+- Open manual fixed costs are visible on the start screen with their count and sum, and can be booked in one step with "Pay all".
 - Pool cards use a border in their own colour, so a pool can be recognised without reading the name.
 
 ## Installation
 
-1. Download `Budgetpools-v1.0.2.apk` from the releases page.
+1. Download `Budgetpools-v1.0.3.apk` from the releases page.
 2. Allow installation from unknown sources for the file manager or browser you use.
 3. Open the APK and install it.
 

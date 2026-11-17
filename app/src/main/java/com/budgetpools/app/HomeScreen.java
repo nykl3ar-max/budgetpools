@@ -39,8 +39,9 @@ public class HomeScreen {
         col.setPadding(Ui.dp(a, 20), Ui.dp(a, 22), Ui.dp(a, 20), Ui.dp(a, 96));
 
         col.addView(Ui.heading(a, greeting(a), 24));
-        TextView monthLine = Ui.muted(a, a.getString(R.string.financial_month,
-                MonthEngine.label(a)), 12);
+        String monthText = a.getString(R.string.financial_month, MonthEngine.label(a))
+                + " · " + a.getString(R.string.days_left, MonthEngine.remainingDays(a));
+        TextView monthLine = Ui.muted(a, monthText, 12);
         monthLine.setPadding(0, Ui.dp(a, 5), 0, Ui.dp(a, 18));
         col.addView(monthLine);
 
@@ -210,8 +211,16 @@ public class HomeScreen {
         // Fixed costs
         List<FixedCost> fixed = a.db.fixedCosts();
         long fixedTotal = 0;
+        int openCount = 0;
+        long openSum = 0;
+        boolean globalAuto = Prefs.autoFixed(a);
         for (FixedCost f : fixed) {
             fixedTotal += f.amount;
+            boolean automatic = f.auto == 1 || (f.auto == -1 && globalAuto);
+            if (!automatic && !monthKey.equals(f.paidMonth)) {
+                openCount++;
+                openSum += f.amount;
+            }
         }
         LinearLayout fixedCard = Ui.card(a);
         fixedCard.setPadding(Ui.dp(a, 16), Ui.dp(a, 14), Ui.dp(a, 16), Ui.dp(a, 14));
@@ -234,6 +243,24 @@ public class HomeScreen {
                 Money.format(fixedTotal)), 16, Ui.pal.text, true);
         fixedAmount.setPadding(0, Ui.dp(a, 5), 0, 0);
         fixedCard.addView(fixedAmount);
+
+        LinearLayout openRow = Ui.row(a);
+        openRow.setPadding(0, Ui.dp(a, 8), 0, 0);
+        if (openCount > 0) {
+            openRow.addView(Ui.muted(a, a.getString(R.string.fixed_open_line, openCount,
+                    Money.format(openSum)), 12),
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            openRow.addView(Ui.link(a, a.getString(R.string.action_pay_all), Ui.pal.text,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            FixedScreen.payAllOpen(a);
+                        }
+                    }));
+        } else {
+            openRow.addView(Ui.muted(a, a.getString(R.string.fixed_all_paid), 12));
+        }
+        fixedCard.addView(openRow);
         fixedCard.setClickable(true);
         fixedCard.setOnClickListener(new View.OnClickListener() {
             @Override
