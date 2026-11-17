@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="app_name">Budgetpools</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Start</string>
+    <string name="nav_pools">Pools</string>
+    <string name="nav_records">Buchungen</string>
+    <string name="nav_fixed">Fixkosten</string>
+    <string name="nav_settings">Einstellungen</string>
+
+    <!-- Setup -->
+    <string name="setup_title">Willkommen bei Budgetpools</string>
+    <string name="setup_subtitle">Wähle Sprache und Währung. Alles Weitere lässt sich später in den Einstellungen ändern.</string>
+    <string name="setup_language">Sprache</string>
+    <string name="setup_currency">Währung</string>
+    <string name="setup_name">Dein Name (optional)</string>
+    <string name="setup_name_hint">Name</string>
+    <string name="setup_skip">Überspringen</string>
+    <string name="setup_start">Loslegen</string>
+
+    <!-- Greeting -->
+    <string name="greet_morning">Guten Morgen</string>
+    <string name="greet_afternoon">Guten Tag</string>
+    <string name="greet_evening">Guten Abend</string>
+    <string name="greeting_with_name">%1$s, %2$s</string>
+
+    <!-- Home -->
+    <string name="home_total">Gesamtbudget</string>
+    <string name="home_of">von %1$s</string>
+    <string name="percent_remaining">noch %1$s %%</string>
+    <string name="home_cash">Bargeld</string>
+    <string name="home_cash_in">Bar-Einnahme</string>
+    <string name="home_cash_out">Bar-Ausgabe</string>
+    <string name="home_cash_all">Bar-Buchungen</string>
+    <string name="home_pools">Pools</string>
+    <string name="home_new_pool">Neuer Pool</string>
+    <string name="home_fixed">Fixkosten</string>
+    <string name="home_manage">Verwalten</string>
+    <string name="home_recent">Letzte Buchungen</string>
+    <string name="home_all">Alle</string>
+    <string name="home_saved_month">Diesen Monat gespart: %1$s</string>
+    <string name="home_no_pools">Noch keine Pools. Lege den ersten Pool an, um zu starten.</string>
+    <string name="home_no_activity">Noch keine Buchungen.</string>
+    <string name="home_fixed_month">%1$s pro Monat</string>
+    <string name="financial_month">Finanzmonat: %1$s</string>
+
+    <!-- Actions -->
+    <string name="action_expense">Ausgabe</string>
+    <string name="action_income">Einnahme</string>
+    <string name="action_saving">Sparen</string>
+    <string name="action_edit">Bearbeiten</string>
+    <string name="action_delete">Löschen</string>
+    <string name="action_add">Hinzufügen</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_save">Speichern</string>
+    <string name="action_ok">OK</string>
+    <string name="action_close">Schließen</string>
+    <string name="action_move">Geld verschieben</string>
+    <string name="action_rename">Umbenennen</string>
+    <string name="action_hide">Ausblenden</string>
+    <string name="action_show">Einblenden</string>
+    <string name="action_choose">Auswählen</string>
+    <string name="action_add_entry">Neue Buchung</string>
+    <string name="action_confirm">Bestätigen</string>
+    <string name="action_back">Zurück</string>
+
+    <!-- Transaction types -->
+    <string name="type_income">Einnahme</string>
+    <string name="type_expense">Ausgabe</string>
+    <string name="type_saving">Sparen</string>
+    <string name="type_cash_in">Bar-Einnahme</string>
+    <string name="type_cash_out">Bar-Ausgabe</string>
+    <string name="type_transfer">Umbuchung</string>
+
+    <!-- Pool dialogs -->
+    <string name="pool_new_title">Neuer Pool</string>
+    <string name="pool_edit_title">Pool bearbeiten</string>
+    <string name="field_name">Name</string>
+    <string name="field_budget">Monatliches Budget</string>
+    <string name="field_balance">Aktueller Betrag</string>
+    <string name="field_amount">Betrag</string>
+    <string name="field_note">Notiz (optional)</string>
+    <string name="field_date">Datum</string>
+    <string name="field_category">Kategorie</string>
+    <string name="field_pool">Pool</string>
+    <string name="field_color">Farbe</string>
+    <string name="field_month_end">Am Monatsende</string>
+    <string name="field_to_pool">Ziel-Pool</string>
+    <string name="field_from_pool">Quell-Pool</string>
+    <string name="field_automatic">Abrechnung</string>
+    <string name="field_german_name">Deutscher Name</string>
+    <string name="field_english_name">Englischer Name</string>
+    <string name="field_type">Art</string>
+    <string name="field_none">Keine</string>
+    <string name="field_optional">optional</string>
+
+    <string name="rollover_global">Globale Einstellung nutzen</string>
+    <string name="rollover_carry">Restbetrag übertragen</string>
+    <string name="rollover_reset">Auf Budget zurücksetzen</string>
+
+    <string name="err_name_required">Bitte einen Namen eingeben.</string>
+    <string name="err_amount_invalid">Bitte einen gültigen Betrag eingeben.</string>
+    <string name="err_pool_required">Bitte einen Pool auswählen.</string>
+    <string name="err_same_pool">Bitte zwei verschiedene Pools auswählen.</string>
+
+    <!-- Pools screen -->
+    <string name="pools_title">Pools</string>
+    <string name="pools_subtitle">Gesamtbudget %1$s von %2$s</string>
+    <string name="pools_empty">Noch keine Pools. Lege einen Pool mit Budget und Farbe an.</string>
+    <string name="pools_move_title">Geld verschieben</string>
+    <string name="move_note">Umbuchung zwischen Pools</string>
+    <string name="pool_budget_line">Budget %1$s</string>
+    <string name="pool_rollover_line">Monatsende: %1$s</string>
+
+    <!-- Records -->
+    <string name="records_title">Buchungen</string>
+    <string name="records_filter_all">Alle</string>
+    <string name="records_filter_expenses">Ausgaben</string>
+    <string name="records_filter_income">Einnahmen</string>
+    <string name="records_filter_savings">Sparen</string>
+    <string name="records_filter_cash">Bargeld</string>
+    <string name="records_empty">Keine Buchungen in diesem Zeitraum.</string>
+    <string name="this_month">Dieser Monat</string>
+    <string name="all_time">Gesamter Zeitraum</string>
+    <string name="records_scope">Zeitraum</string>
+    <string name="tx_detail_title">Buchung</string>
+    <string name="tx_delete_confirm">Diese Buchung löschen? Der Betrag wird dem Pool wieder gutgeschrieben.</string>
+    <string name="tx_cash_note">Bargeld wird getrennt von den Pools geführt.</string>
+
+    <!-- Fixed costs -->
+    <string name="fixed_title">Fixkosten</string>
+    <string name="fixed_subtitle">Regelmäßige monatliche Ausgaben</string>
+    <string name="fixed_new">Neue Fixkosten</string>
+    <string name="fixed_auto">Automatisch abziehen</string>
+    <string name="fixed_manual">Manuell eintragen</string>
+    <string name="fixed_mark_paid">Als bezahlt eintragen</string>
+    <string name="fixed_paid">Diesen Monat bezahlt</string>
+    <string name="fixed_monthly_total">Monatlich gesamt: %1$s</string>
+    <string name="fixed_empty">Noch keine Fixkosten.</string>
+    <string name="fixed_global_auto">Fixkosten automatisch abziehen</string>
+    <string name="fixed_global_auto_desc">Gilt zu Beginn jedes Finanzmonats für Fixkosten mit der globalen Regel.</string>
+    <string name="fixed_income_section">Einkommen</string>
+    <string name="fixed_open">Fixkosten öffnen</string>
+    <string name="fixed_pool_line">Pool: %1$s</string>
+    <string name="fixed_manual_hint">Manuelle Fixkosten werden erst beim Eintragen als bezahlt abgezogen.</string>
+
+    <!-- Cash -->
+    <string name="cash_title">Bargeld</string>
+    <string name="cash_balance">Bargeldbestand</string>
+    <string name="cash_history">Bar-Buchungen</string>
+    <string name="cash_empty">Noch keine Bar-Buchungen.</string>
+    <string name="cash_hint">Bargeld wird getrennt von den Pools geführt.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_general">Allgemein</string>
+    <string name="settings_language">Sprache</string>
+    <string name="settings_name">Name</string>
+    <string name="settings_name_none">Nicht gesetzt</string>
+    <string name="settings_name_remove">Name entfernen</string>
+    <string name="settings_currency">Währung</string>
+    <string name="settings_theme">Darstellung</string>
+    <string name="settings_theme_light">Hell</string>
+    <string name="settings_theme_dark">Dunkel</string>
+    <string name="settings_theme_system">Systemstandard</string>
+    <string name="settings_month_start">Starttag des Finanzmonats</string>
+    <string name="settings_month_start_value">Tag %1$d</string>
+    <string name="settings_applock">App-Sperre</string>
+    <string name="settings_applock_desc">Beim Öffnen der App Geräte-PIN, Muster oder Biometrie verlangen.</string>
+
+    <string name="settings_finance">Budget</string>
+    <string name="settings_income">Einkommen</string>
+    <string name="settings_income_fixed">Festes monatliches Einkommen</string>
+    <string name="settings_income_manual">Jeden Monat manuell eintragen</string>
+    <string name="settings_income_amount">Monatliches Einkommen</string>
+    <string name="settings_rollover">Restbetrag übertragen</string>
+    <string name="settings_rollover_desc">Standardeinstellung für Pools, die der globalen Regel folgen.</string>
+    <string name="settings_total_color">Farbe des Gesamtbudgets</string>
+    <string name="settings_categories">Kategorien verwalten</string>
+
+    <string name="settings_data">Daten</string>
+    <string name="settings_export">Backup exportieren</string>
+    <string name="settings_export_desc">Alle Daten als eine JSON-Datei auf diesem Gerät speichern.</string>
+    <string name="settings_import">Backup importieren</string>
+    <string name="settings_import_desc">Pools, Buchungen, Fixkosten und Einstellungen aus einer Sicherungsdatei wiederherstellen.</string>
+    <string name="settings_reset">Alle Daten zurücksetzen</string>
+    <string name="settings_reset_desc">Löscht alle Finanzdaten nach zwei Bestätigungen.</string>
+
+    <string name="settings_about">Über die App</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_check_update">Nach Updates suchen</string>
+    <string name="settings_update_desc">Nutzt eine Internetverbindung nur, wenn du diese Schaltfläche antippst.</string>
+
+    <!-- Categories -->
+    <string name="categories_title">Kategorien</string>
+    <string name="categories_presets">Vorlagen</string>
+    <string name="categories_custom">Eigene Kategorien</string>
+    <string name="categories_new">Neue Kategorie</string>
+    <string name="categories_empty">Noch keine eigenen Kategorien.</string>
+    <string name="categories_hint">Vorlagen lassen sich aus- und wieder einblenden. Eigene Kategorien lassen sich umbenennen oder löschen.</string>
+    <string name="categories_hidden">Ausgeblendet</string>
+    <string name="categories_edit_title">Kategorie bearbeiten</string>
+
+    <string name="preset_fuel">Tanken</string>
+    <string name="preset_groceries">Lebensmittel</string>
+    <string name="preset_tobacco">Tabak</string>
+    <string name="preset_leisure">Freizeit</string>
+    <string name="preset_subscriptions">Abos</string>
+    <string name="uncategorized">Ohne Kategorie</string>
+
+    <!-- Backup -->
+    <string name="backup_file_name">budgetpools-backup.json</string>
+    <string name="backup_saved">Backup gespeichert.</string>
+    <string name="backup_imported">Backup wiederhergestellt. Alle Daten wurden ersetzt.</string>
+    <string name="backup_import_confirm">Alle aktuellen Daten durch dieses Backup ersetzen?</string>
+    <string name="backup_import_failed">Import fehlgeschlagen: %1$s</string>
+    <string name="backup_export_failed">Export fehlgeschlagen: %1$s</string>
+    <string name="backup_invalid">Die Datei ist kein gültiges Budgetpools-Backup.</string>
+
+    <!-- Updates -->
+    <string name="update_checking">Suche nach Updates</string>
+    <string name="update_available">Version %1$s ist verfügbar. Du nutzt %2$s.</string>
+    <string name="update_none">Du nutzt bereits die aktuelle Version (%1$s).</string>
+    <string name="update_offline">Keine Internetverbindung. Die Update-Prüfung ist derzeit nicht möglich.</string>
+    <string name="update_unavailable">Release-Informationen konnten nicht gelesen werden (HTTP %1$d). Das Repository ist nicht öffentlich erreichbar.</string>
+    <string name="update_download">Herunterladen</string>
+    <string name="update_later">Später</string>
+    <string name="update_no_asset">Das Release enthält keine APK-Datei.</string>
+    <string name="update_title">Update</string>
+
+    <!-- Reset -->
+    <string name="reset_title">Alle Daten löschen?</string>
+    <string name="reset_body">Alle Pools, Buchungen, Fixkosten und Einstellungen werden gelöscht. Das kann nicht rückgängig gemacht werden.</string>
+    <string name="reset_confirm">Alle Daten löschen</string>
+    <string name="reset_second">Bist du sicher? Alle Daten werden dauerhaft entfernt.</string>
+    <string name="reset_done">Alle Daten gelöscht.</string>
+
+    <!-- Lock -->
+    <string name="lock_title">Budgetpools ist gesperrt</string>
+    <string name="lock_body">Mit Geräte-PIN, Muster oder Biometrie entsperren.</string>
+    <string name="lock_unlock">Entsperren</string>
+    <string name="lock_no_credential">Bitte zuerst eine Geräte-PIN, ein Muster oder Biometrie einrichten.</string>
+
+    <!-- Notes -->
+    <string name="auto_income_note">Monatliches Einkommen</string>
+    <string name="auto_fixed_note">Fixkosten: %1$s</string>
+    <string name="auto_reset_note">Pool auf Standardbudget zurückgesetzt</string>
+
+    <string name="saved_label">Gespart</string>
+    <string name="confirm_delete_pool">Diesen Pool mit allen Buchungen löschen?</string>
+    <string name="confirm_delete_category">Diese Kategorie löschen? Beträge bestehender Buchungen bleiben erhalten.</string>
+    <string name="confirm_delete_fixed">Diese Fixkosten löschen?</string>
+    <string name="currency_dialog_title">Währung</string>
+    <string name="color_dialog_title">Farbe</string>
+    <string name="name_dialog_title">Dein Name</string>
+    <string name="month_day_title">Starttag des Finanzmonats</string>
+    <string name="total_line">Gesamt</string>
+
+</resources>

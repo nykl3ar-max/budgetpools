@@ -1,0 +1,250 @@
+package com.budgetpools.app;
+
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+/** Small design system: flat surfaces, one accent colour per element, no gradients. */
+public class Ui {
+
+    public static boolean dark;
+    public static Pal pal = Pal.LIGHT;
+
+    /** Muted accent colours that stay readable on light and dark surfaces. */
+    public static final int[] POOL_COLORS = {
+            0xFF4C6FFF, 0xFF2E7D6B, 0xFF7A5AF8, 0xFFB45309, 0xFF0E7490, 0xFF7C6A00,
+            0xFFB4436C, 0xFF3F5C7A, 0xFF5B6B2F, 0xFF6B4E9E, 0xFF1F6F8B, 0xFF8A5A44
+    };
+
+    public static class Pal {
+        public final int bg;
+        public final int surface;
+        public final int surfaceAlt;
+        public final int text;
+        public final int muted;
+        public final int divider;
+        public final int accent;
+        public final int onAccent;
+        public final int warn;
+        public final int danger;
+        public final int good;
+
+        Pal(int bg, int surface, int surfaceAlt, int text, int muted, int divider,
+            int accent, int onAccent, int good, int warn, int danger) {
+            this.bg = bg;
+            this.surface = surface;
+            this.surfaceAlt = surfaceAlt;
+            this.text = text;
+            this.muted = muted;
+            this.divider = divider;
+            this.accent = accent;
+            this.onAccent = onAccent;
+            this.good = good;
+            this.warn = warn;
+            this.danger = danger;
+        }
+
+        static final Pal LIGHT = new Pal(
+                0xFFF6F6F7, 0xFFFFFFFF, 0xFFF0F1F3, 0xFF17191C, 0xFF6B7280, 0xFFE3E4E8,
+                0xFF21262E, 0xFFFFFFFF, 0xFF1E7A5A, 0xFFB45309, 0xFFB42318);
+
+        static final Pal DARK = new Pal(
+                0xFF101214, 0xFF181B1E, 0xFF20252A, 0xFFECEEF0, 0xFF9AA3AC, 0xFF2A3036,
+                0xFFE7E9EC, 0xFF14171A, 0xFF4FB08C, 0xFFE0A458, 0xFFEF8778);
+    }
+
+    public static void init(boolean isDark) {
+        dark = isDark;
+        pal = isDark ? Pal.DARK : Pal.LIGHT;
+    }
+
+    public static int dp(Context c, float v) {
+        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v,
+                c.getResources().getDisplayMetrics()));
+    }
+
+    public static GradientDrawable shape(Context c, int fill, float radiusDp, Integer strokeColor) {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.RECTANGLE);
+        g.setColor(fill);
+        g.setCornerRadius(dp(c, radiusDp));
+        if (strokeColor != null) {
+            g.setStroke(dp(c, 1), strokeColor);
+        }
+        return g;
+    }
+
+    public static GradientDrawable circle(int color) {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(color);
+        return g;
+    }
+
+    private static Drawable pressable(Context c, int fill, float radiusDp, Integer strokeColor) {
+        return new RippleDrawable(ColorStateList.valueOf(0x22808080),
+                shape(c, fill, radiusDp, strokeColor), null);
+    }
+
+    public static TextView text(Context c, CharSequence s, float sp, int color, boolean bold) {
+        TextView t = new TextView(c);
+        t.setText(s);
+        t.setTextSize(sp);
+        t.setTextColor(color);
+        t.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        t.setIncludeFontPadding(false);
+        return t;
+    }
+
+    public static TextView heading(Context c, String s, float sp) {
+        TextView t = text(c, s, sp, pal.text, true);
+        t.setLetterSpacing(-0.01f);
+        return t;
+    }
+
+    public static TextView muted(Context c, String s, float sp) {
+        return text(c, s, sp, pal.muted, false);
+    }
+
+    public static TextView sectionLabel(Context c, String s) {
+        TextView t = text(c, s, 12, pal.muted, true);
+        t.setLetterSpacing(0.08f);
+        t.setAllCaps(true);
+        return t;
+    }
+
+    public static LinearLayout column(Context c) {
+        LinearLayout l = new LinearLayout(c);
+        l.setOrientation(LinearLayout.VERTICAL);
+        return l;
+    }
+
+    public static LinearLayout row(Context c) {
+        LinearLayout l = new LinearLayout(c);
+        l.setOrientation(LinearLayout.HORIZONTAL);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        return l;
+    }
+
+    public static LinearLayout card(Context c) {
+        LinearLayout l = column(c);
+        l.setPadding(dp(c, 16), dp(c, 16), dp(c, 16), dp(c, 16));
+        l.setBackground(shape(c, pal.surface, 14, pal.divider));
+        return l;
+    }
+
+    public static LinearLayout.LayoutParams lp(int width, int height) {
+        return new LinearLayout.LayoutParams(width, height);
+    }
+
+    public static LinearLayout.LayoutParams lpWeight(float weight) {
+        return new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight);
+    }
+
+    public static View spacer(Context c, int heightDp) {
+        View v = new View(c);
+        v.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, heightDp)));
+        return v;
+    }
+
+    public static View hline(Context c) {
+        View v = new View(c);
+        v.setBackgroundColor(pal.divider);
+        v.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(c, 1))));
+        return v;
+    }
+
+    public static View dot(Context c, int color, int sizeDp) {
+        View v = new View(c);
+        v.setBackground(circle(color));
+        v.setLayoutParams(lp(dp(c, sizeDp), dp(c, sizeDp)));
+        return v;
+    }
+
+    public static TextView buttonPrimary(Context c, String label, View.OnClickListener l) {
+        TextView t = text(c, label, 15, pal.onAccent, true);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(c, 18), dp(c, 12), dp(c, 18), dp(c, 12));
+        t.setBackground(pressable(c, pal.accent, 10, null));
+        t.setOnClickListener(l);
+        t.setClickable(true);
+        return t;
+    }
+
+    public static TextView buttonSecondary(Context c, String label, View.OnClickListener l) {
+        TextView t = text(c, label, 15, pal.text, true);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(c, 18), dp(c, 12), dp(c, 18), dp(c, 12));
+        t.setBackground(pressable(c, 0x00000000, 10, pal.divider));
+        t.setOnClickListener(l);
+        t.setClickable(true);
+        return t;
+    }
+
+    public static TextView link(Context c, String label, int color, View.OnClickListener l) {
+        TextView t = text(c, label, 13, color, true);
+        t.setPadding(dp(c, 5), dp(c, 5), dp(c, 5), dp(c, 5));
+        t.setOnClickListener(l);
+        t.setClickable(true);
+        return t;
+    }
+
+    public static TextView chip(Context c, String label, boolean active, View.OnClickListener l) {
+        TextView t = text(c, label, 13, active ? pal.onAccent : pal.text, active);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(c, 12), dp(c, 7), dp(c, 12), dp(c, 7));
+        t.setBackground(pressable(c, active ? pal.accent : pal.surfaceAlt, 16, null));
+        t.setOnClickListener(l);
+        t.setClickable(true);
+        return t;
+    }
+
+    public static int statusColor(long balance, long budget, int base) {
+        if (balance <= 0) {
+            return pal.danger;
+        }
+        if (budget > 0 && balance * 100.0d / budget <= 20.0d) {
+            return pal.warn;
+        }
+        return base;
+    }
+
+    public static float fraction(long balance, long budget) {
+        if (budget <= 0) {
+            return 0f;
+        }
+        float f = (float) (balance / (double) budget);
+        if (f < 0f) {
+            return 0f;
+        }
+        return Math.min(1f, f);
+    }
+
+    public static String percent(long balance, long budget) {
+        if (budget <= 0) {
+            return "0%";
+        }
+        long pct = Math.round(balance * 100.0d / budget);
+        if (pct < 0) {
+            pct = 0;
+        }
+        return pct + "%";
+    }
+
+    public static View progress(Context c, long balance, long budget, int baseColor) {
+        Bar bar = new Bar(c);
+        bar.set(fraction(balance, budget), statusColor(balance, budget, baseColor), pal.divider);
+        LinearLayout.LayoutParams params = lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 7));
+        bar.setLayoutParams(params);
+        return bar;
+    }
+}

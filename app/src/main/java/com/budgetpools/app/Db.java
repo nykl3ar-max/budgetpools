@@ -1,0 +1,585 @@
+package com.budgetpools.app;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Local SQLite storage. The app never sends data anywhere, so this is the
+ * single source of truth for pools, entries, fixed costs and settings.
+ */
+public class Db extends SQLiteOpenHelper {
+
+    private static final String NAME = "budgetpools.db";
+    private static final int VERSION = 1;
+    private static Db instance;
+
+    private final Context ctx;
+
+    public static synchronized Db get(Context c) {
+        if (instance == null) {
+            instance = new Db(c.getApplicationContext());
+        }
+        return instance;
+    }
+
+    private Db(Context c) {
+        super(c, NAME, null, VERSION);
+        this.ctx = c;
+    }
+
+    @Override
+    public void onCreate(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE settings (k TEXT PRIMARY KEY, v TEXT)");
+        db.execSQL("CREATE TABLE pools ("
+                + "_id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, budget INTEGER NOT NULL DEFAULT 0,"
+                + " balance INTEGER NOT NULL DEFAULT 0, color INTEGER NOT NULL DEFAULT 0,"
+                + " rollover INTEGER NOT NULL DEFAULT -1, pos INTEGER NOT NULL DEFAULT 0)");
+        db.execSQL("CREATE TABLE entries ("
+                + "_id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, amount INTEGER NOT NULL,"
+                + " pool_id INTEGER NOT NULL DEFAULT 0, dst_pool_id INTEGER NOT NULL DEFAULT 0,"
+                + " category_id INTEGER NOT NULL DEFAULT 0, note TEXT, ts INTEGER NOT NULL, month_key TEXT)");
+        db.execSQL("CREATE TABLE fixed_costs ("
+                + "_id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, amount INTEGER NOT NULL,"
+                + " pool_id INTEGER NOT NULL DEFAULT 0, auto INTEGER NOT NULL DEFAULT -1, paid_month TEXT)");
+        db.execSQL("CREATE TABLE categories ("
+                + "_id INTEGER PRIMARY KEY AUTOINCREMENT, name_de TEXT NOT NULL, name_en TEXT NOT NULL,"
+                + " preset_key TEXT, hidden INTEGER NOT NULL DEFAULT 0, pos INTEGER NOT NULL DEFAULT 0)");
+        seedCategories(db);
+    }
+
+    @Override
+    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        // Version 1 is the first release, so there is nothing to migrate yet.
+    }
+
+    private static void seedCategories(SQLiteDatabase db) {
+        String[][] presets = {
+                {"fuel", "Tanken", "Fuel"},
+                {"groceries", "Lebensmittel", "Groceries"},
+                {"tobacco", "Tabak", "Tobacco"},
+                {"leisure", "Freizeit", "Leisure"},
+                {"subscriptions", "Abos", "Subscriptions"}
+        };
+        for (int i = 0; i < presets.length; i++) {
+            ContentValues v = new ContentValues();
+            v.put("name_de", presets[i][1]);
+            v.put("name_en", presets[i][2]);
+            v.put("preset_key", presets[i][0]);
+            v.put("hidden", 0);
+            v.put("pos", i);
+            db.insert("categories", null, v);
+        }
+    }
+
+    // ---------------------------------------------------------------- settings
+
+    public String get(String key, String def) {
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT v FROM settings WHERE k=?", new String[]{key})) {
+            if (c.moveToFirst()) {
+                String v = c.getString(0);
+                return v == null ? def : v;
+            }
+        }
+        return def;
+    }
+
+    public void put(String key, String value) {
+        ContentValues v = new ContentValues();
+        v.put("k", key);
+        v.put("v", value);
+        getWritableDatabase().insertWithOnConflict("settings", null, v, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    public long getLong(String key, long def) {
+        String v = get(key, null);
+        if (v == null) {
+            return def;
+        }
+        try {
+            return Long.parseLong(v);
+        } catch (NumberFormatException e) {
+            return def;
+        }
+    }
+
+    public void putLong(String key, long value) {
+        put(key, Long.toString(value));
+    }
+
+    public java.util.LinkedHashMap<String, String> allSettings() {
+        java.util.LinkedHashMap<String, String> out = new java.util.LinkedHashMap<>();
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT k, v FROM settings", null)) {
+            while (c.moveToNext()) {
+                out.put(c.getString(0), c.getString(1));
+            }
+        }
+        return out;
+    }
+
+    public boolean getBool(String key, boolean def) {
+        String v = get(key, null);
+        if (v == null) {
+            return def;
+        }
+        return "1".equals(v);
+    }
+
+    public void putBool(String key, boolean value) {
+        put(key, value ? "1" : "0");
+    }
+
+    // ------------------------------------------------------------------- pools
+
+    public List<Pool> pools() {
+        List<Pool> out = new ArrayList<>();
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT _id, name, budget, balance, color, rollover, pos FROM pools ORDER BY pos, _id", null)) {
+            while (c.moveToNext()) {
+                Pool p = new Pool();
+                p.id = c.getLong(0);
+                p.name = c.getString(1);
+                p.budget = c.getLong(2);
+                p.balance = c.getLong(3);
+                p.color = c.getInt(4);
+                p.rollover = c.getInt(5);
+                p.pos = c.getInt(6);
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    public Pool pool(long id) {
+        for (Pool p : pools()) {
+            if (p.id == id) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    public long insertPool(Pool p) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues v = poolValues(p);
+        v.put("pos", count("pools"));
+        return db.insert("pools", null, v);
+    }
+
+    public void updatePool(Pool p) {
+        ContentValues v = poolValues(p);
+        getWritableDatabase().update("pools", v, "_id=?", new String[]{Long.toString(p.id)});
+    }
+
+    private ContentValues poolValues(Pool p) {
+        ContentValues v = new ContentValues();
+        v.put("name", p.name);
+        v.put("budget", p.budget);
+        v.put("balance", p.balance);
+        v.put("color", p.color);
+        v.put("rollover", p.rollover);
+        return v;
+    }
+
+    public void deletePool(long id) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.delete("entries", "pool_id=? OR dst_pool_id=?", new String[]{Long.toString(id), Long.toString(id)});
+        db.delete("pools", "_id=?", new String[]{Long.toString(id)});
+    }
+
+    public void setPoolBalance(long id, long balance) {
+        ContentValues v = new ContentValues();
+        v.put("balance", balance);
+        getWritableDatabase().update("pools", v, "_id=?", new String[]{Long.toString(id)});
+    }
+
+    public void setPoolBudget(long id, long budget) {
+        ContentValues v = new ContentValues();
+        v.put("budget", budget);
+        getWritableDatabase().update("pools", v, "_id=?", new String[]{Long.toString(id)});
+    }
+
+    public long totalBudget() {
+        long sum = 0;
+        for (Pool p : pools()) {
+            sum += p.budget;
+        }
+        return sum;
+    }
+
+    public long totalBalance() {
+        long sum = 0;
+        for (Pool p : pools()) {
+            sum += p.balance;
+        }
+        return sum;
+    }
+
+    // ----------------------------------------------------------------- entries
+
+    public void addEntry(String type, long amount, long poolId, long dstPoolId, long categoryId,
+                         String note, long ts) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues v = new ContentValues();
+        v.put("type", type);
+        v.put("amount", amount);
+        v.put("pool_id", poolId);
+        v.put("dst_pool_id", dstPoolId);
+        v.put("category_id", categoryId);
+        v.put("note", note);
+        v.put("ts", ts);
+        v.put("month_key", MonthEngine.key(ts, Prefs.monthStart(ctx)));
+        db.beginTransaction();
+        try {
+            db.insertOrThrow("entries", null, v);
+            applyEffect(db, type, amount, poolId, dstPoolId);
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    private void applyEffect(SQLiteDatabase db, String type, long amount, long poolId, long dstPoolId) {
+        if ("income".equals(type)) {
+            addBalance(db, poolId, amount);
+        } else if ("expense".equals(type) || "saving".equals(type)) {
+            addBalance(db, poolId, -amount);
+        } else if ("transfer".equals(type)) {
+            addBalance(db, poolId, -amount);
+            addBalance(db, dstPoolId, amount);
+        }
+        // cash_in and cash_out only move the separate cash balance.
+    }
+
+    private void addBalance(SQLiteDatabase db, long poolId, long delta) {
+        if (poolId <= 0) {
+            return;
+        }
+        db.execSQL("UPDATE pools SET balance = balance + ? WHERE _id = ?", new Object[]{delta, poolId});
+    }
+
+    public void deleteEntry(long id) {
+        SQLiteDatabase db = getWritableDatabase();
+        Tx t = entry(id);
+        if (t == null) {
+            return;
+        }
+        db.beginTransaction();
+        try {
+            db.delete("entries", "_id=?", new String[]{Long.toString(id)});
+            if ("income".equals(t.type)) {
+                addBalance(db, t.poolId, -t.amount);
+            } else if ("expense".equals(t.type) || "saving".equals(t.type)) {
+                addBalance(db, t.poolId, t.amount);
+            } else if ("transfer".equals(t.type)) {
+                addBalance(db, t.poolId, t.amount);
+                addBalance(db, t.dstPoolId, -t.amount);
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public Tx entry(long id) {
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT _id, type, amount, pool_id, dst_pool_id, category_id, note, ts, month_key"
+                        + " FROM entries WHERE _id=?", new String[]{Long.toString(id)})) {
+            if (c.moveToFirst()) {
+                return readTx(c);
+            }
+        }
+        return null;
+    }
+
+    private static Tx readTx(Cursor c) {
+        Tx t = new Tx();
+        t.id = c.getLong(0);
+        t.type = c.getString(1);
+        t.amount = c.getLong(2);
+        t.poolId = c.getLong(3);
+        t.dstPoolId = c.getLong(4);
+        t.categoryId = c.getLong(5);
+        t.note = c.getString(6) == null ? "" : c.getString(6);
+        t.ts = c.getLong(7);
+        t.monthKey = c.getString(8);
+        return t;
+    }
+
+    /**
+     * @param filter all, expense, income, saving, cash or transfer
+     */
+    public List<Tx> entries(String filter, long poolId, String monthKey, int limit) {
+        List<Tx> out = new ArrayList<>();
+        StringBuilder sql = new StringBuilder(
+                "SELECT _id, type, amount, pool_id, dst_pool_id, category_id, note, ts, month_key FROM entries WHERE 1=1");
+        List<String> args = new ArrayList<>();
+        if ("expense".equals(filter)) {
+            sql.append(" AND type='expense'");
+        } else if ("income".equals(filter)) {
+            sql.append(" AND type='income'");
+        } else if ("saving".equals(filter)) {
+            sql.append(" AND type='saving'");
+        } else if ("cash".equals(filter)) {
+            sql.append(" AND (type='cash_in' OR type='cash_out')");
+        } else if ("transfer".equals(filter)) {
+            sql.append(" AND type='transfer'");
+        }
+        if (poolId > 0) {
+            sql.append(" AND (pool_id=? OR dst_pool_id=?)");
+            args.add(Long.toString(poolId));
+            args.add(Long.toString(poolId));
+        }
+        if (monthKey != null && !monthKey.isEmpty()) {
+            sql.append(" AND month_key=?");
+            args.add(monthKey);
+        }
+        sql.append(" ORDER BY ts DESC, _id DESC");
+        if (limit > 0) {
+            sql.append(" LIMIT ").append(limit);
+        }
+        try (Cursor c = getReadableDatabase().rawQuery(sql.toString(), args.toArray(new String[0]))) {
+            while (c.moveToNext()) {
+                out.add(readTx(c));
+            }
+        }
+        return out;
+    }
+
+    public long cashBalance() {
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT SUM(CASE WHEN type='cash_in' THEN amount WHEN type='cash_out' THEN -amount ELSE 0 END)"
+                        + " FROM entries", null)) {
+            if (c.moveToFirst()) {
+                return c.getLong(0);
+            }
+        }
+        return 0;
+    }
+
+    public long savedSum(String monthKey) {
+        String sql = "SELECT SUM(amount) FROM entries WHERE type='saving'";
+        String[] args = null;
+        if (monthKey != null && !monthKey.isEmpty()) {
+            sql += " AND month_key=?";
+            args = new String[]{monthKey};
+        }
+        try (Cursor c = getReadableDatabase().rawQuery(sql, args)) {
+            if (c.moveToFirst()) {
+                return c.getLong(0);
+            }
+        }
+        return 0;
+    }
+
+    // ------------------------------------------------------------- fixed costs
+
+    public List<FixedCost> fixedCosts() {
+        List<FixedCost> out = new ArrayList<>();
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT _id, name, amount, pool_id, auto, paid_month FROM fixed_costs ORDER BY _id", null)) {
+            while (c.moveToNext()) {
+                FixedCost f = new FixedCost();
+                f.id = c.getLong(0);
+                f.name = c.getString(1);
+                f.amount = c.getLong(2);
+                f.poolId = c.getLong(3);
+                f.auto = c.getInt(4);
+                f.paidMonth = c.getString(5) == null ? "" : c.getString(5);
+                out.add(f);
+            }
+        }
+        return out;
+    }
+
+    public long insertFixed(FixedCost f) {
+        ContentValues v = fixedValues(f);
+        return getWritableDatabase().insert("fixed_costs", null, v);
+    }
+
+    public void updateFixed(FixedCost f) {
+        ContentValues v = fixedValues(f);
+        getWritableDatabase().update("fixed_costs", v, "_id=?", new String[]{Long.toString(f.id)});
+    }
+
+    private ContentValues fixedValues(FixedCost f) {
+        ContentValues v = new ContentValues();
+        v.put("name", f.name);
+        v.put("amount", f.amount);
+        v.put("pool_id", f.poolId);
+        v.put("auto", f.auto);
+        v.put("paid_month", f.paidMonth);
+        return v;
+    }
+
+    public void deleteFixed(long id) {
+        getWritableDatabase().delete("fixed_costs", "_id=?", new String[]{Long.toString(id)});
+    }
+
+    public void markFixedPaid(long id, String monthKey) {
+        ContentValues v = new ContentValues();
+        v.put("paid_month", monthKey);
+        getWritableDatabase().update("fixed_costs", v, "_id=?", new String[]{Long.toString(id)});
+    }
+
+    public void clearPaidMonths() {
+        getWritableDatabase().execSQL("UPDATE fixed_costs SET paid_month=''");
+    }
+
+    // -------------------------------------------------------------- categories
+
+    public List<Category> categories(boolean includeHidden) {
+        List<Category> out = new ArrayList<>();
+        String sql = "SELECT _id, name_de, name_en, preset_key, hidden, pos FROM categories"
+                + (includeHidden ? "" : " WHERE hidden=0") + " ORDER BY pos, _id";
+        try (Cursor c = getReadableDatabase().rawQuery(sql, null)) {
+            while (c.moveToNext()) {
+                Category cat = new Category();
+                cat.id = c.getLong(0);
+                cat.nameDe = c.getString(1);
+                cat.nameEn = c.getString(2);
+                cat.presetKey = c.getString(3);
+                cat.hidden = c.getInt(4) == 1;
+                cat.pos = c.getInt(5);
+                out.add(cat);
+            }
+        }
+        return out;
+    }
+
+    public Category category(long id) {
+        for (Category c : categories(true)) {
+            if (c.id == id) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    public long insertCategory(Category cat) {
+        ContentValues v = new ContentValues();
+        v.put("name_de", cat.nameDe);
+        v.put("name_en", cat.nameEn);
+        v.put("preset_key", cat.presetKey);
+        v.put("hidden", cat.hidden ? 1 : 0);
+        v.put("pos", 100 + count("categories"));
+        return getWritableDatabase().insert("categories", null, v);
+    }
+
+    public void updateCategory(Category cat) {
+        ContentValues v = new ContentValues();
+        v.put("name_de", cat.nameDe);
+        v.put("name_en", cat.nameEn);
+        v.put("hidden", cat.hidden ? 1 : 0);
+        getWritableDatabase().update("categories", v, "_id=?", new String[]{Long.toString(cat.id)});
+    }
+
+    public void deleteCategory(long id) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues v = new ContentValues();
+        v.put("category_id", 0);
+        db.update("entries", v, "category_id=?", new String[]{Long.toString(id)});
+        db.delete("categories", "_id=?", new String[]{Long.toString(id)});
+    }
+
+    // ------------------------------------------------------------- maintenance
+
+    private int count(String table) {
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM " + table, null)) {
+            if (c.moveToFirst()) {
+                return c.getInt(0);
+            }
+        }
+        return 0;
+    }
+
+    public void resetFinancialData() {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.delete("entries", null, null);
+            db.delete("pools", null, null);
+            db.delete("fixed_costs", null, null);
+            db.delete("categories", "preset_key IS NULL", null);
+            db.execSQL("UPDATE categories SET hidden=0");
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        Prefs.setLastMonth(ctx, MonthEngine.currentKey(ctx));
+    }
+
+    public int poolCount() {
+        return count("pools");
+    }
+
+    // ------------------------------------------------------- restore helpers
+
+    public void clearForRestore() {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.delete("entries", null, null);
+            db.delete("pools", null, null);
+            db.delete("fixed_costs", null, null);
+            db.delete("categories", null, null);
+            db.delete("settings", null, null);
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public void restorePool(Pool p) {
+        ContentValues v = poolValues(p);
+        v.put("_id", p.id);
+        v.put("pos", p.pos);
+        getWritableDatabase().insert("pools", null, v);
+    }
+
+    public void restoreCategory(Category cat) {
+        ContentValues v = new ContentValues();
+        v.put("_id", cat.id);
+        v.put("name_de", cat.nameDe);
+        v.put("name_en", cat.nameEn);
+        v.put("preset_key", cat.presetKey);
+        v.put("hidden", cat.hidden ? 1 : 0);
+        v.put("pos", cat.pos);
+        getWritableDatabase().insert("categories", null, v);
+    }
+
+    public void restoreFixed(FixedCost f) {
+        ContentValues v = fixedValues(f);
+        v.put("_id", f.id);
+        getWritableDatabase().insert("fixed_costs", null, v);
+    }
+
+    public void restoreEntry(Tx t) {
+        ContentValues v = new ContentValues();
+        v.put("_id", t.id);
+        v.put("type", t.type);
+        v.put("amount", t.amount);
+        v.put("pool_id", t.poolId);
+        v.put("dst_pool_id", t.dstPoolId);
+        v.put("category_id", t.categoryId);
+        v.put("note", t.note);
+        v.put("ts", t.ts);
+        v.put("month_key", t.monthKey);
+        getWritableDatabase().insert("entries", null, v);
+    }
+
+    public void seedPresetsIfMissing() {
+        SQLiteDatabase db = getWritableDatabase();
+        for (Category c : categories(true)) {
+            if (c.presetKey != null) {
+                return;
+            }
+        }
+        seedCategories(db);
+    }
+}

@@ -1,0 +1,14 @@
+.gradle/
+build/
+app/build/
+.tools/
+.android-sdk/
+local.properties
+keystore/
+*.jks
+*.keystore
+*.log
+dist/
+.freebuff/
+.DS_Store
+Thumbs.db
