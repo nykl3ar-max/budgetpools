@@ -10,11 +10,12 @@ import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.DatePicker;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 
-import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 
@@ -80,10 +81,6 @@ public class Forms {
         } catch (Exception e) {
             return null;
         }
-    }
-
-    static boolean invalid(String text) {
-        return text == null || text.trim().isEmpty();
     }
 
     private static String[] poolNames(List<Pool> pools) {
@@ -188,15 +185,14 @@ public class Forms {
         content.addView(label(a, a.getString(R.string.field_color)));
         final int[] color = {p.color};
         final View dot = Ui.dot(a, color[0], 20);
-        final TextView colorText = Ui.text(a, "", 14, Ui.pal.text, false);
         LinearLayout colorRow = Ui.row(a);
         colorRow.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 6));
         LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(
                 Ui.dp(a, 20), Ui.dp(a, 20));
         dotParams.rightMargin = Ui.dp(a, 12);
         colorRow.addView(dot, dotParams);
-        colorRow.addView(colorText, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        colorRow.addView(Ui.text(a, "", 14, Ui.pal.text, false),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         colorRow.addView(Ui.link(a, a.getString(R.string.action_choose), Ui.pal.muted,
                 new View.OnClickListener() {
                     @Override
@@ -271,67 +267,71 @@ public class Forms {
 
     // ------------------------------------------------------------------ entry
 
-    public static void entryTypeChooser(final MainActivity a, final long presetPoolId) {
-        final String[] types = {"expense", "income", "saving", "cash_in", "cash_out", "transfer"};
-        String[] labels = new String[types.length];
-        for (int i = 0; i < types.length; i++) {
-            labels[i] = Text.typeLabel(a, types[i]);
-        }
-        Dlg.choose(a, a.getString(R.string.action_add_entry), labels, 0, new Dlg.IndexResult() {
-            @Override
-            public void onIndex(int index) {
-                entry(a, types[index], presetPoolId);
-            }
-        });
-    }
-
-    public static void entry(final MainActivity a, final String type, long presetPoolId) {
+    /**
+     * Single entry form for all booking types. The type chips switch the visible
+     * fields, so one dialog replaces the former type chooser plus form.
+     */
+    public static void entry(final MainActivity a, long presetPoolId, String presetType) {
         final List<Pool> pools = a.db.pools();
-        boolean needsPool = !"cash_in".equals(type) && !"cash_out".equals(type);
-        if (needsPool && pools.isEmpty()) {
+        if (pools.isEmpty()) {
             a.toast(a.getString(R.string.pools_empty));
             return;
         }
 
+        final String[] types = pools.size() >= 2
+                ? new String[]{"expense", "income", "saving", "transfer", "cash_in", "cash_out"}
+                : new String[]{"expense", "income", "saving", "cash_in", "cash_out"};
+
+        final String[] current = {presetType == null ? "expense" : presetType};
+        boolean known = false;
+        for (String t : types) {
+            if (t.equals(current[0])) {
+                known = true;
+            }
+        }
+        if (!known) {
+            current[0] = "expense";
+        }
+
         LinearLayout content = body(a);
         content.addView(label(a, a.getString(R.string.field_type)));
-        final TextView typeValue = Ui.text(a, Text.typeLabel(a, type), 16, Ui.pal.text, true);
-        typeValue.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 6));
-        content.addView(typeValue);
+
+        HorizontalScrollView chipScroll = new HorizontalScrollView(a);
+        chipScroll.setHorizontalScrollBarEnabled(false);
+        final LinearLayout chipRow = Ui.row(a);
+        chipRow.setPadding(0, Ui.dp(a, 4), 0, 0);
+        chipScroll.addView(chipRow);
+        content.addView(chipScroll);
 
         content.addView(label(a, a.getString(R.string.field_amount)));
         final EditText amount = amountInput(a, "");
         content.addView(amount);
 
-        Spinner poolSpinner = null;
-        Spinner toSpinner = null;
-        int baseIndex = pools.isEmpty() ? 0 : poolIndex(pools, presetPoolId);
-        if (needsPool) {
-            content.addView(label(a, a.getString("transfer".equals(type)
-                    ? R.string.field_from_pool : R.string.field_pool)));
-            poolSpinner = spinner(a, poolNames(pools), baseIndex);
-            content.addView(poolSpinner);
-        }
-        if ("transfer".equals(type)) {
-            content.addView(label(a, a.getString(R.string.field_to_pool)));
-            int target = pools.size() > 1 ? (baseIndex + 1) % pools.size() : 0;
-            toSpinner = spinner(a, poolNames(pools), target);
-            content.addView(toSpinner);
-        }
+        final LinearLayout poolGroup = Ui.column(a);
+        final TextView poolLabel = label(a, a.getString(R.string.field_pool));
+        poolGroup.addView(poolLabel);
+        final Spinner pool = spinner(a, poolNames(pools), poolIndex(pools, presetPoolId));
+        poolGroup.addView(pool);
+        content.addView(poolGroup);
 
-        Spinner categorySpinner = null;
-        boolean needsCategory = "expense".equals(type) || "income".equals(type);
-        if (needsCategory) {
-            List<Category> categories = a.db.categories(false);
-            String[] catNames = new String[categories.size() + 1];
-            catNames[0] = a.getString(R.string.field_none);
-            for (int i = 0; i < categories.size(); i++) {
-                catNames[i + 1] = categories.get(i).name(Prefs.german(a));
-            }
-            content.addView(label(a, a.getString(R.string.field_category)));
-            categorySpinner = spinner(a, catNames, 0);
-            content.addView(categorySpinner);
+        final LinearLayout toGroup = Ui.column(a);
+        toGroup.addView(label(a, a.getString(R.string.field_to_pool)));
+        final Spinner to = spinner(a, poolNames(pools),
+                (poolIndex(pools, presetPoolId) + 1) % pools.size());
+        toGroup.addView(to);
+        content.addView(toGroup);
+
+        final List<Category> categories = a.db.categories(false);
+        final LinearLayout categoryGroup = Ui.column(a);
+        categoryGroup.addView(label(a, a.getString(R.string.field_category)));
+        String[] catNames = new String[categories.size() + 1];
+        catNames[0] = a.getString(R.string.field_none);
+        for (int i = 0; i < categories.size(); i++) {
+            catNames[i + 1] = categories.get(i).name(Prefs.german(a));
         }
+        final Spinner category = spinner(a, catNames, 0);
+        categoryGroup.addView(category);
+        content.addView(categoryGroup);
 
         final long[] ts = {System.currentTimeMillis()};
         content.addView(label(a, a.getString(R.string.field_date)));
@@ -343,18 +343,20 @@ public class Forms {
             public void onClick(View v) {
                 Calendar cal = Calendar.getInstance();
                 cal.setTimeInMillis(ts[0]);
-                DatePickerDialog picker = new DatePickerDialog(a, new DatePickerDialog.OnDateSetListener() {
-                    @Override
-                    public void onDateSet(DatePicker view, int year, int month, int day) {
-                        Calendar chosen = Calendar.getInstance();
-                        chosen.setTimeInMillis(ts[0]);
-                        chosen.set(Calendar.YEAR, year);
-                        chosen.set(Calendar.MONTH, month);
-                        chosen.set(Calendar.DAY_OF_MONTH, day);
-                        ts[0] = chosen.getTimeInMillis();
-                        dateValue.setText(Text.date(a, ts[0]));
-                    }
-                }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH));
+                DatePickerDialog picker = new DatePickerDialog(a,
+                        new DatePickerDialog.OnDateSetListener() {
+                            @Override
+                            public void onDateSet(DatePicker view, int year, int month, int day) {
+                                Calendar chosen = Calendar.getInstance();
+                                chosen.setTimeInMillis(ts[0]);
+                                chosen.set(Calendar.YEAR, year);
+                                chosen.set(Calendar.MONTH, month);
+                                chosen.set(Calendar.DAY_OF_MONTH, day);
+                                ts[0] = chosen.getTimeInMillis();
+                                dateValue.setText(Text.date(a, ts[0]));
+                            }
+                        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH),
+                        cal.get(Calendar.DAY_OF_MONTH));
                 picker.show();
             }
         });
@@ -363,13 +365,45 @@ public class Forms {
         final EditText note = input(a, "", InputType.TYPE_CLASS_TEXT);
         content.addView(note);
 
-        final Spinner from = poolSpinner;
-        final Spinner to = toSpinner;
-        final Spinner category = categorySpinner;
-        final List<Category> categoryList = a.db.categories(false);
+        final TextView[] chips = new TextView[types.length];
+        final Runnable[] sync = new Runnable[1];
+        sync[0] = new Runnable() {
+            @Override
+            public void run() {
+                boolean cash = "cash_in".equals(current[0]) || "cash_out".equals(current[0]);
+                boolean transfer = "transfer".equals(current[0]);
+                boolean withCategory = "expense".equals(current[0]) || "income".equals(current[0]);
+                poolGroup.setVisibility(cash ? View.GONE : View.VISIBLE);
+                toGroup.setVisibility(transfer ? View.VISIBLE : View.GONE);
+                categoryGroup.setVisibility(withCategory ? View.VISIBLE : View.GONE);
+                poolLabel.setText(a.getString(transfer
+                        ? R.string.field_from_pool : R.string.field_pool));
+                for (int i = 0; i < types.length; i++) {
+                    styleChip(chips[i], types[i].equals(current[0]));
+                }
+            }
+        };
 
-        Dlg.form(a, Text.typeLabel(a, type), content, a.getString(R.string.action_save),
-                new Dlg.Check() {
+        for (int i = 0; i < types.length; i++) {
+            final String type = types[i];
+            TextView chip = Ui.chip(a, Text.typeLabel(a, type), false, null);
+            chip.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    current[0] = type;
+                    sync[0].run();
+                }
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            params.rightMargin = Ui.dp(a, 6);
+            chipRow.addView(chip, params);
+            chips[i] = chip;
+        }
+        sync[0].run();
+
+        Dlg.form(a, a.getString(R.string.action_add_entry), content,
+                a.getString(R.string.action_save), new Dlg.Check() {
                     @Override
                     public boolean ok() {
                         Long value = parseAmount(amount);
@@ -377,23 +411,19 @@ public class Forms {
                             a.toast(a.getString(R.string.err_amount_invalid));
                             return false;
                         }
-                        long poolId = 0;
-                        long dstId = 0;
-                        if (from != null && !pools.isEmpty()) {
-                            poolId = pools.get(from.getSelectedItemPosition()).id;
-                        }
-                        if (to != null && !pools.isEmpty()) {
-                            dstId = pools.get(to.getSelectedItemPosition()).id;
-                        }
-                        if ("transfer".equals(type) && poolId == dstId) {
+                        boolean cash = "cash_in".equals(current[0]) || "cash_out".equals(current[0]);
+                        boolean transfer = "transfer".equals(current[0]);
+                        boolean withCategory = "expense".equals(current[0])
+                                || "income".equals(current[0]);
+                        long poolId = cash ? 0 : pools.get(pool.getSelectedItemPosition()).id;
+                        long dstId = transfer ? pools.get(to.getSelectedItemPosition()).id : 0;
+                        if (transfer && poolId == dstId) {
                             a.toast(a.getString(R.string.err_same_pool));
                             return false;
                         }
-                        long categoryId = 0;
-                        if (category != null && category.getSelectedItemPosition() > 0) {
-                            categoryId = categoryList.get(category.getSelectedItemPosition() - 1).id;
-                        }
-                        a.db.addEntry(type, value, poolId, dstId, categoryId,
+                        long categoryId = withCategory && category.getSelectedItemPosition() > 0
+                                ? categories.get(category.getSelectedItemPosition() - 1).id : 0;
+                        a.db.addEntry(current[0], value, poolId, dstId, categoryId,
                                 note.getText().toString().trim(), ts[0]);
                         a.render();
                         return true;
@@ -428,24 +458,25 @@ public class Forms {
 
         AlertDialog.Builder b = new AlertDialog.Builder(a);
         b.setTitle(a.getString(R.string.tx_detail_title));
-        android.widget.ScrollView scroll = new android.widget.ScrollView(a);
+        ScrollView scroll = new ScrollView(a);
         scroll.addView(content);
         b.setView(scroll);
         b.setPositiveButton(a.getString(R.string.action_close), null);
-        b.setNegativeButton(a.getString(R.string.action_delete), new android.content.DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(android.content.DialogInterface dialog, int which) {
-                Dlg.confirm(a, a.getString(R.string.action_delete),
-                        a.getString(R.string.tx_delete_confirm),
-                        a.getString(R.string.action_delete), new Dlg.Action() {
-                            @Override
-                            public void run() {
-                                a.db.deleteEntry(tx.id);
-                                a.render();
-                            }
-                        });
-            }
-        });
+        b.setNegativeButton(a.getString(R.string.action_delete),
+                new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        Dlg.confirm(a, a.getString(R.string.action_delete),
+                                a.getString(R.string.tx_delete_confirm),
+                                a.getString(R.string.action_delete), new Dlg.Action() {
+                                    @Override
+                                    public void run() {
+                                        a.db.deleteEntry(tx.id);
+                                        a.render();
+                                    }
+                                });
+                    }
+                });
         b.show();
     }
 
@@ -456,49 +487,6 @@ public class Forms {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(Ui.text(c, value, 14, Ui.pal.text, true));
         parent.addView(row);
-    }
-
-    public static void move(final MainActivity a) {
-        final List<Pool> pools = a.db.pools();
-        if (pools.size() < 2) {
-            a.toast(a.getString(R.string.err_same_pool));
-            return;
-        }
-        LinearLayout content = body(a);
-        content.addView(label(a, a.getString(R.string.field_from_pool)));
-        final Spinner from = spinner(a, poolNames(pools), 0);
-        content.addView(from);
-        content.addView(label(a, a.getString(R.string.field_to_pool)));
-        final Spinner to = spinner(a, poolNames(pools), 1);
-        content.addView(to);
-        content.addView(label(a, a.getString(R.string.field_amount)));
-        final EditText amount = amountInput(a, "");
-        content.addView(amount);
-        content.addView(label(a, a.getString(R.string.field_note)));
-        final EditText note = input(a, "", InputType.TYPE_CLASS_TEXT);
-        content.addView(note);
-
-        Dlg.form(a, a.getString(R.string.pools_move_title), content,
-                a.getString(R.string.action_move), new Dlg.Check() {
-                    @Override
-                    public boolean ok() {
-                        Long value = parseAmount(amount);
-                        if (value == null || value <= 0) {
-                            a.toast(a.getString(R.string.err_amount_invalid));
-                            return false;
-                        }
-                        int fi = from.getSelectedItemPosition();
-                        int ti = to.getSelectedItemPosition();
-                        if (fi == ti) {
-                            a.toast(a.getString(R.string.err_same_pool));
-                            return false;
-                        }
-                        a.db.addEntry("transfer", value, pools.get(fi).id, pools.get(ti).id, 0,
-                                note.getText().toString().trim(), System.currentTimeMillis());
-                        a.render();
-                        return true;
-                    }
-                });
     }
 
     // ------------------------------------------------------------- fixed cost
@@ -727,7 +715,7 @@ public class Forms {
                 a.getString(R.string.settings_theme_dark),
                 a.getString(R.string.settings_theme_system)
         };
-        String[] values = {"light", "dark", "system"};
+        final String[] values = {"light", "dark", "system"};
         String current = Prefs.theme(a);
         int selected = "light".equals(current) ? 0 : ("dark".equals(current) ? 1 : 2);
         Dlg.choose(a, a.getString(R.string.settings_theme), items, selected,
@@ -770,10 +758,6 @@ public class Forms {
                         return true;
                     }
                 });
-    }
-
-    public static void cashEntry(final MainActivity a, final String type) {
-        entry(a, type, 0);
     }
 
     public static void totalColor(final MainActivity a) {

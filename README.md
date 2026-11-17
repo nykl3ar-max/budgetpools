@@ -4,7 +4,7 @@ Budgetpools is a local-first budgeting app for Android. It organises a monthly b
 
 The app is written in Java against the Android framework only. It has no third-party runtime dependencies, no analytics, no advertising and no background services.
 
-Current release: **v1.0.0** (Android 7.0 and newer)
+Current release: **v1.0.1** (Android 7.0 and newer)
 
 ## Offline by design
 
@@ -60,9 +60,13 @@ Current release: **v1.0.0** (Android 7.0 and newer)
 
 The interface is deliberately plain: flat surfaces, one accent colour per element, no gradients, no illustrations, no emojis. Light and dark themes use the same layout.
 
+Navigation is limited to four tabs: Start, Records, Fixed costs and Settings. The start screen is the single hub. It shows the greeting, the total budget with all three values, quick actions for a new entry and a transfer, the cash balance, the pools and the recent activity. A pool is opened with a tap and offers its detail and actions in one place, instead of showing four separate links on every card.
+
+All booking types (expense, income, saving, cash in, cash out, transfer) are handled by one form. The type chips inside that form show or hide only the fields that are needed, so a booking is two taps away from the start screen.
+
 ## Installation
 
-1. Download `Budgetpools-v1.0.0.apk` from the releases page.
+1. Download `Budgetpools-v1.0.1.apk` from the releases page.
 2. Allow installation from unknown sources for the file manager or browser you use.
 3. Open the APK and install it.
 

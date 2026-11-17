@@ -22,8 +22,20 @@ public class FixedScreen {
 
         col.addView(Ui.heading(a, a.getString(R.string.fixed_title), 24));
         TextView subtitle = Ui.muted(a, a.getString(R.string.fixed_subtitle), 13);
-        subtitle.setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 16));
+        subtitle.setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 14));
         col.addView(subtitle);
+
+        TextView newFixed = Ui.buttonPrimary(a, a.getString(R.string.fixed_new),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        Forms.fixed(a, null);
+                    }
+                });
+        LinearLayout.LayoutParams newFixedParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        newFixedParams.bottomMargin = Ui.dp(a, 12);
+        col.addView(newFixed, newFixedParams);
 
         // Global automatic deduction
         LinearLayout globalCard = Ui.card(a);
@@ -86,13 +98,6 @@ public class FixedScreen {
         listHead.setPadding(0, Ui.dp(a, 24), 0, Ui.dp(a, 4));
         listHead.addView(Ui.sectionLabel(a, a.getString(R.string.fixed_title)),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        listHead.addView(Ui.link(a, a.getString(R.string.fixed_new), Ui.pal.text,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        Forms.fixed(a, null);
-                    }
-                }));
         col.addView(listHead);
 
         if (fixed.isEmpty()) {

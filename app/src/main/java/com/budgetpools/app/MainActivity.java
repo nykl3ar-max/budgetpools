@@ -20,10 +20,9 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     public static final int TAB_HOME = 0;
-    public static final int TAB_POOLS = 1;
-    public static final int TAB_RECORDS = 2;
-    public static final int TAB_FIXED = 3;
-    public static final int TAB_SETTINGS = 4;
+    public static final int TAB_RECORDS = 1;
+    public static final int TAB_FIXED = 2;
+    public static final int TAB_SETTINGS = 3;
 
     private static final int REQ_LOCK = 41;
     private static final int REQ_CREATE_FILE = 42;
@@ -43,7 +42,7 @@ public class MainActivity extends Activity {
 
     private FrameLayout content;
     private LinearLayout nav;
-    private TextView[] navLabels = new TextView[5];
+    private TextView[] navLabels = new TextView[4];
     private UriResult pendingUri;
 
     @Override
@@ -147,16 +146,15 @@ public class MainActivity extends Activity {
 
         String[] labels = {
                 getString(R.string.nav_home),
-                getString(R.string.nav_pools),
                 getString(R.string.nav_records),
                 getString(R.string.nav_fixed),
                 getString(R.string.nav_settings)
         };
         for (int i = 0; i < labels.length; i++) {
             final int index = i;
-            TextView item = Ui.text(this, labels[i], 12, Ui.pal.muted, false);
+            TextView item = Ui.text(this, labels[i], 11.5f, Ui.pal.muted, false);
             item.setGravity(Gravity.CENTER);
-            item.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 6));
+            item.setPadding(Ui.dp(this, 6), Ui.dp(this, 9), Ui.dp(this, 6), Ui.dp(this, 9));
             item.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -164,8 +162,11 @@ public class MainActivity extends Activity {
                 }
             });
             navLabels[i] = item;
-            nav.addView(item, new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            itemParams.leftMargin = Ui.dp(this, 3);
+            itemParams.rightMargin = Ui.dp(this, 3);
+            nav.addView(item, itemParams);
         }
 
         LinearLayout navWrap = new LinearLayout(this);
@@ -187,6 +188,8 @@ public class MainActivity extends Activity {
             navLabels[i].setTypeface(active
                     ? android.graphics.Typeface.DEFAULT_BOLD
                     : android.graphics.Typeface.DEFAULT);
+            navLabels[i].setBackground(active
+                    ? Ui.shape(this, Ui.pal.surfaceAlt, 10, null) : null);
         }
     }
 
@@ -214,8 +217,6 @@ public class MainActivity extends Activity {
         View view;
         if (categoriesOpen) {
             view = CategoriesScreen.build(this);
-        } else if (tab == TAB_POOLS) {
-            view = PoolsScreen.build(this);
         } else if (tab == TAB_RECORDS) {
             view = RecordsScreen.build(this);
         } else if (tab == TAB_FIXED) {

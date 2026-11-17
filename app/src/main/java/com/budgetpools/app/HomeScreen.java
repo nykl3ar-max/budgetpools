@@ -9,7 +9,7 @@ import android.widget.TextView;
 import java.util.Calendar;
 import java.util.List;
 
-/** Start screen. */
+/** Start screen: total budget, quick actions, pools, cash, fixed costs and recent activity. */
 public class HomeScreen {
 
     static String greeting(MainActivity a) {
@@ -36,12 +36,12 @@ public class HomeScreen {
         scroll.setFillViewport(true);
 
         LinearLayout col = Ui.column(a);
-        col.setPadding(Ui.dp(a, 20), Ui.dp(a, 20), Ui.dp(a, 20), Ui.dp(a, 28));
+        col.setPadding(Ui.dp(a, 20), Ui.dp(a, 22), Ui.dp(a, 20), Ui.dp(a, 28));
 
-        col.addView(Ui.heading(a, greeting(a), 26));
+        col.addView(Ui.heading(a, greeting(a), 24));
         TextView monthLine = Ui.muted(a, a.getString(R.string.financial_month,
                 MonthEngine.label(a)), 12);
-        monthLine.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 20));
+        monthLine.setPadding(0, Ui.dp(a, 5), 0, Ui.dp(a, 18));
         col.addView(monthLine);
 
         final List<Pool> pools = a.db.pools();
@@ -52,103 +52,103 @@ public class HomeScreen {
             totalBalance += p.balance;
         }
 
-        // Total budget
+        // Total budget with the primary actions inside the same surface
         LinearLayout total = Ui.card(a);
-        LinearLayout totalHead = Ui.row(a);
-        totalHead.addView(Ui.text(a, a.getString(R.string.home_total), 13, Ui.pal.muted, true),
+        LinearLayout head = Ui.row(a);
+        head.addView(Ui.sectionLabel(a, a.getString(R.string.home_total)),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        final View totalDot = Ui.dot(a, Prefs.totalColor(a), 12);
-        totalDot.setOnClickListener(new View.OnClickListener() {
+        final View dot = Ui.dot(a, Prefs.totalColor(a), 12);
+        dot.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 Forms.totalColor(a);
             }
         });
-        totalHead.addView(totalDot);
-        total.addView(totalHead);
+        head.addView(dot);
+        total.addView(head);
 
         LinearLayout amountRow = Ui.row(a);
         amountRow.setPadding(0, Ui.dp(a, 10), 0, 0);
-        TextView totalAmount = Ui.text(a, Money.format(totalBalance), 30,
-                Ui.statusColor(totalBalance, totalBudget, Ui.pal.text), true);
-        amountRow.addView(totalAmount, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        amountRow.addView(Ui.text(a,
-                a.getString(R.string.percent_remaining,
-                        Ui.percent(totalBalance, totalBudget)),
-                13, Ui.statusColor(totalBalance, totalBudget, Ui.pal.muted), true));
+        amountRow.addView(Ui.text(a, Money.format(totalBalance), 30,
+                        Ui.statusColor(totalBalance, totalBudget, Ui.pal.text), true),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        amountRow.addView(Ui.text(a, Ui.percent(totalBalance, totalBudget), 13,
+                Ui.statusColor(totalBalance, totalBudget, Ui.pal.muted), true));
         total.addView(amountRow);
 
-        TextView ofLine = Ui.muted(a, a.getString(R.string.home_of, Money.format(totalBudget)), 12);
-        ofLine.setPadding(0, Ui.dp(a, 2), 0, 0);
-        total.addView(ofLine);
+        LinearLayout ofRow = Ui.row(a);
+        ofRow.setPadding(0, Ui.dp(a, 4), 0, 0);
+        ofRow.addView(Ui.muted(a, a.getString(R.string.home_of,
+                Money.format(totalBudget)), 12),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        ofRow.addView(Ui.muted(a, a.getString(R.string.percent_remaining,
+                Ui.percent(totalBalance, totalBudget)), 12));
+        total.addView(ofRow);
 
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 7));
-        barParams.topMargin = Ui.dp(a, 14);
+        barParams.topMargin = Ui.dp(a, 12);
         total.addView(Ui.progress(a, totalBalance, totalBudget, Prefs.totalColor(a)), barParams);
-        col.addView(total);
 
-        // Primary actions
         LinearLayout actions = Ui.row(a);
-        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(0,
+        LinearLayout.LayoutParams primaryParams = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f);
+        primaryParams.topMargin = Ui.dp(a, 16);
+        LinearLayout.LayoutParams secondaryParams = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        actionParams.topMargin = Ui.dp(a, 12);
-        LinearLayout.LayoutParams secondParams = new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        secondParams.topMargin = Ui.dp(a, 12);
-        secondParams.leftMargin = Ui.dp(a, 8);
+        secondaryParams.topMargin = Ui.dp(a, 16);
+        secondaryParams.leftMargin = Ui.dp(a, 8);
         actions.addView(Ui.buttonPrimary(a, a.getString(R.string.action_add_entry),
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        Forms.entryTypeChooser(a, 0);
+                        Forms.entry(a, 0, null);
                     }
-                }), actionParams);
-        actions.addView(Ui.buttonSecondary(a, a.getString(R.string.action_move),
+                }), primaryParams);
+        actions.addView(Ui.buttonSecondary(a, a.getString(R.string.action_move_short),
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        Forms.move(a);
+                        Forms.entry(a, 0, "transfer");
                     }
-                }), secondParams);
-        col.addView(actions);
+                }), secondaryParams);
+        total.addView(actions);
+        col.addView(total);
 
         // Cash
         LinearLayout cash = Ui.card(a);
+        cash.setPadding(Ui.dp(a, 16), Ui.dp(a, 14), Ui.dp(a, 16), Ui.dp(a, 10));
         LinearLayout.LayoutParams cashParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cashParams.topMargin = Ui.dp(a, 12);
         LinearLayout cashHead = Ui.row(a);
-        cashHead.addView(Ui.text(a, a.getString(R.string.home_cash), 13, Ui.pal.muted, true),
+        cashHead.addView(Ui.text(a, a.getString(R.string.cash_title), 13, Ui.pal.muted, true),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        cashHead.addView(Ui.text(a, Money.format(a.db.cashBalance()), 18,
-                Ui.pal.text, true));
+        cashHead.addView(Ui.text(a, Money.format(a.db.cashBalance()), 18, Ui.pal.text, true));
+        cashHead.setClickable(true);
+        cashHead.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                a.recordsFilter = 4;
+                a.recordsAllTime = true;
+                a.setTab(MainActivity.TAB_RECORDS);
+            }
+        });
         cash.addView(cashHead);
 
         LinearLayout cashActions = Ui.row(a);
-        cashActions.setPadding(0, Ui.dp(a, 8), 0, 0);
         cashActions.addView(Ui.link(a, a.getString(R.string.home_cash_in), Ui.pal.text,
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        Forms.entry(a, "cash_in", 0);
+                        Forms.entry(a, 0, "cash_in");
                     }
                 }));
         cashActions.addView(Ui.link(a, a.getString(R.string.home_cash_out), Ui.pal.text,
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        Forms.entry(a, "cash_out", 0);
-                    }
-                }));
-        cashActions.addView(Ui.link(a, a.getString(R.string.home_cash_all), Ui.pal.muted,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        a.recordsFilter = 4;
-                        a.recordsAllTime = true;
-                        a.setTab(MainActivity.TAB_RECORDS);
+                        Forms.entry(a, 0, "cash_out");
                     }
                 }));
         cash.addView(cashActions);
@@ -156,7 +156,7 @@ public class HomeScreen {
 
         // Pools
         LinearLayout poolHead = Ui.row(a);
-        poolHead.setPadding(0, Ui.dp(a, 26), 0, Ui.dp(a, 4));
+        poolHead.setPadding(0, Ui.dp(a, 24), 0, Ui.dp(a, 2));
         poolHead.addView(Ui.sectionLabel(a, a.getString(R.string.home_pools)),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         poolHead.addView(Ui.link(a, a.getString(R.string.home_new_pool), Ui.pal.text,
@@ -170,29 +170,31 @@ public class HomeScreen {
 
         if (pools.isEmpty()) {
             TextView empty = Ui.muted(a, a.getString(R.string.home_no_pools), 13);
-            empty.setPadding(0, Ui.dp(a, 10), 0, 0);
+            empty.setPadding(0, Ui.dp(a, 8), 0, 0);
             col.addView(empty);
         } else {
             for (Pool p : pools) {
                 LinearLayout.LayoutParams poolParams = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                poolParams.topMargin = Ui.dp(a, 10);
-                col.addView(PoolCard.build(a, p, false), poolParams);
+                poolParams.topMargin = Ui.dp(a, 8);
+                col.addView(PoolCard.build(a, p), poolParams);
             }
         }
 
-        // Fixed costs summary
+        // Fixed costs
         List<FixedCost> fixed = a.db.fixedCosts();
         long fixedTotal = 0;
         for (FixedCost f : fixed) {
             fixedTotal += f.amount;
         }
         LinearLayout fixedCard = Ui.card(a);
+        fixedCard.setPadding(Ui.dp(a, 16), Ui.dp(a, 14), Ui.dp(a, 16), Ui.dp(a, 14));
         LinearLayout.LayoutParams fixedParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         fixedParams.topMargin = Ui.dp(a, 20);
         LinearLayout fixedHead = Ui.row(a);
-        fixedHead.addView(Ui.text(a, a.getString(R.string.home_fixed), 13, Ui.pal.muted, true),
+        fixedHead.addView(Ui.text(a, a.getString(R.string.fixed_title), 13,
+                        Ui.pal.muted, true),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         fixedHead.addView(Ui.link(a, a.getString(R.string.home_manage), Ui.pal.text,
                 new View.OnClickListener() {
@@ -202,16 +204,22 @@ public class HomeScreen {
                     }
                 }));
         fixedCard.addView(fixedHead);
-        TextView fixedAmount = Ui.text(a,
-                a.getString(R.string.home_fixed_month, Money.format(fixedTotal)), 16,
-                Ui.pal.text, true);
-        fixedAmount.setPadding(0, Ui.dp(a, 6), 0, 0);
+        TextView fixedAmount = Ui.text(a, a.getString(R.string.home_fixed_month,
+                Money.format(fixedTotal)), 16, Ui.pal.text, true);
+        fixedAmount.setPadding(0, Ui.dp(a, 5), 0, 0);
         fixedCard.addView(fixedAmount);
+        fixedCard.setClickable(true);
+        fixedCard.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                a.setTab(MainActivity.TAB_FIXED);
+            }
+        });
         col.addView(fixedCard, fixedParams);
 
         // Recent activity
         LinearLayout recentHead = Ui.row(a);
-        recentHead.setPadding(0, Ui.dp(a, 26), 0, Ui.dp(a, 4));
+        recentHead.setPadding(0, Ui.dp(a, 24), 0, Ui.dp(a, 2));
         recentHead.addView(Ui.sectionLabel(a, a.getString(R.string.home_recent)),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         recentHead.addView(Ui.link(a, a.getString(R.string.home_all), Ui.pal.text,
@@ -225,15 +233,15 @@ public class HomeScreen {
                 }));
         col.addView(recentHead);
 
-        List<Tx> recent = a.db.entries("all", 0, null, 6);
+        List<Tx> recent = a.db.entries("all", 0, null, 5);
         if (recent.isEmpty()) {
             TextView empty = Ui.muted(a, a.getString(R.string.home_no_activity), 13);
-            empty.setPadding(0, Ui.dp(a, 10), 0, 0);
+            empty.setPadding(0, Ui.dp(a, 8), 0, 0);
             col.addView(empty);
         } else {
             LinearLayout list = Ui.column(a);
             list.setBackground(Ui.shape(a, Ui.pal.surface, 14, Ui.pal.divider));
-            list.setPadding(Ui.dp(a, 14), Ui.dp(a, 4), Ui.dp(a, 14), Ui.dp(a, 4));
+            list.setPadding(Ui.dp(a, 14), Ui.dp(a, 2), Ui.dp(a, 14), Ui.dp(a, 2));
             for (int i = 0; i < recent.size(); i++) {
                 if (i > 0) {
                     list.addView(Ui.hline(a));

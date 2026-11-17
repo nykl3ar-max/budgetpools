@@ -58,6 +58,7 @@
     <string name="action_ok">OK</string>
     <string name="action_close">Schließen</string>
     <string name="action_move">Geld verschieben</string>
+    <string name="action_move_short">Verschieben</string>
     <string name="action_rename">Umbenennen</string>
     <string name="action_hide">Ausblenden</string>
     <string name="action_show">Einblenden</string>

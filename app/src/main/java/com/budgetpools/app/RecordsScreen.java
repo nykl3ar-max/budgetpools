@@ -2,13 +2,14 @@ package com.budgetpools.app;
 
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.List;
 
-/** Booking history. */
+/** Booking history with one filter row and a period toggle in the header. */
 public class RecordsScreen {
 
     static String filterKey(int index) {
@@ -31,8 +32,7 @@ public class RecordsScreen {
         row.setPadding(0, Ui.dp(a, 12), 0, Ui.dp(a, 12));
 
         LinearLayout left = Ui.column(a);
-        String title = Text.typeLabel(a, tx.type);
-        left.addView(Ui.text(a, title, 14, Ui.pal.text, true));
+        left.addView(Ui.text(a, Text.typeLabel(a, tx.type), 14, Ui.pal.text, true));
 
         StringBuilder sub = new StringBuilder();
         if (tx.categoryId > 0) {
@@ -58,8 +58,8 @@ public class RecordsScreen {
         } else {
             amount = Money.format(tx.amount);
         }
-        int color = Text.incoming(tx.type) ? Ui.pal.good : Ui.pal.text;
-        row.addView(Ui.text(a, amount, 14, color, true));
+        row.addView(Ui.text(a, amount, 14,
+                Text.incoming(tx.type) ? Ui.pal.good : Ui.pal.text, true));
 
         row.setClickable(true);
         row.setOnClickListener(new View.OnClickListener() {
@@ -77,15 +77,27 @@ public class RecordsScreen {
         scroll.setFillViewport(true);
 
         LinearLayout col = Ui.column(a);
-        col.setPadding(Ui.dp(a, 20), Ui.dp(a, 20), Ui.dp(a, 20), Ui.dp(a, 28));
+        col.setPadding(Ui.dp(a, 20), Ui.dp(a, 22), Ui.dp(a, 20), Ui.dp(a, 28));
 
-        col.addView(Ui.heading(a, a.getString(R.string.records_title), 24));
+        LinearLayout titleRow = Ui.row(a);
+        titleRow.addView(Ui.heading(a, a.getString(R.string.records_title), 24),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        titleRow.addView(Ui.link(a, a.getString(a.recordsAllTime
+                        ? R.string.this_month : R.string.all_time), Ui.pal.text,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        a.recordsAllTime = !a.recordsAllTime;
+                        a.render();
+                    }
+                }));
+        col.addView(titleRow);
 
         TextView addButton = Ui.buttonPrimary(a, a.getString(R.string.action_add_entry),
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        Forms.entryTypeChooser(a, 0);
+                        Forms.entry(a, 0, null);
                     }
                 });
         LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(
@@ -100,8 +112,8 @@ public class RecordsScreen {
                 a.getString(R.string.records_filter_savings),
                 a.getString(R.string.records_filter_cash)
         };
-        LinearLayout filterRow = Ui.row(a);
-        filterRow.setPadding(0, Ui.dp(a, 16), 0, Ui.dp(a, 6));
+        LinearLayout chipRow = Ui.row(a);
+        chipRow.setPadding(0, Ui.dp(a, 14), 0, 0);
         for (int i = 0; i < filters.length; i++) {
             final int index = i;
             TextView chip = Ui.chip(a, filters[i], a.recordsFilter == i,
@@ -115,50 +127,24 @@ public class RecordsScreen {
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             params.rightMargin = Ui.dp(a, 6);
-            filterRow.addView(chip, params);
+            chipRow.addView(chip, params);
         }
-        LinearLayout filterScroll = new LinearLayout(a);
-        filterScroll.setOrientation(LinearLayout.HORIZONTAL);
-        filterScroll.addView(filterRow);
-        android.widget.HorizontalScrollView filterWrap = new android.widget.HorizontalScrollView(a);
-        filterWrap.setHorizontalScrollBarEnabled(false);
-        filterWrap.addView(filterScroll);
-        col.addView(filterWrap);
-
-        String[] scope = {
-                a.getString(R.string.this_month),
-                a.getString(R.string.all_time)
-        };
-        LinearLayout scopeRow = Ui.row(a);
-        scopeRow.setPadding(0, Ui.dp(a, 4), 0, Ui.dp(a, 6));
-        for (int i = 0; i < scope.length; i++) {
-            final boolean allTime = i == 1;
-            TextView chip = Ui.chip(a, scope[i], a.recordsAllTime == allTime,
-                    new View.OnClickListener() {
-                        @Override
-                        public void onClick(View v) {
-                            a.recordsAllTime = allTime;
-                            a.render();
-                        }
-                    });
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            params.rightMargin = Ui.dp(a, 6);
-            scopeRow.addView(chip, params);
-        }
-        col.addView(scopeRow);
+        HorizontalScrollView chipScroll = new HorizontalScrollView(a);
+        chipScroll.setHorizontalScrollBarEnabled(false);
+        chipScroll.addView(chipRow);
+        col.addView(chipScroll);
 
         String monthKey = a.recordsAllTime ? null : MonthEngine.currentKey(a);
         List<Tx> entries = a.db.entries(filterKey(a.recordsFilter), 0, monthKey, 0);
 
         if (entries.isEmpty()) {
             TextView empty = Ui.muted(a, a.getString(R.string.records_empty), 13);
-            empty.setPadding(0, Ui.dp(a, 20), 0, 0);
+            empty.setPadding(0, Ui.dp(a, 18), 0, 0);
             col.addView(empty);
         } else {
             LinearLayout list = Ui.column(a);
             list.setBackground(Ui.shape(a, Ui.pal.surface, 14, Ui.pal.divider));
-            list.setPadding(Ui.dp(a, 14), Ui.dp(a, 4), Ui.dp(a, 14), Ui.dp(a, 4));
+            list.setPadding(Ui.dp(a, 14), Ui.dp(a, 2), Ui.dp(a, 14), Ui.dp(a, 2));
             for (int i = 0; i < entries.size(); i++) {
                 if (i > 0) {
                     list.addView(Ui.hline(a));

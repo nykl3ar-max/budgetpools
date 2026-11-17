@@ -1,117 +1,119 @@
 package com.budgetpools.app;
 
+import android.app.AlertDialog;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
-/** Pool surface with colour dot, remaining amount, percentage and progress bar. */
+/** Compact pool row; tapping it opens the pool detail with its actions. */
 public class PoolCard {
 
-    static View build(final MainActivity a, final Pool pool, final boolean detailed) {
+    static View build(final MainActivity a, final Pool pool) {
         LinearLayout card = Ui.card(a);
-        card.setClickable(true);
+        card.setPadding(Ui.dp(a, 14), Ui.dp(a, 13), Ui.dp(a, 14), Ui.dp(a, 13));
 
         LinearLayout head = Ui.row(a);
-        View dot = Ui.dot(a, pool.color, 10);
-        head.addView(dot);
-        TextView name = Ui.text(a, pool.name, 16, Ui.pal.text, true);
+        head.addView(Ui.dot(a, pool.color, 10));
+        TextView name = Ui.text(a, pool.name, 15, Ui.pal.text, true);
         name.setPadding(Ui.dp(a, 10), 0, 0, 0);
         head.addView(name, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView percent = Ui.text(a, Ui.percent(pool.balance, pool.budget), 13,
-                Ui.statusColor(pool.balance, pool.budget, Ui.pal.muted), true);
-        head.addView(percent);
+        head.addView(Ui.text(a, Ui.percent(pool.balance, pool.budget), 12,
+                Ui.statusColor(pool.balance, pool.budget, Ui.pal.muted), true));
         card.addView(head);
 
-        TextView amount = Ui.text(a, Money.format(pool.balance), 24,
-                Ui.statusColor(pool.balance, pool.budget, Ui.pal.text), true);
-        amount.setPadding(0, Ui.dp(a, 10), 0, Ui.dp(a, 2));
-        card.addView(amount);
+        LinearLayout amounts = Ui.row(a);
+        amounts.setPadding(0, Ui.dp(a, 6), 0, 0);
+        amounts.addView(Ui.text(a, Money.format(pool.balance), 18,
+                        Ui.statusColor(pool.balance, pool.budget, Ui.pal.text), true),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        amounts.addView(Ui.muted(a, a.getString(R.string.home_of,
+                Money.format(pool.budget)), 12));
+        card.addView(amounts);
 
-        TextView of = Ui.muted(a, a.getString(R.string.home_of, Money.format(pool.budget)), 12);
-        card.addView(of);
+        View bar = Ui.progress(a, pool.balance, pool.budget, pool.color);
+        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 6));
+        barParams.topMargin = Ui.dp(a, 10);
+        card.addView(bar, barParams);
+
+        card.setClickable(true);
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openDetail(a, pool);
+            }
+        });
+        return card;
+    }
+
+    static void openDetail(final MainActivity a, final Pool pool) {
+        LinearLayout content = Forms.body(a);
+
+        content.addView(Ui.text(a, Money.format(pool.balance), 26,
+                Ui.statusColor(pool.balance, pool.budget, Ui.pal.text), true));
+        content.addView(Ui.muted(a, a.getString(R.string.percent_remaining,
+                Ui.percent(pool.balance, pool.budget)), 12));
 
         View bar = Ui.progress(a, pool.balance, pool.budget, pool.color);
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 7));
         barParams.topMargin = Ui.dp(a, 12);
-        card.addView(bar, barParams);
+        content.addView(bar, barParams);
 
-        if (detailed) {
-            TextView budgetLine = Ui.muted(a, a.getString(R.string.pool_budget_line,
-                    Money.format(pool.budget)), 12);
-            budgetLine.setPadding(0, Ui.dp(a, 10), 0, 0);
-            card.addView(budgetLine);
+        content.addView(detailLine(a, a.getString(R.string.field_budget),
+                Money.format(pool.budget)));
 
-            String rollover;
-            if (pool.rollover == 1) {
-                rollover = a.getString(R.string.rollover_carry);
-            } else if (pool.rollover == 0) {
-                rollover = a.getString(R.string.rollover_reset);
-            } else {
-                rollover = a.getString(R.string.rollover_global);
-            }
-            card.addView(Ui.muted(a, a.getString(R.string.pool_rollover_line, rollover), 12));
+        long saved = 0;
+        for (Tx t : a.db.entries("saving", pool.id, MonthEngine.currentKey(a), 0)) {
+            saved += t.amount;
         }
-
-        long saved = savedFor(a, pool.id);
         if (saved > 0) {
-            TextView savedLine = Ui.muted(a, a.getString(R.string.home_saved_month,
-                    Money.format(saved)), 12);
-            savedLine.setPadding(0, Ui.dp(a, 6), 0, 0);
-            card.addView(savedLine);
+            content.addView(detailLine(a, a.getString(R.string.saved_label),
+                    Money.format(saved)));
         }
 
-        LinearLayout actions = Ui.row(a);
-        actions.setPadding(0, Ui.dp(a, 6), 0, 0);
-        actions.addView(Ui.link(a, a.getString(R.string.action_expense), Ui.pal.text,
-                new View.OnClickListener() {
+        String rollover;
+        if (pool.rollover == 1) {
+            rollover = a.getString(R.string.rollover_carry);
+        } else if (pool.rollover == 0) {
+            rollover = a.getString(R.string.rollover_reset);
+        } else {
+            rollover = a.getString(R.string.rollover_global);
+        }
+        content.addView(detailLine(a, a.getString(R.string.field_month_end), rollover));
+
+        AlertDialog.Builder b = new AlertDialog.Builder(a);
+        b.setTitle(pool.name);
+        ScrollView scroll = new ScrollView(a);
+        scroll.addView(content);
+        b.setView(scroll);
+        b.setNegativeButton(a.getString(R.string.action_close), null);
+        b.setNeutralButton(a.getString(R.string.action_edit),
+                new android.content.DialogInterface.OnClickListener() {
                     @Override
-                    public void onClick(View v) {
-                        Forms.entry(a, "expense", pool.id);
-                    }
-                }));
-        actions.addView(Ui.link(a, a.getString(R.string.action_income), Ui.pal.text,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        Forms.entry(a, "income", pool.id);
-                    }
-                }));
-        actions.addView(Ui.link(a, a.getString(R.string.action_saving), Ui.pal.text,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        Forms.entry(a, "saving", pool.id);
-                    }
-                }));
-        actions.addView(Ui.link(a, a.getString(R.string.action_edit), Ui.pal.muted,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
+                    public void onClick(android.content.DialogInterface dialog, int which) {
                         Forms.pool(a, pool);
                     }
-                }));
-        card.addView(actions);
-
-        card.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                a.recordsFilter = 0;
-                a.recordsAllTime = false;
-                a.setTab(MainActivity.TAB_RECORDS);
-            }
-        });
-
-        return card;
+                });
+        b.setPositiveButton(a.getString(R.string.action_add_entry),
+                new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        Forms.entry(a, pool.id, null);
+                    }
+                });
+        b.show();
     }
 
-    static long savedFor(MainActivity a, long poolId) {
-        long sum = 0;
-        for (Tx t : a.db.entries("saving", poolId, MonthEngine.currentKey(a), 0)) {
-            sum += t.amount;
-        }
-        return sum;
+    private static View detailLine(MainActivity a, String label, String value) {
+        LinearLayout row = Ui.row(a);
+        row.setPadding(0, Ui.dp(a, 9), 0, 0);
+        row.addView(Ui.muted(a, label, 13), new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(Ui.text(a, value, 14, Ui.pal.text, true));
+        return row;
     }
 }
