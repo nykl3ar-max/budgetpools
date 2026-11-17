@@ -54,6 +54,16 @@ public class MonthEngine {
         return key(ts, Prefs.monthStart(c));
     }
 
+    /** Days left in the current financial month, at least one. */
+    public static int remainingDays(Context c) {
+        Calendar start = startOf(System.currentTimeMillis(), Prefs.monthStart(c));
+        Calendar next = (Calendar) start.clone();
+        next.add(Calendar.MONTH, 1);
+        long diff = next.getTimeInMillis() - System.currentTimeMillis();
+        int days = (int) Math.ceil(diff / (double) (24L * 60L * 60L * 1000L));
+        return Math.max(1, days);
+    }
+
     /**
      * Runs the month transition once per new financial month: resets or carries
      * over pools, books the fixed income and deducts automatic fixed costs.

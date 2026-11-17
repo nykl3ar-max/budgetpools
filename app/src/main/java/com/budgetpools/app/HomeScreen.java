@@ -9,7 +9,7 @@ import android.widget.TextView;
 import java.util.Calendar;
 import java.util.List;
 
-/** Start screen: total budget, quick actions, pools, cash, fixed costs and recent activity. */
+/** Start screen: total budget, key figures, quick actions, pools, cash and activity. */
 public class HomeScreen {
 
     static String greeting(MainActivity a) {
@@ -36,7 +36,7 @@ public class HomeScreen {
         scroll.setFillViewport(true);
 
         LinearLayout col = Ui.column(a);
-        col.setPadding(Ui.dp(a, 20), Ui.dp(a, 22), Ui.dp(a, 20), Ui.dp(a, 28));
+        col.setPadding(Ui.dp(a, 20), Ui.dp(a, 22), Ui.dp(a, 20), Ui.dp(a, 96));
 
         col.addView(Ui.heading(a, greeting(a), 24));
         TextView monthLine = Ui.muted(a, a.getString(R.string.financial_month,
@@ -51,8 +51,9 @@ public class HomeScreen {
             totalBudget += p.budget;
             totalBalance += p.balance;
         }
+        final String monthKey = MonthEngine.currentKey(a);
 
-        // Total budget with the primary actions inside the same surface
+        // Total budget
         LinearLayout total = Ui.card(a);
         LinearLayout head = Ui.row(a);
         head.addView(Ui.sectionLabel(a, a.getString(R.string.home_total)),
@@ -69,15 +70,18 @@ public class HomeScreen {
 
         LinearLayout amountRow = Ui.row(a);
         amountRow.setPadding(0, Ui.dp(a, 10), 0, 0);
-        amountRow.addView(Ui.text(a, Money.format(totalBalance), 30,
+        amountRow.addView(Ui.amount(a, Money.format(totalBalance), 32,
                         Ui.statusColor(totalBalance, totalBudget, Ui.pal.text), true),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        amountRow.addView(Ui.text(a, Ui.percent(totalBalance, totalBudget), 13,
-                Ui.statusColor(totalBalance, totalBudget, Ui.pal.muted), true));
+        int status = Ui.statusRes(totalBalance, totalBudget);
+        if (status != 0) {
+            amountRow.addView(Ui.pill(a, a.getString(status),
+                    Ui.statusColor(totalBalance, totalBudget, Ui.pal.good)));
+        }
         total.addView(amountRow);
 
         LinearLayout ofRow = Ui.row(a);
-        ofRow.setPadding(0, Ui.dp(a, 4), 0, 0);
+        ofRow.setPadding(0, Ui.dp(a, 5), 0, 0);
         ofRow.addView(Ui.muted(a, a.getString(R.string.home_of,
                 Money.format(totalBudget)), 12),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -86,9 +90,31 @@ public class HomeScreen {
         total.addView(ofRow);
 
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 7));
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 8));
         barParams.topMargin = Ui.dp(a, 12);
         total.addView(Ui.progress(a, totalBalance, totalBudget, Prefs.totalColor(a)), barParams);
+
+        View divider = Ui.hline(a);
+        LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 1));
+        dividerParams.topMargin = Ui.dp(a, 16);
+        total.addView(divider, dividerParams);
+
+        long income = a.db.sumFor("income", monthKey);
+        long expense = a.db.sumFor("expense", monthKey);
+        long perDay = totalBalance > 0 ? totalBalance / MonthEngine.remainingDays(a) : 0;
+        LinearLayout stats = Ui.row(a);
+        stats.setPadding(0, Ui.dp(a, 12), 0, 0);
+        stats.addView(Ui.stat(a, a.getString(R.string.stat_per_day),
+                Money.format(perDay), Ui.pal.text),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        stats.addView(Ui.stat(a, a.getString(R.string.records_filter_income),
+                Money.format(income), Ui.pal.good),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        stats.addView(Ui.stat(a, a.getString(R.string.records_filter_expenses),
+                Money.format(expense), Ui.pal.text),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        total.addView(stats);
 
         LinearLayout actions = Ui.row(a);
         LinearLayout.LayoutParams primaryParams = new LinearLayout.LayoutParams(0,
@@ -117,14 +143,14 @@ public class HomeScreen {
 
         // Cash
         LinearLayout cash = Ui.card(a);
-        cash.setPadding(Ui.dp(a, 16), Ui.dp(a, 14), Ui.dp(a, 16), Ui.dp(a, 10));
+        cash.setPadding(Ui.dp(a, 16), Ui.dp(a, 14), Ui.dp(a, 16), Ui.dp(a, 8));
         LinearLayout.LayoutParams cashParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cashParams.topMargin = Ui.dp(a, 12);
         LinearLayout cashHead = Ui.row(a);
         cashHead.addView(Ui.text(a, a.getString(R.string.cash_title), 13, Ui.pal.muted, true),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        cashHead.addView(Ui.text(a, Money.format(a.db.cashBalance()), 18, Ui.pal.text, true));
+        cashHead.addView(Ui.amount(a, Money.format(a.db.cashBalance()), 18, Ui.pal.text, true));
         cashHead.setClickable(true);
         cashHead.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -156,8 +182,8 @@ public class HomeScreen {
 
         // Pools
         LinearLayout poolHead = Ui.row(a);
-        poolHead.setPadding(0, Ui.dp(a, 24), 0, Ui.dp(a, 2));
-        poolHead.addView(Ui.sectionLabel(a, a.getString(R.string.home_pools)),
+        poolHead.setPadding(0, Ui.dp(a, 26), 0, Ui.dp(a, 2));
+        poolHead.addView(Ui.sectionLabel(a, a.getString(R.string.pools_count, pools.size())),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         poolHead.addView(Ui.link(a, a.getString(R.string.home_new_pool), Ui.pal.text,
                 new View.OnClickListener() {
@@ -204,7 +230,7 @@ public class HomeScreen {
                     }
                 }));
         fixedCard.addView(fixedHead);
-        TextView fixedAmount = Ui.text(a, a.getString(R.string.home_fixed_month,
+        TextView fixedAmount = Ui.amount(a, a.getString(R.string.home_fixed_month,
                 Money.format(fixedTotal)), 16, Ui.pal.text, true);
         fixedAmount.setPadding(0, Ui.dp(a, 5), 0, 0);
         fixedCard.addView(fixedAmount);
@@ -219,7 +245,7 @@ public class HomeScreen {
 
         // Recent activity
         LinearLayout recentHead = Ui.row(a);
-        recentHead.setPadding(0, Ui.dp(a, 24), 0, Ui.dp(a, 2));
+        recentHead.setPadding(0, Ui.dp(a, 26), 0, Ui.dp(a, 2));
         recentHead.addView(Ui.sectionLabel(a, a.getString(R.string.home_recent)),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         recentHead.addView(Ui.link(a, a.getString(R.string.home_all), Ui.pal.text,

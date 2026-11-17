@@ -4,7 +4,7 @@ Budgetpools is a local-first budgeting app for Android. It organises a monthly b
 
 The app is written in Java against the Android framework only. It has no third-party runtime dependencies, no analytics, no advertising and no background services.
 
-Current release: **v1.0.1** (Android 7.0 and newer)
+Current release: **v1.0.2** (Android 7.0 and newer)
 
 ## Offline by design
 
@@ -62,11 +62,19 @@ The interface is deliberately plain: flat surfaces, one accent colour per elemen
 
 Navigation is limited to four tabs: Start, Records, Fixed costs and Settings. The start screen is the single hub. It shows the greeting, the total budget with all three values, quick actions for a new entry and a transfer, the cash balance, the pools and the recent activity. A pool is opened with a tap and offers its detail and actions in one place, instead of showing four separate links on every card.
 
-All booking types (expense, income, saving, cash in, cash out, transfer) are handled by one form. The type chips inside that form show or hide only the fields that are needed, so a booking is two taps away from the start screen.
+All booking types (expense, income, saving, cash in, cash out, transfer) are handled by one form. The type chips inside that form show or hide only the fields that are needed, so a booking is two taps away from the start screen. A floating button on the start and records screens opens that form from anywhere.
+
+To make the state readable at a glance:
+
+- Every pool and the total budget carry a status label: on track, low below 20 percent, empty at zero.
+- Amounts use tabular figures so columns align, and the progress bars show the remaining share directly under the figures.
+- The total card adds three headline figures: available per remaining day, income this month and expenses this month.
+- The records screen shows income, expenses and savings for the selected period above the list, and groups entries by day with the daily net amount.
+- Pool cards use a border in their own colour, so a pool can be recognised without reading the name.
 
 ## Installation
 
-1. Download `Budgetpools-v1.0.1.apk` from the releases page.
+1. Download `Budgetpools-v1.0.2.apk` from the releases page.
 2. Allow installation from unknown sources for the file manager or browser you use.
 3. Open the APK and install it.
 

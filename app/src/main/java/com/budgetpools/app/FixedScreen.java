@@ -18,12 +18,38 @@ public class FixedScreen {
         scroll.setFillViewport(true);
 
         LinearLayout col = Ui.column(a);
-        col.setPadding(Ui.dp(a, 20), Ui.dp(a, 20), Ui.dp(a, 20), Ui.dp(a, 28));
+        col.setPadding(Ui.dp(a, 20), Ui.dp(a, 22), Ui.dp(a, 20), Ui.dp(a, 28));
 
         col.addView(Ui.heading(a, a.getString(R.string.fixed_title), 24));
         TextView subtitle = Ui.muted(a, a.getString(R.string.fixed_subtitle), 13);
         subtitle.setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 14));
         col.addView(subtitle);
+
+        List<FixedCost> fixed = a.db.fixedCosts();
+        long total = 0;
+        int automaticCount = 0;
+        boolean globalAuto = Prefs.autoFixed(a);
+        for (FixedCost f : fixed) {
+            total += f.amount;
+            if (f.auto == 1 || (f.auto == -1 && globalAuto)) {
+                automaticCount++;
+            }
+        }
+
+        // Key figures
+        LinearLayout summary = Ui.card(a);
+        LinearLayout stats = Ui.row(a);
+        stats.addView(Ui.stat(a, a.getString(R.string.fixed_title), Money.format(total),
+                        Ui.pal.text),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        stats.addView(Ui.stat(a, a.getString(R.string.stat_auto),
+                        Integer.toString(automaticCount), Ui.pal.text),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        stats.addView(Ui.stat(a, a.getString(R.string.stat_manual),
+                        Integer.toString(fixed.size() - automaticCount), Ui.pal.text),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        summary.addView(stats);
+        col.addView(summary);
 
         TextView newFixed = Ui.buttonPrimary(a, a.getString(R.string.fixed_new),
                 new View.OnClickListener() {
@@ -34,18 +60,20 @@ public class FixedScreen {
                 });
         LinearLayout.LayoutParams newFixedParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        newFixedParams.bottomMargin = Ui.dp(a, 12);
+        newFixedParams.topMargin = Ui.dp(a, 12);
         col.addView(newFixed, newFixedParams);
 
         // Global automatic deduction
         LinearLayout globalCard = Ui.card(a);
+        LinearLayout.LayoutParams globalParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        globalParams.topMargin = Ui.dp(a, 18);
         LinearLayout globalHead = Ui.row(a);
-        TextView globalLabel = Ui.text(a, a.getString(R.string.fixed_global_auto), 15,
-                Ui.pal.text, true);
-        globalHead.addView(globalLabel, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        globalHead.addView(Ui.text(a, a.getString(R.string.fixed_global_auto), 15,
+                        Ui.pal.text, true),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         final Switch globalSwitch = new Switch(a);
-        globalSwitch.setChecked(Prefs.autoFixed(a));
+        globalSwitch.setChecked(globalAuto);
         globalSwitch.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -58,7 +86,7 @@ public class FixedScreen {
         TextView globalDesc = Ui.muted(a, a.getString(R.string.fixed_global_auto_desc), 12);
         globalDesc.setPadding(0, Ui.dp(a, 8), 0, 0);
         globalCard.addView(globalDesc);
-        col.addView(globalCard);
+        col.addView(globalCard, globalParams);
 
         // Income
         LinearLayout incomeCard = Ui.card(a);
@@ -87,15 +115,9 @@ public class FixedScreen {
         incomeCard.addView(incomeValue);
         col.addView(incomeCard, incomeParams);
 
-        // Fixed cost list
-        List<FixedCost> fixed = a.db.fixedCosts();
-        long total = 0;
-        for (FixedCost f : fixed) {
-            total += f.amount;
-        }
-
+        // List
         LinearLayout listHead = Ui.row(a);
-        listHead.setPadding(0, Ui.dp(a, 24), 0, Ui.dp(a, 4));
+        listHead.setPadding(0, Ui.dp(a, 24), 0, Ui.dp(a, 2));
         listHead.addView(Ui.sectionLabel(a, a.getString(R.string.fixed_title)),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         col.addView(listHead);
@@ -121,13 +143,6 @@ public class FixedScreen {
             col.addView(list, listParams);
         }
 
-        if (total > 0) {
-            TextView totalLine = Ui.text(a, a.getString(R.string.fixed_monthly_total,
-                    Money.format(total)), 14, Ui.pal.text, true);
-            totalLine.setPadding(0, Ui.dp(a, 14), 0, 0);
-            col.addView(totalLine);
-        }
-
         TextView hint = Ui.muted(a, a.getString(R.string.fixed_manual_hint), 12);
         hint.setPadding(0, Ui.dp(a, 14), 0, 0);
         col.addView(hint);
@@ -146,21 +161,29 @@ public class FixedScreen {
         LinearLayout head = Ui.row(a);
         head.addView(Ui.text(a, f.name, 15, Ui.pal.text, true),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        head.addView(Ui.text(a, Money.format(f.amount), 15, Ui.pal.text, true));
+        head.addView(Ui.amount(a, Money.format(f.amount), 15, Ui.pal.text, true));
         row.addView(head);
 
-        StringBuilder sub = new StringBuilder();
-        sub.append(automatic ? a.getString(R.string.fixed_auto) : a.getString(R.string.fixed_manual));
-        if (f.poolId > 0) {
-            sub.append(", ").append(Text.poolName(a, f.poolId));
-        }
+        LinearLayout tags = Ui.row(a);
+        tags.setPadding(0, Ui.dp(a, 6), 0, 0);
+        LinearLayout.LayoutParams tagParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tagParams.rightMargin = Ui.dp(a, 6);
+        tags.addView(Ui.pill(a, a.getString(automatic
+                ? R.string.stat_auto : R.string.stat_manual), Ui.pal.muted), tagParams);
         if (paid) {
-            sub.append(", ").append(a.getString(R.string.fixed_paid));
+            LinearLayout.LayoutParams paidParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            paidParams.rightMargin = Ui.dp(a, 6);
+            tags.addView(Ui.pill(a, a.getString(R.string.paid_short), Ui.pal.good), paidParams);
         }
-        row.addView(Ui.muted(a, sub.toString(), 12));
+        if (f.poolId > 0) {
+            tags.addView(Ui.text(a, Text.poolName(a, f.poolId), 12, Ui.pal.muted, false));
+        }
+        row.addView(tags);
 
         LinearLayout actions = Ui.row(a);
-        actions.setPadding(0, Ui.dp(a, 4), 0, 0);
+        actions.setPadding(0, Ui.dp(a, 2), 0, 0);
         if (!automatic && !paid) {
             actions.addView(Ui.link(a, a.getString(R.string.fixed_mark_paid), Ui.pal.text,
                     new View.OnClickListener() {

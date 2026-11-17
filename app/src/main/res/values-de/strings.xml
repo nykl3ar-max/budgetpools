@@ -259,4 +259,16 @@
     <string name="month_day_title">Starttag des Finanzmonats</string>
     <string name="total_line">Gesamt</string>
 
+    <!-- Status und Kennzahlen -->
+    <string name="status_ok">Im Plan</string>
+    <string name="status_low">Knapp</string>
+    <string name="status_empty">Leer</string>
+    <string name="stat_per_day">Pro Tag</string>
+    <string name="stat_auto">Automatisch</string>
+    <string name="stat_manual">Manuell</string>
+    <string name="today">Heute</string>
+    <string name="yesterday">Gestern</string>
+    <string name="pools_count">Pools (%1$d)</string>
+    <string name="paid_short">Bezahlt</string>
+
 </resources>

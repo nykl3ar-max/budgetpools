@@ -11,22 +11,33 @@ import android.widget.TextView;
 public class PoolCard {
 
     static View build(final MainActivity a, final Pool pool) {
-        LinearLayout card = Ui.card(a);
+        LinearLayout card = Ui.cardTinted(a, pool.color);
         card.setPadding(Ui.dp(a, 14), Ui.dp(a, 13), Ui.dp(a, 14), Ui.dp(a, 13));
 
         LinearLayout head = Ui.row(a);
         head.addView(Ui.dot(a, pool.color, 10));
         TextView name = Ui.text(a, pool.name, 15, Ui.pal.text, true);
-        name.setPadding(Ui.dp(a, 10), 0, 0, 0);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setPadding(Ui.dp(a, 10), 0, Ui.dp(a, 8), 0);
         head.addView(name, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        head.addView(Ui.text(a, Ui.percent(pool.balance, pool.budget), 12,
+        int status = Ui.statusRes(pool.balance, pool.budget);
+        if (status != 0) {
+            TextView pill = Ui.pill(a, a.getString(status),
+                    Ui.statusColor(pool.balance, pool.budget, Ui.pal.good));
+            LinearLayout.LayoutParams pillParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            pillParams.rightMargin = Ui.dp(a, 8);
+            head.addView(pill, pillParams);
+        }
+        head.addView(Ui.amount(a, Ui.percent(pool.balance, pool.budget), 12,
                 Ui.statusColor(pool.balance, pool.budget, Ui.pal.muted), true));
         card.addView(head);
 
         LinearLayout amounts = Ui.row(a);
-        amounts.setPadding(0, Ui.dp(a, 6), 0, 0);
-        amounts.addView(Ui.text(a, Money.format(pool.balance), 18,
+        amounts.setPadding(0, Ui.dp(a, 7), 0, 0);
+        amounts.addView(Ui.amount(a, Money.format(pool.balance), 19,
                         Ui.statusColor(pool.balance, pool.budget, Ui.pal.text), true),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         amounts.addView(Ui.muted(a, a.getString(R.string.home_of,
@@ -35,8 +46,8 @@ public class PoolCard {
 
         View bar = Ui.progress(a, pool.balance, pool.budget, pool.color);
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 6));
-        barParams.topMargin = Ui.dp(a, 10);
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 8));
+        barParams.topMargin = Ui.dp(a, 11);
         card.addView(bar, barParams);
 
         card.setClickable(true);
@@ -52,14 +63,14 @@ public class PoolCard {
     static void openDetail(final MainActivity a, final Pool pool) {
         LinearLayout content = Forms.body(a);
 
-        content.addView(Ui.text(a, Money.format(pool.balance), 26,
+        content.addView(Ui.amount(a, Money.format(pool.balance), 26,
                 Ui.statusColor(pool.balance, pool.budget, Ui.pal.text), true));
         content.addView(Ui.muted(a, a.getString(R.string.percent_remaining,
                 Ui.percent(pool.balance, pool.budget)), 12));
 
         View bar = Ui.progress(a, pool.balance, pool.budget, pool.color);
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 7));
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 8));
         barParams.topMargin = Ui.dp(a, 12);
         content.addView(bar, barParams);
 
@@ -113,7 +124,7 @@ public class PoolCard {
         row.setPadding(0, Ui.dp(a, 9), 0, 0);
         row.addView(Ui.muted(a, label, 13), new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        row.addView(Ui.text(a, value, 14, Ui.pal.text, true));
+        row.addView(Ui.amount(a, value, 14, Ui.pal.text, true));
         return row;
     }
 }

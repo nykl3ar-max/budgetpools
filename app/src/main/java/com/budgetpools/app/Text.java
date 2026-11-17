@@ -3,6 +3,7 @@ package com.budgetpools.app;
 import android.content.Context;
 
 import java.text.DateFormat;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 
@@ -47,6 +48,27 @@ public class Text {
             return c.getString(R.string.uncategorized);
         }
         return cat.name(Prefs.german(c));
+    }
+
+    /** Today, yesterday or the date, used for day headers in the history. */
+    public static String dayLabel(Context c, long ts) {
+        Calendar now = Calendar.getInstance();
+        Calendar day = Calendar.getInstance();
+        day.setTimeInMillis(ts);
+        if (sameDay(now, day)) {
+            return c.getString(R.string.today);
+        }
+        Calendar yesterday = Calendar.getInstance();
+        yesterday.add(Calendar.DAY_OF_YEAR, -1);
+        if (sameDay(yesterday, day)) {
+            return c.getString(R.string.yesterday);
+        }
+        return date(c, ts);
+    }
+
+    private static boolean sameDay(Calendar a, Calendar b) {
+        return a.get(Calendar.YEAR) == b.get(Calendar.YEAR)
+                && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR);
     }
 
     public static String date(Context c, long ts) {

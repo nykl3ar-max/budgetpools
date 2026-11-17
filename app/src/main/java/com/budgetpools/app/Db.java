@@ -362,6 +362,23 @@ public class Db extends SQLiteOpenHelper {
         return 0;
     }
 
+    public long sumFor(String type, String monthKey) {
+        String sql = "SELECT SUM(amount) FROM entries WHERE type=?";
+        String[] args;
+        if (monthKey != null && !monthKey.isEmpty()) {
+            sql += " AND month_key=?";
+            args = new String[]{type, monthKey};
+        } else {
+            args = new String[]{type};
+        }
+        try (Cursor c = getReadableDatabase().rawQuery(sql, args)) {
+            if (c.moveToFirst()) {
+                return c.getLong(0);
+            }
+        }
+        return 0;
+    }
+
     public long savedSum(String monthKey) {
         String sql = "SELECT SUM(amount) FROM entries WHERE type='saving'";
         String[] args = null;

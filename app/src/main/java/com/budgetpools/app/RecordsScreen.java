@@ -7,9 +7,13 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
-/** Booking history with one filter row and a period toggle in the header. */
+/** Booking history with one filter row, key figures and day groups. */
 public class RecordsScreen {
 
     static String filterKey(int index) {
@@ -27,9 +31,23 @@ public class RecordsScreen {
         }
     }
 
+    private static String dayKey(long ts) {
+        return new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date(ts));
+    }
+
+    private static long net(Tx tx) {
+        if (Text.incoming(tx.type)) {
+            return tx.amount;
+        }
+        if ("expense".equals(tx.type) || "saving".equals(tx.type) || "cash_out".equals(tx.type)) {
+            return -tx.amount;
+        }
+        return 0;
+    }
+
     static View txRow(final MainActivity a, final Tx tx) {
         LinearLayout row = Ui.row(a);
-        row.setPadding(0, Ui.dp(a, 12), 0, Ui.dp(a, 12));
+        row.setPadding(0, Ui.dp(a, 11), 0, Ui.dp(a, 11));
 
         LinearLayout left = Ui.column(a);
         left.addView(Ui.text(a, Text.typeLabel(a, tx.type), 14, Ui.pal.text, true));
@@ -58,7 +76,7 @@ public class RecordsScreen {
         } else {
             amount = Money.format(tx.amount);
         }
-        row.addView(Ui.text(a, amount, 14,
+        row.addView(Ui.amount(a, amount, 14,
                 Text.incoming(tx.type) ? Ui.pal.good : Ui.pal.text, true));
 
         row.setClickable(true);
@@ -71,13 +89,25 @@ public class RecordsScreen {
         return row;
     }
 
+    private static View dayHeader(MainActivity a, long ts, long net) {
+        LinearLayout row = Ui.row(a);
+        row.setPadding(0, Ui.dp(a, 10), 0, Ui.dp(a, 4));
+        row.addView(Ui.text(a, Text.dayLabel(a, ts), 11, Ui.pal.muted, true),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (net != 0) {
+            row.addView(Ui.amount(a, (net > 0 ? "+" : "-") + Money.format(Math.abs(net)),
+                    11, net > 0 ? Ui.pal.good : Ui.pal.muted, true));
+        }
+        return row;
+    }
+
     static View build(final MainActivity a) {
         ScrollView scroll = new ScrollView(a);
         scroll.setBackgroundColor(Ui.pal.bg);
         scroll.setFillViewport(true);
 
         LinearLayout col = Ui.column(a);
-        col.setPadding(Ui.dp(a, 20), Ui.dp(a, 22), Ui.dp(a, 20), Ui.dp(a, 28));
+        col.setPadding(Ui.dp(a, 20), Ui.dp(a, 22), Ui.dp(a, 20), Ui.dp(a, 96));
 
         LinearLayout titleRow = Ui.row(a);
         titleRow.addView(Ui.heading(a, a.getString(R.string.records_title), 24),
@@ -93,17 +123,25 @@ public class RecordsScreen {
                 }));
         col.addView(titleRow);
 
-        TextView addButton = Ui.buttonPrimary(a, a.getString(R.string.action_add_entry),
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        Forms.entry(a, 0, null);
-                    }
-                });
-        LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(
+        final String monthKey = a.recordsAllTime ? null : MonthEngine.currentKey(a);
+
+        // Key figures for the selected period, independent of the type filter
+        LinearLayout summary = Ui.card(a);
+        LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        addParams.topMargin = Ui.dp(a, 14);
-        col.addView(addButton, addParams);
+        summaryParams.topMargin = Ui.dp(a, 14);
+        LinearLayout stats = Ui.row(a);
+        stats.addView(Ui.stat(a, a.getString(R.string.records_filter_income),
+                Money.format(a.db.sumFor("income", monthKey)), Ui.pal.good),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        stats.addView(Ui.stat(a, a.getString(R.string.records_filter_expenses),
+                Money.format(a.db.sumFor("expense", monthKey)), Ui.pal.text),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        stats.addView(Ui.stat(a, a.getString(R.string.records_filter_savings),
+                Money.format(a.db.sumFor("saving", monthKey)), Ui.pal.text),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        summary.addView(stats);
+        col.addView(summary, summaryParams);
 
         String[] filters = {
                 a.getString(R.string.records_filter_all),
@@ -134,7 +172,6 @@ public class RecordsScreen {
         chipScroll.addView(chipRow);
         col.addView(chipScroll);
 
-        String monthKey = a.recordsAllTime ? null : MonthEngine.currentKey(a);
         List<Tx> entries = a.db.entries(filterKey(a.recordsFilter), 0, monthKey, 0);
 
         if (entries.isEmpty()) {
@@ -144,13 +181,31 @@ public class RecordsScreen {
         } else {
             LinearLayout list = Ui.column(a);
             list.setBackground(Ui.shape(a, Ui.pal.surface, 14, Ui.pal.divider));
-            list.setPadding(Ui.dp(a, 14), Ui.dp(a, 2), Ui.dp(a, 14), Ui.dp(a, 2));
-            for (int i = 0; i < entries.size(); i++) {
-                if (i > 0) {
+            list.setPadding(Ui.dp(a, 14), Ui.dp(a, 2), Ui.dp(a, 14), Ui.dp(a, 4));
+
+            int position = 0;
+            while (position < entries.size()) {
+                String day = dayKey(entries.get(position).ts);
+                List<Tx> group = new ArrayList<>();
+                long sum = 0;
+                while (position < entries.size() && dayKey(entries.get(position).ts).equals(day)) {
+                    Tx tx = entries.get(position);
+                    group.add(tx);
+                    sum += net(tx);
+                    position++;
+                }
+                if (list.getChildCount() > 0) {
                     list.addView(Ui.hline(a));
                 }
-                list.addView(txRow(a, entries.get(i)));
+                list.addView(dayHeader(a, group.get(0).ts, sum));
+                for (int i = 0; i < group.size(); i++) {
+                    if (i > 0) {
+                        list.addView(Ui.hline(a));
+                    }
+                    list.addView(txRow(a, group.get(i)));
+                }
             }
+
             LinearLayout.LayoutParams listParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             listParams.topMargin = Ui.dp(a, 10);

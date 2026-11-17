@@ -259,4 +259,16 @@
     <string name="month_day_title">Start day of the financial month</string>
     <string name="total_line">Total</string>
 
+    <!-- Status and figures -->
+    <string name="status_ok">On track</string>
+    <string name="status_low">Low</string>
+    <string name="status_empty">Empty</string>
+    <string name="stat_per_day">Per day</string>
+    <string name="stat_auto">Automatic</string>
+    <string name="stat_manual">Manual</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="pools_count">Pools (%1$d)</string>
+    <string name="paid_short">Paid</string>
+
 </resources>

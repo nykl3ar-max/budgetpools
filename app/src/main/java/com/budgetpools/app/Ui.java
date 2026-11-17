@@ -102,6 +102,7 @@ public class Ui {
         t.setTextColor(color);
         t.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
         t.setIncludeFontPadding(false);
+        t.setLineSpacing(0f, 1.12f);
         return t;
     }
 
@@ -246,5 +247,52 @@ public class Ui {
         LinearLayout.LayoutParams params = lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 7));
         bar.setLayoutParams(params);
         return bar;
+    }
+
+    /** Amount text with tabular figures so columns line up. */
+    public static TextView amount(Context c, String text, float sp, int color, boolean bold) {
+        TextView t = text(c, text, sp, color, bold);
+        t.setFontFeatureSettings("tnum");
+        return t;
+    }
+
+    /** Card whose border carries the element colour. */
+    public static LinearLayout cardTinted(Context c, int borderColor) {
+        LinearLayout l = column(c);
+        l.setPadding(dp(c, 16), dp(c, 16), dp(c, 16), dp(c, 16));
+        l.setBackground(shape(c, pal.surface, 14, (borderColor & 0x00FFFFFF) | 0x55000000));
+        return l;
+    }
+
+    /** Small tinted status label, for example "Low" or "Empty". */
+    public static TextView pill(Context c, String label, int color) {
+        TextView t = text(c, label, 11, color, true);
+        t.setPadding(dp(c, 8), dp(c, 3), dp(c, 8), dp(c, 3));
+        t.setBackground(shape(c, (color & 0x00FFFFFF) | 0x22000000, 9, null));
+        return t;
+    }
+
+    /** Returns 0 when the budget is unknown, otherwise the status string. */
+    public static int statusRes(long balance, long budget) {
+        if (budget <= 0) {
+            return 0;
+        }
+        if (balance <= 0) {
+            return R.string.status_empty;
+        }
+        if (balance * 100.0d / budget <= 20.0d) {
+            return R.string.status_low;
+        }
+        return R.string.status_ok;
+    }
+
+    /** Small label and value pair used for headline figures. */
+    public static View stat(Context c, String label, String value, int valueColor) {
+        LinearLayout col = column(c);
+        col.addView(text(c, label, 11, pal.muted, false));
+        TextView v = amount(c, value, 15, valueColor, true);
+        v.setPadding(0, dp(c, 3), 0, 0);
+        col.addView(v);
+        return col;
     }
 }
