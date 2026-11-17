@@ -8,7 +8,10 @@ import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 
-/** First start: language, currency, optional name and the income model. */
+import java.util.ArrayList;
+import java.util.List;
+
+/** First start: language, currency, name, income model and the first pools. */
 public class SetupScreen {
 
     static View build(final MainActivity a) {
@@ -115,9 +118,39 @@ public class SetupScreen {
         col.addView(incomeAmount, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView hint = Ui.muted(a, a.getString(R.string.setup_pools_hint), 12);
-        hint.setPadding(0, Ui.dp(a, 18), 0, 0);
-        col.addView(hint);
+        // Pools
+        TextView poolsLabel = Ui.sectionLabel(a, a.getString(R.string.pool_setup_title));
+        poolsLabel.setPadding(0, Ui.dp(a, 24), 0, 0);
+        col.addView(poolsLabel);
+        TextView poolsHint = Ui.muted(a, a.getString(R.string.pool_setup_hint), 12);
+        poolsHint.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 10));
+        col.addView(poolsHint);
+
+        final List<Category> presets = a.db.categories(false);
+        final List<EditText> presetFields = new ArrayList<EditText>();
+        LinearLayout poolBox = Ui.column(a);
+        poolBox.setBackground(Ui.shape(a, Ui.pal.surface, 12, Ui.pal.divider));
+        poolBox.setPadding(Ui.dp(a, 14), Ui.dp(a, 2), Ui.dp(a, 14), Ui.dp(a, 6));
+        for (int i = 0; i < presets.size(); i++) {
+            if (i > 0) {
+                poolBox.addView(Ui.hline(a));
+            }
+            LinearLayout row = Ui.row(a);
+            row.setPadding(0, Ui.dp(a, 4), 0, Ui.dp(a, 4));
+            row.addView(Ui.text(a, presets.get(i).name(Prefs.german(a)), 14,
+                            Ui.pal.text, false),
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            EditText field = Forms.amountInput(a, "");
+            field.setTextSize(14);
+            row.addView(field, new LinearLayout.LayoutParams(
+                    Ui.dp(a, 120), ViewGroup.LayoutParams.WRAP_CONTENT));
+            poolBox.addView(row);
+            presetFields.add(field);
+        }
+        LinearLayout.LayoutParams poolParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        poolParams.topMargin = Ui.dp(a, 2);
+        col.addView(poolBox, poolParams);
 
         col.addView(Ui.spacer(a, 28));
 
@@ -125,6 +158,7 @@ public class SetupScreen {
             @Override
             public void onClick(View v) {
                 saveIncome(a, incomeMode, incomeAmount);
+                savePools(a, presets, presetFields);
                 Prefs.setName(a, nameField.getText().toString());
                 Prefs.setOnboarded(a, true);
                 Prefs.setLastMonth(a, MonthEngine.currentKey(a));
@@ -161,5 +195,36 @@ public class SetupScreen {
         Prefs.setIncomeMode(a, mode.getSelectedItemPosition() == 0 ? "fixed" : "manual");
         Long cents = Forms.parseAmount(amount);
         Prefs.setIncomeAmount(a, cents == null ? 0 : cents);
+    }
+
+    private static void savePools(MainActivity a, List<Category> presets, List<EditText> fields) {
+        List<Pool> existing = a.db.pools();
+        int colorIndex = 0;
+        for (int i = 0; i < presets.size(); i++) {
+            Long cents = Forms.parseAmount(fields.get(i));
+            if (cents == null || cents <= 0) {
+                continue;
+            }
+            Category category = presets.get(i);
+            boolean linked = false;
+            for (Pool pool : existing) {
+                if (pool.categoryId == category.id) {
+                    linked = true;
+                    break;
+                }
+            }
+            if (linked) {
+                continue;
+            }
+            Pool pool = new Pool();
+            pool.name = category.name(Prefs.german(a));
+            pool.budget = cents;
+            pool.balance = cents;
+            pool.color = Ui.POOL_COLORS[colorIndex % Ui.POOL_COLORS.length];
+            pool.rollover = -1;
+            pool.categoryId = category.id;
+            a.db.insertPool(pool);
+            colorIndex++;
+        }
     }
 }

@@ -160,8 +160,21 @@ public class Forms {
             p.color = Ui.POOL_COLORS[0];
             p.rollover = -1;
         }
+        final List<Category> poolCategories = a.db.categories(false);
+        final long[] categoryId = {p.categoryId};
+        final int[] color = {p.color};
+        final View[] dotRef = new View[1];
 
         LinearLayout content = body(a);
+
+        content.addView(label(a, a.getString(R.string.pool_purpose)));
+        HorizontalScrollView purposeScroll = new HorizontalScrollView(a);
+        purposeScroll.setHorizontalScrollBarEnabled(false);
+        final LinearLayout purposeRow = Ui.row(a);
+        purposeRow.setPadding(0, Ui.dp(a, 6), 0, 0);
+        purposeScroll.addView(purposeRow);
+        content.addView(purposeScroll);
+
         content.addView(label(a, a.getString(R.string.field_name)));
         final EditText name = input(a, p.name, InputType.TYPE_CLASS_TEXT);
         content.addView(name);
@@ -170,36 +183,9 @@ public class Forms {
         final EditText budget = amountInput(a, edit ? Money.plain(p.budget) : "");
         content.addView(budget);
 
-        content.addView(label(a, a.getString(R.string.field_balance)));
-        final EditText balance = amountInput(a, edit ? Money.plain(p.balance) : "");
-        content.addView(balance);
-
-        content.addView(label(a, a.getString(R.string.field_month_end)));
-        String[] rolloverItems = {
-                a.getString(R.string.rollover_global),
-                a.getString(R.string.rollover_carry),
-                a.getString(R.string.rollover_reset)
-        };
-        final Spinner rollover = spinner(a, rolloverItems, p.rollover + 1);
-        content.addView(rollover);
-
-        content.addView(label(a, a.getString(R.string.field_category)));
-        final List<Category> poolCategories = a.db.categories(false);
-        String[] categoryNames = new String[poolCategories.size() + 1];
-        categoryNames[0] = a.getString(R.string.field_none);
-        int categoryIndex = 0;
-        for (int i = 0; i < poolCategories.size(); i++) {
-            categoryNames[i + 1] = poolCategories.get(i).name(Prefs.german(a));
-            if (poolCategories.get(i).id == p.categoryId) {
-                categoryIndex = i + 1;
-            }
-        }
-        final Spinner poolCategory = spinner(a, categoryNames, categoryIndex);
-        content.addView(poolCategory);
-
         content.addView(label(a, a.getString(R.string.field_color)));
-        final int[] color = {p.color};
         final View dot = Ui.dot(a, color[0], 20);
+        dotRef[0] = dot;
         LinearLayout colorRow = Ui.row(a);
         colorRow.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 6));
         LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(
@@ -223,6 +209,65 @@ public class Forms {
                 }));
         content.addView(colorRow);
 
+        final LinearLayout advanced = Ui.column(a);
+        advanced.setVisibility(View.GONE);
+        advanced.addView(label(a, a.getString(R.string.field_balance)));
+        final EditText balance = amountInput(a, edit ? Money.plain(p.balance) : "");
+        advanced.addView(balance);
+        advanced.addView(label(a, a.getString(R.string.field_month_end)));
+        String[] rolloverItems = {
+                a.getString(R.string.rollover_global),
+                a.getString(R.string.rollover_carry),
+                a.getString(R.string.rollover_reset)
+        };
+        final Spinner rollover = spinner(a, rolloverItems, p.rollover + 1);
+        advanced.addView(rollover);
+        content.addView(advanced);
+        content.addView(Ui.link(a, a.getString(R.string.advanced), Ui.pal.muted,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        advanced.setVisibility(advanced.getVisibility() == View.VISIBLE
+                                ? View.GONE : View.VISIBLE);
+                    }
+                }));
+
+        final TextView[] purposeChips = new TextView[poolCategories.size()];
+        final Runnable[] refreshChips = new Runnable[1];
+        refreshChips[0] = new Runnable() {
+            @Override
+            public void run() {
+                for (int i = 0; i < purposeChips.length; i++) {
+                    styleChip(purposeChips[i], poolCategories.get(i).id == categoryId[0]);
+                }
+            }
+        };
+        for (int i = 0; i < poolCategories.size(); i++) {
+            final Category preset = poolCategories.get(i);
+            final int colorIndex = i;
+            TextView chip = Ui.chip(a, preset.name(Prefs.german(a)), false, null);
+            chip.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    categoryId[0] = preset.id;
+                    if (name.getText().toString().trim().isEmpty()) {
+                        name.setText(preset.name(Prefs.german(a)));
+                    }
+                    color[0] = Ui.POOL_COLORS[colorIndex % Ui.POOL_COLORS.length];
+                    if (dotRef[0] != null) {
+                        dotRef[0].setBackground(Ui.circle(color[0]));
+                    }
+                    refreshChips[0].run();
+                }
+            });
+            LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            chipParams.rightMargin = Ui.dp(a, 6);
+            purposeRow.addView(chip, chipParams);
+            purposeChips[i] = chip;
+        }
+        refreshChips[0].run();
+
         Dlg.form(a, edit ? a.getString(R.string.pool_edit_title) : a.getString(R.string.pool_new_title),
                 content, a.getString(R.string.action_save),
                 edit ? a.getString(R.string.action_delete) : null,
@@ -244,9 +289,11 @@ public class Forms {
                     @Override
                     public boolean ok() {
                         String value = name.getText().toString().trim();
-                        int catPos = poolCategory.getSelectedItemPosition();
-                        if (value.isEmpty() && catPos > 0) {
-                            value = poolCategories.get(catPos - 1).name(Prefs.german(a));
+                        if (value.isEmpty() && categoryId[0] > 0) {
+                            Category chosen = a.db.category(categoryId[0]);
+                            if (chosen != null) {
+                                value = chosen.name(Prefs.german(a));
+                            }
                         }
                         if (value.isEmpty()) {
                             a.toast(a.getString(R.string.err_name_required));
@@ -273,9 +320,7 @@ public class Forms {
                         p.balance = balanceValue;
                         p.color = color[0];
                         p.rollover = rollover.getSelectedItemPosition() - 1;
-                        p.categoryId = poolCategory.getSelectedItemPosition() > 0
-                                ? poolCategories.get(poolCategory.getSelectedItemPosition() - 1).id
-                                : 0;
+                        p.categoryId = categoryId[0];
                         if (edit) {
                             a.db.updatePool(p);
                         } else {

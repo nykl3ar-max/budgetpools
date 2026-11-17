@@ -4,18 +4,21 @@ Budgetpools is a local-first budgeting app for Android. It organises a monthly b
 
 The app is written in Java against the Android framework only. It has no third-party runtime dependencies, no analytics, no advertising and no background services.
 
-Current release: **v1.0.4** (Android 7.0 and newer)
+Current release: **v1.0.5** (Android 7.0 and newer)
 
 ## Offline by design
 
 - All data is stored in a local SQLite database on the device.
 - Nothing is uploaded, synchronised or shared automatically.
-- The only network request in the entire app is the manual update check in the settings, and it runs only after the user taps "Check for updates".
+- The only network requests in the entire app belong to the manual update check in the settings: reading the latest release and, after confirmation, downloading its APK. Nothing runs in the background.
 - No account, no sign-up, no cloud.
 
 ## Features
 
 ### Budget pools
+- Create a pool in two steps: pick the purpose and enter the budget. The name follows the purpose and can be edited.
+- Balance, month-end rule and colour sit under "More options", so the common case stays short.
+- The first-start setup already asks for the budgets of the first pools, so the app is usable immediately.
 - Create any number of pools, each with a name, a monthly budget and its own accent colour.
 - Every pool shows the remaining amount, how much of its budget is already spent as a percentage, and a bar that fills with the spent share.
 - The bar and the status label use three colours: green while less than 70 percent is spent, yellow from 70 percent, red once the budget is exceeded.
@@ -58,7 +61,7 @@ Current release: **v1.0.4** (Android 7.0 and newer)
 8. Category management.
 9. Rollover rule for pools, globally or per pool.
 10. Delete all data, protected by two confirmations.
-11. Installed version and a manual GitHub release check.
+11. Installed version, a manual release check, and the download and installation of a newer version.
 
 ## Interface
 
@@ -89,9 +92,11 @@ To make the state readable at a glance:
 
 ## Installation
 
-1. Download `Budgetpools-v1.0.4.apk` from the releases page.
+1. Download `Budgetpools-v1.0.5.apk` from the releases page.
 2. Allow installation from unknown sources for the file manager or browser you use.
 3. Open the APK and install it.
+
+Later versions can also be installed from inside the app through the update check in the settings.
 
 An existing installation is updated in place as long as later releases are signed with the same key.
 
@@ -122,11 +127,16 @@ Main components:
 - `MonthEngine` - financial month calculation, rollover and automatic bookings.
 - `MainActivity` and the screen classes - one activity, programmatic views, no layout inflation.
 - `Backup` - JSON export and import.
-- `UpdateChecker` - the single network call, triggered only from the settings.
+- `UpdateChecker` - the manual release check, the APK download and the hand-over to the system installer.
+- `ApkProvider` - read-only access to the downloaded APK for the installer.
 
 ## Update check
 
-The app reads the latest release of this repository through the GitHub Releases API. GitHub requires authentication to read releases of private repositories, so an anonymous check from a device cannot return release data while the repository stays private. In that case the app reports that release information is not available, or that no connection exists. To enable live checks without publishing the source, point `UpdateChecker.REPO` at a public repository that only carries release assets, or make this repository public.
+The settings offer a manual update check. The app reads the latest release from the public release repository `nykl3ar-max/Budgetpools-releases`, with the private source repository as a fallback, compares the tag with the installed version and, if a newer version exists, downloads the APK and hands it to the Android installer.
+
+- The file is downloaded into the app cache and passed to the system installer; the app never installs anything silently.
+- Android 8 and newer needs the "install unknown apps" permission for Budgetpools once. When it is missing, the app opens the matching settings screen.
+- The source code stays in the private repository `nykl3ar-max/Budgetpools`. The public repository only carries the release APKs, no source.
 
 ## Privacy
 

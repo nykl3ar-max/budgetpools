@@ -2,22 +2,40 @@ package com.budgetpools.app;
 
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
 /**
- * Reads the latest GitHub release. This is the only place in the app that uses
- * the network, and only after the user taps "Check for updates".
+ * The only part of the app that uses the network. It reads the latest GitHub
+ * release, downloads the APK and hands it to the system installer.
  */
 public class UpdateChecker {
 
-    private static final String REPO = "nykl3ar-max/Budgetpools";
+    /**
+     * The public repository carries release assets only, so the update check
+     * works without publishing the source. The private repository is used as a
+     * fallback when it is readable.
+     */
+    private static final String[] REPOS = {
+            "nykl3ar-max/Budgetpools-releases",
+            "nykl3ar-max/Budgetpools"
+    };
+
+    private static final long MAX_DOWNLOAD_BYTES = 80L * 1024L * 1024L;
 
     private static class Result {
         boolean offline;
@@ -48,10 +66,25 @@ public class UpdateChecker {
     }
 
     private static Result fetch() {
+        Result last = new Result();
+        for (String repo : REPOS) {
+            Result result = fetchRepo(repo);
+            if (result.offline) {
+                return result;
+            }
+            if (result.status == 200) {
+                return result;
+            }
+            last = result;
+        }
+        return last;
+    }
+
+    private static Result fetchRepo(String repo) {
         Result result = new Result();
         HttpURLConnection connection = null;
         try {
-            URL url = new URL("https://api.github.com/repos/" + REPO + "/releases/latest");
+            URL url = new URL("https://api.github.com/repos/" + repo + "/releases/latest");
             connection = (HttpURLConnection) url.openConnection();
             connection.setConnectTimeout(8000);
             connection.setReadTimeout(8000);
@@ -106,34 +139,148 @@ public class UpdateChecker {
             Dlg.message(a, title, a.getString(R.string.update_unavailable, result.status));
             return;
         }
-        if (result.tag == null || result.tag.isEmpty()) {
+        if (result.tag == null || result.tag.isEmpty()
+                || !isNewer(result.tag, BuildConfig.VERSION_NAME)) {
             Dlg.message(a, title, a.getString(R.string.update_none, installed));
             return;
         }
-        if (!isNewer(result.tag, BuildConfig.VERSION_NAME)) {
-            Dlg.message(a, title, a.getString(R.string.update_none, installed));
+        if (result.apkUrl == null || result.apkUrl.isEmpty()) {
+            Dlg.message(a, title, a.getString(R.string.update_no_asset));
             return;
         }
+
         AlertDialog.Builder b = new AlertDialog.Builder(a);
         b.setTitle(title);
         b.setMessage(a.getString(R.string.update_available, result.tag, installed));
         b.setNegativeButton(a.getString(R.string.update_later), null);
-        if (result.apkUrl == null || result.apkUrl.isEmpty()) {
-            b.setPositiveButton(a.getString(R.string.action_ok), new DialogInterface.OnClickListener() {
-                @Override
-                public void onClick(DialogInterface dialog, int which) {
-                    a.toast(a.getString(R.string.update_no_asset));
-                }
-            });
-        } else {
-            b.setPositiveButton(a.getString(R.string.update_download), new DialogInterface.OnClickListener() {
-                @Override
-                public void onClick(DialogInterface dialog, int which) {
-                    a.openUrl(result.apkUrl);
-                }
-            });
-        }
+        b.setPositiveButton(a.getString(R.string.update_install), new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+                download(a, result.apkUrl, result.tag);
+            }
+        });
         b.show();
+    }
+
+    private static void download(final MainActivity a, final String url, final String tag) {
+        final AlertDialog progress = new AlertDialog.Builder(a)
+                .setMessage(a.getString(R.string.update_downloading))
+                .setCancelable(false)
+                .create();
+        progress.show();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String error = null;
+                File file = null;
+                try {
+                    file = saveApk(a, url, tag);
+                } catch (Exception e) {
+                    error = e.getMessage() == null ? e.toString() : e.getMessage();
+                }
+                final File downloaded = file;
+                final String failure = error;
+                a.runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        progress.dismiss();
+                        if (failure != null || downloaded == null) {
+                            Dlg.message(a, a.getString(R.string.update_title),
+                                    a.getString(R.string.update_download_failed, failure));
+                            return;
+                        }
+                        install(a, downloaded);
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private static File saveApk(MainActivity a, String assetUrl, String tag) throws IOException {
+        File dir = new File(a.getCacheDir(), "update");
+        if (!dir.exists() && !dir.mkdirs()) {
+            throw new IOException("cache directory unavailable");
+        }
+        File[] old = dir.listFiles();
+        if (old != null) {
+            for (File file : old) {
+                file.delete();
+            }
+        }
+        String safeTag = tag.replaceAll("[^A-Za-z0-9._-]", "_");
+        File target = new File(dir, "Budgetpools-" + safeTag + ".apk");
+
+        HttpURLConnection connection = null;
+        try {
+            URL url = new URL(assetUrl);
+            connection = (HttpURLConnection) url.openConnection();
+            connection.setInstanceFollowRedirects(true);
+            connection.setConnectTimeout(15000);
+            connection.setReadTimeout(30000);
+            connection.setRequestProperty("User-Agent", "Budgetpools/" + BuildConfig.VERSION_NAME);
+            int code = connection.getResponseCode();
+            if (code != 200) {
+                throw new IOException("HTTP " + code);
+            }
+            InputStream in = connection.getInputStream();
+            FileOutputStream out = new FileOutputStream(target);
+            byte[] buffer = new byte[8192];
+            long total = 0;
+            int read;
+            while ((read = in.read(buffer)) > 0) {
+                out.write(buffer, 0, read);
+                total += read;
+                if (total > MAX_DOWNLOAD_BYTES) {
+                    throw new IOException("file too large");
+                }
+            }
+            out.flush();
+            out.close();
+            in.close();
+            if (target.length() < 10000) {
+                throw new IOException("incomplete download");
+            }
+            return target;
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
+    }
+
+    private static void install(final MainActivity a, File file) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && !a.getPackageManager().canRequestPackageInstalls()) {
+            Dlg.confirm(a, a.getString(R.string.update_permission_title),
+                    a.getString(R.string.update_permission_body),
+                    a.getString(R.string.update_permission_open), new Dlg.Action() {
+                        @Override
+                        public void run() {
+                            try {
+                                Intent intent = new Intent(
+                                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                        Uri.parse("package:" + a.getPackageName()));
+                                a.startActivity(intent);
+                            } catch (Exception e) {
+                                a.toast(a.getString(R.string.update_install_failed,
+                                        e.getMessage() == null ? "" : e.getMessage()));
+                            }
+                        }
+                    });
+            return;
+        }
+        try {
+            Uri uri = ApkProvider.uriFor(file.getName());
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(uri, "application/vnd.android.package-archive");
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            a.startActivity(intent);
+        } catch (Exception e) {
+            Dlg.message(a, a.getString(R.string.update_title),
+                    a.getString(R.string.update_install_failed,
+                            e.getMessage() == null ? "" : e.getMessage()));
+        }
     }
 
     static boolean isNewer(String remote, String local) {

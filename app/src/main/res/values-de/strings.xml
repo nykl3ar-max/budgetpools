@@ -290,4 +290,15 @@
     <string name="action_pay_all">Alle bezahlen</string>
     <string name="open_items">Diesen Monat erledigen</string>
 
+    <string name="pool_purpose">Zweck</string>
+    <string name="advanced">Weitere Optionen</string>
+    <string name="pool_setup_title">Deine Pools</string>
+    <string name="pool_setup_hint">Trage ein, wie viel du pro Zweck ausgeben willst. Ein leeres Feld wird übersprungen.</string>
+    <string name="update_install">Herunterladen und installieren</string>
+    <string name="update_downloading">Update wird geladen</string>
+    <string name="update_download_failed">Download fehlgeschlagen: %1$s</string>
+    <string name="update_permission_title">Installation nicht erlaubt</string>
+    <string name="update_permission_body">Erlaube Budgetpools in den Geräteeinstellungen, Apps zu installieren, und versuche es erneut.</string>
+    <string name="update_permission_open">Einstellungen öffnen</string>
+    <string name="update_install_failed">Installer konnte nicht geöffnet werden: %1$s</string>
 </resources>
