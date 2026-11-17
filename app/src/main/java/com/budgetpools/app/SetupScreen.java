@@ -5,9 +5,10 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
 
-/** First start: language, currency, optional name. */
+/** First start: language, currency, optional name and the income model. */
 public class SetupScreen {
 
     static View build(final MainActivity a) {
@@ -20,7 +21,7 @@ public class SetupScreen {
 
         col.addView(Ui.heading(a, a.getString(R.string.setup_title), 28));
         TextView subtitle = Ui.muted(a, a.getString(R.string.setup_subtitle), 14);
-        subtitle.setPadding(0, Ui.dp(a, 10), 0, Ui.dp(a, 28));
+        subtitle.setPadding(0, Ui.dp(a, 10), 0, Ui.dp(a, 26));
         col.addView(subtitle);
 
         // Language
@@ -56,10 +57,9 @@ public class SetupScreen {
         currencyButton.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
         currencyButton.setClickable(true);
         LinearLayout currencyRow = Ui.row(a);
-        TextView currencyValue = Ui.text(a, Money.code() + "  " + Money.symbol(Money.code()),
-                16, Ui.pal.text, true);
-        currencyRow.addView(currencyValue, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        currencyRow.addView(Ui.text(a, Money.code() + "  " + Money.symbol(Money.code()),
+                        16, Ui.pal.text, true),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         currencyRow.addView(Ui.link(a, a.getString(R.string.action_choose), Ui.pal.muted, null));
         currencyButton.addView(currencyRow);
         currencyButton.setOnClickListener(new View.OnClickListener() {
@@ -92,25 +92,55 @@ public class SetupScreen {
         col.addView(nameField, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        // Income
+        TextView incomeLabel = Ui.sectionLabel(a, a.getString(R.string.setup_income));
+        incomeLabel.setPadding(0, Ui.dp(a, 24), 0, 0);
+        col.addView(incomeLabel);
+        String[] modes = {
+                a.getString(R.string.settings_income_fixed),
+                a.getString(R.string.settings_income_manual)
+        };
+        final Spinner incomeMode = Forms.spinner(a, modes,
+                "fixed".equals(Prefs.incomeMode(a)) ? 0 : 1);
+        LinearLayout.LayoutParams modeParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        modeParams.topMargin = Ui.dp(a, 6);
+        col.addView(incomeMode, modeParams);
+
+        TextView amountLabel = Ui.muted(a, a.getString(R.string.settings_income_amount), 12);
+        amountLabel.setPadding(0, Ui.dp(a, 14), 0, 0);
+        col.addView(amountLabel);
+        final EditText incomeAmount = Forms.amountInput(a,
+                Prefs.incomeAmount(a) > 0 ? Money.plain(Prefs.incomeAmount(a)) : "");
+        col.addView(incomeAmount, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView hint = Ui.muted(a, a.getString(R.string.setup_pools_hint), 12);
+        hint.setPadding(0, Ui.dp(a, 18), 0, 0);
+        col.addView(hint);
+
         col.addView(Ui.spacer(a, 28));
 
-        TextView start = Ui.buttonPrimary(a, a.getString(R.string.setup_start),
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        Prefs.setName(a, nameField.getText().toString());
-                        Prefs.setOnboarded(a, true);
-                        Prefs.setLastMonth(a, MonthEngine.currentKey(a));
-                        a.render();
-                    }
-                });
-        col.addView(start, new LinearLayout.LayoutParams(
+        final View.OnClickListener start = new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                saveIncome(a, incomeMode, incomeAmount);
+                Prefs.setName(a, nameField.getText().toString());
+                Prefs.setOnboarded(a, true);
+                Prefs.setLastMonth(a, MonthEngine.currentKey(a));
+                a.render();
+            }
+        };
+
+        TextView startButton = Ui.buttonPrimary(a, a.getString(R.string.setup_start), start);
+        col.addView(startButton, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView skip = Ui.link(a, a.getString(R.string.setup_skip), Ui.pal.muted,
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
+                        saveIncome(a, incomeMode, incomeAmount);
                         Prefs.setName(a, "");
                         Prefs.setOnboarded(a, true);
                         Prefs.setLastMonth(a, MonthEngine.currentKey(a));
@@ -125,5 +155,11 @@ public class SetupScreen {
 
         scroll.addView(col);
         return scroll;
+    }
+
+    private static void saveIncome(MainActivity a, Spinner mode, EditText amount) {
+        Prefs.setIncomeMode(a, mode.getSelectedItemPosition() == 0 ? "fixed" : "manual");
+        Long cents = Forms.parseAmount(amount);
+        Prefs.setIncomeAmount(a, cents == null ? 0 : cents);
     }
 }

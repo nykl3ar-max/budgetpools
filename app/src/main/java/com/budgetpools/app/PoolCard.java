@@ -7,7 +7,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-/** Compact pool row; tapping it opens the pool detail with its actions. */
+/** Pool row: budget, spent share with status colour, remaining amount and bar. */
 public class PoolCard {
 
     static View build(final MainActivity a, final Pool pool) {
@@ -22,29 +22,29 @@ public class PoolCard {
         name.setPadding(Ui.dp(a, 10), 0, Ui.dp(a, 8), 0);
         head.addView(name, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        int status = Ui.statusRes(pool.balance, pool.budget);
+        int status = Ui.spentStatusRes(pool.balance, pool.budget);
         if (status != 0) {
-            TextView pill = Ui.pill(a, a.getString(status),
-                    Ui.statusColor(pool.balance, pool.budget, Ui.pal.good));
-            LinearLayout.LayoutParams pillParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            pillParams.rightMargin = Ui.dp(a, 8);
-            head.addView(pill, pillParams);
+            head.addView(Ui.pill(a, a.getString(status),
+                    Ui.spentColor(pool.balance, pool.budget)));
         }
-        head.addView(Ui.amount(a, Ui.percent(pool.balance, pool.budget), 12,
-                Ui.statusColor(pool.balance, pool.budget, Ui.pal.muted), true));
         card.addView(head);
 
         LinearLayout amounts = Ui.row(a);
         amounts.setPadding(0, Ui.dp(a, 7), 0, 0);
-        amounts.addView(Ui.amount(a, Money.format(pool.balance), 19,
-                        Ui.statusColor(pool.balance, pool.budget, Ui.pal.text), true),
+        amounts.addView(Ui.amount(a, Money.format(pool.balance), 19, Ui.pal.text, true),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        amounts.addView(Ui.muted(a, a.getString(R.string.home_of,
-                Money.format(pool.budget)), 12));
+        amounts.addView(Ui.text(a, a.getString(R.string.percent_spent,
+                        Ui.spentPercent(pool.balance, pool.budget)), 12,
+                Ui.spentColor(pool.balance, pool.budget), true));
         card.addView(amounts);
 
-        View bar = Ui.progress(a, pool.balance, pool.budget, pool.color);
+        long spent = Math.max(0, pool.budget - pool.balance);
+        TextView spentLine = Ui.muted(a, a.getString(R.string.pool_spent_line,
+                Money.format(spent), Money.format(pool.budget)), 12);
+        spentLine.setPadding(0, Ui.dp(a, 3), 0, 0);
+        card.addView(spentLine);
+
+        View bar = Ui.progressSpent(a, pool.balance, pool.budget);
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 8));
         barParams.topMargin = Ui.dp(a, 11);
@@ -63,19 +63,27 @@ public class PoolCard {
     static void openDetail(final MainActivity a, final Pool pool) {
         LinearLayout content = Forms.body(a);
 
-        content.addView(Ui.amount(a, Money.format(pool.balance), 26,
-                Ui.statusColor(pool.balance, pool.budget, Ui.pal.text), true));
-        content.addView(Ui.muted(a, a.getString(R.string.percent_remaining,
-                Ui.percent(pool.balance, pool.budget)), 12));
+        content.addView(Ui.amount(a, Money.format(pool.balance), 26, Ui.pal.text, true));
+        content.addView(Ui.text(a, a.getString(R.string.percent_spent,
+                        Ui.spentPercent(pool.balance, pool.budget)), 12,
+                Ui.spentColor(pool.balance, pool.budget), true));
 
-        View bar = Ui.progress(a, pool.balance, pool.budget, pool.color);
+        View bar = Ui.progressSpent(a, pool.balance, pool.budget);
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 8));
         barParams.topMargin = Ui.dp(a, 12);
         content.addView(bar, barParams);
 
+        long spent = Math.max(0, pool.budget - pool.balance);
         content.addView(detailLine(a, a.getString(R.string.field_budget),
                 Money.format(pool.budget)));
+        content.addView(detailLine(a, a.getString(R.string.pool_spent_label),
+                Money.format(spent)));
+
+        if (pool.categoryId > 0) {
+            content.addView(detailLine(a, a.getString(R.string.field_category),
+                    Text.categoryName(a, pool.categoryId)));
+        }
 
         long saved = 0;
         for (Tx t : a.db.entries("saving", pool.id, MonthEngine.currentKey(a), 0)) {

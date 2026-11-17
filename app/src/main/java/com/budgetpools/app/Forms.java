@@ -7,6 +7,7 @@ import android.graphics.Typeface;
 import android.text.InputType;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.DatePicker;
 import android.widget.EditText;
@@ -182,6 +183,20 @@ public class Forms {
         final Spinner rollover = spinner(a, rolloverItems, p.rollover + 1);
         content.addView(rollover);
 
+        content.addView(label(a, a.getString(R.string.field_category)));
+        final List<Category> poolCategories = a.db.categories(false);
+        String[] categoryNames = new String[poolCategories.size() + 1];
+        categoryNames[0] = a.getString(R.string.field_none);
+        int categoryIndex = 0;
+        for (int i = 0; i < poolCategories.size(); i++) {
+            categoryNames[i + 1] = poolCategories.get(i).name(Prefs.german(a));
+            if (poolCategories.get(i).id == p.categoryId) {
+                categoryIndex = i + 1;
+            }
+        }
+        final Spinner poolCategory = spinner(a, categoryNames, categoryIndex);
+        content.addView(poolCategory);
+
         content.addView(label(a, a.getString(R.string.field_color)));
         final int[] color = {p.color};
         final View dot = Ui.dot(a, color[0], 20);
@@ -229,6 +244,10 @@ public class Forms {
                     @Override
                     public boolean ok() {
                         String value = name.getText().toString().trim();
+                        int catPos = poolCategory.getSelectedItemPosition();
+                        if (value.isEmpty() && catPos > 0) {
+                            value = poolCategories.get(catPos - 1).name(Prefs.german(a));
+                        }
                         if (value.isEmpty()) {
                             a.toast(a.getString(R.string.err_name_required));
                             return false;
@@ -254,6 +273,9 @@ public class Forms {
                         p.balance = balanceValue;
                         p.color = color[0];
                         p.rollover = rollover.getSelectedItemPosition() - 1;
+                        p.categoryId = poolCategory.getSelectedItemPosition() > 0
+                                ? poolCategories.get(poolCategory.getSelectedItemPosition() - 1).id
+                                : 0;
                         if (edit) {
                             a.db.updatePool(p);
                         } else {
@@ -332,6 +354,28 @@ public class Forms {
         final Spinner category = spinner(a, catNames, 0);
         categoryGroup.addView(category);
         content.addView(categoryGroup);
+
+        // A category with a linked pool preselects that pool.
+        category.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (position <= 0) {
+                    return;
+                }
+                long categoryId = categories.get(position - 1).id;
+                for (int i = 0; i < pools.size(); i++) {
+                    if (pools.get(i).categoryId == categoryId) {
+                        pool.setSelection(i);
+                        break;
+                    }
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+                // Nothing to do.
+            }
+        });
 
         final long[] ts = {System.currentTimeMillis()};
         content.addView(label(a, a.getString(R.string.field_date)));

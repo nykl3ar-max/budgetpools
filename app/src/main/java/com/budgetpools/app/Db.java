@@ -16,7 +16,7 @@ import java.util.List;
 public class Db extends SQLiteOpenHelper {
 
     private static final String NAME = "budgetpools.db";
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
     private static Db instance;
 
     private final Context ctx;
@@ -39,7 +39,8 @@ public class Db extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE pools ("
                 + "_id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, budget INTEGER NOT NULL DEFAULT 0,"
                 + " balance INTEGER NOT NULL DEFAULT 0, color INTEGER NOT NULL DEFAULT 0,"
-                + " rollover INTEGER NOT NULL DEFAULT -1, pos INTEGER NOT NULL DEFAULT 0)");
+                + " rollover INTEGER NOT NULL DEFAULT -1, category_id INTEGER NOT NULL DEFAULT 0,"
+                + " pos INTEGER NOT NULL DEFAULT 0)");
         db.execSQL("CREATE TABLE entries ("
                 + "_id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, amount INTEGER NOT NULL,"
                 + " pool_id INTEGER NOT NULL DEFAULT 0, dst_pool_id INTEGER NOT NULL DEFAULT 0,"
@@ -55,7 +56,9 @@ public class Db extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // Version 1 is the first release, so there is nothing to migrate yet.
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE pools ADD COLUMN category_id INTEGER NOT NULL DEFAULT 0");
+        }
     }
 
     private static void seedCategories(SQLiteDatabase db) {
@@ -139,7 +142,8 @@ public class Db extends SQLiteOpenHelper {
     public List<Pool> pools() {
         List<Pool> out = new ArrayList<>();
         try (Cursor c = getReadableDatabase().rawQuery(
-                "SELECT _id, name, budget, balance, color, rollover, pos FROM pools ORDER BY pos, _id", null)) {
+                "SELECT _id, name, budget, balance, color, rollover, category_id, pos"
+                        + " FROM pools ORDER BY pos, _id", null)) {
             while (c.moveToNext()) {
                 Pool p = new Pool();
                 p.id = c.getLong(0);
@@ -148,7 +152,8 @@ public class Db extends SQLiteOpenHelper {
                 p.balance = c.getLong(3);
                 p.color = c.getInt(4);
                 p.rollover = c.getInt(5);
-                p.pos = c.getInt(6);
+                p.categoryId = c.getLong(6);
+                p.pos = c.getInt(7);
                 out.add(p);
             }
         }
@@ -183,6 +188,7 @@ public class Db extends SQLiteOpenHelper {
         v.put("balance", p.balance);
         v.put("color", p.color);
         v.put("rollover", p.rollover);
+        v.put("category_id", p.categoryId);
         return v;
     }
 

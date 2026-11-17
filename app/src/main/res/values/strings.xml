@@ -263,6 +263,17 @@
     <string name="status_ok">On track</string>
     <string name="status_low">Low</string>
     <string name="status_empty">Empty</string>
+    <string name="status_watch">Watch</string>
+    <string name="status_over">Over budget</string>
+    <string name="percent_spent">%1$s%% spent</string>
+    <string name="pool_spent_line">%1$s of %2$s spent</string>
+    <string name="income_missing">Not entered yet</string>
+    <string name="income_auto">Automatic</string>
+    <string name="action_enter">Enter</string>
+    <string name="setup_income">Income</string>
+    <string name="setup_pools_hint">Pools are your monthly budgets, for example groceries, fuel or leisure. Each pool shows how much of its budget is already spent.</string>
+    <string name="pool_category_line">Category: %1$s</string>
+    <string name="pool_spent_label">Spent</string>
     <string name="stat_per_day">Per day</string>
     <string name="stat_auto">Automatic</string>
     <string name="stat_manual">Manual</string>

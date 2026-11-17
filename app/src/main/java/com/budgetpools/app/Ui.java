@@ -286,6 +286,67 @@ public class Ui {
         return R.string.status_ok;
     }
 
+    /** Share of the budget that is already spent, clamped to 0..1. */
+    public static float spentFraction(long balance, long budget) {
+        if (budget <= 0) {
+            return 0f;
+        }
+        double spent = 1.0d - balance / (double) budget;
+        if (spent < 0) {
+            return 0f;
+        }
+        return spent > 1.0d ? 1f : (float) spent;
+    }
+
+    public static String spentPercent(long balance, long budget) {
+        if (budget <= 0) {
+            return "0%";
+        }
+        long pct = Math.round((1.0d - balance / (double) budget) * 100.0d);
+        if (pct < 0) {
+            pct = 0;
+        }
+        return pct + "%";
+    }
+
+    /** Green below 70 percent spent, yellow up to the limit, red when exceeded. */
+    public static int spentColor(long balance, long budget) {
+        if (budget <= 0) {
+            return pal.muted;
+        }
+        double spent = 1.0d - balance / (double) budget;
+        if (spent >= 1.0d) {
+            return pal.danger;
+        }
+        if (spent >= 0.7d) {
+            return pal.warn;
+        }
+        return pal.good;
+    }
+
+    public static int spentStatusRes(long balance, long budget) {
+        if (budget <= 0) {
+            return 0;
+        }
+        double spent = 1.0d - balance / (double) budget;
+        if (spent >= 1.0d) {
+            return R.string.status_over;
+        }
+        if (spent >= 0.7d) {
+            return R.string.status_watch;
+        }
+        return R.string.status_ok;
+    }
+
+    /** Bar that grows with the spent share and uses the status colour. */
+    public static View progressSpent(Context c, long balance, long budget) {
+        Bar bar = new Bar(c);
+        bar.set(spentFraction(balance, budget), spentColor(balance, budget), pal.divider);
+        LinearLayout.LayoutParams params = lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 8));
+        bar.setLayoutParams(params);
+        return bar;
+    }
+
     /** Small label and value pair used for headline figures. */
     public static View stat(Context c, String label, String value, int valueColor) {
         LinearLayout col = column(c);

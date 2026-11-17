@@ -150,6 +150,7 @@ public class Backup {
                     p.balance = o.optLong("balance");
                     p.color = o.optInt("color");
                     p.rollover = o.optInt("rollover", -1);
+                    p.categoryId = o.optLong("category_id");
                     p.pos = o.optInt("pos", i);
                     a.db.restorePool(p);
                 }
@@ -224,6 +225,7 @@ public class Backup {
             o.put("balance", p.balance);
             o.put("color", p.color);
             o.put("rollover", p.rollover);
+            o.put("category_id", p.categoryId);
             o.put("pos", p.pos);
             pools.put(o);
         }

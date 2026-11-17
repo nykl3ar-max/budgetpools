@@ -4,7 +4,7 @@ Budgetpools is a local-first budgeting app for Android. It organises a monthly b
 
 The app is written in Java against the Android framework only. It has no third-party runtime dependencies, no analytics, no advertising and no background services.
 
-Current release: **v1.0.3** (Android 7.0 and newer)
+Current release: **v1.0.4** (Android 7.0 and newer)
 
 ## Offline by design
 
@@ -17,7 +17,9 @@ Current release: **v1.0.3** (Android 7.0 and newer)
 
 ### Budget pools
 - Create any number of pools, each with a name, a monthly budget and its own accent colour.
-- Every pool shows the remaining amount, the percentage still available and a progress bar with a subtle warning colour when a pool is low or empty.
+- Every pool shows the remaining amount, how much of its budget is already spent as a percentage, and a bar that fills with the spent share.
+- The bar and the status label use three colours: green while less than 70 percent is spent, yellow from 70 percent, red once the budget is exceeded.
+- A pool can be linked to a category, for example groceries. Choosing that category in an entry then preselects the pool automatically.
 - Move money between pools, adjust budgets and correct the current balance at any time.
 - Choose per pool, or globally, whether remaining money is carried into the next financial month or the pool is reset to its standard budget.
 
@@ -26,6 +28,8 @@ Current release: **v1.0.3** (Android 7.0 and newer)
 
 ### Income
 - Either a fixed monthly income that is credited automatically at the start of each financial month, or manual income entries each month.
+- The model is chosen in the first-start setup and can be changed at any time in the settings.
+- With manual income, the start screen shows whether the income for the current month has been entered and offers the entry directly.
 
 ### Fixed costs
 - Record recurring expenses such as rent, electricity or subscriptions.
@@ -75,7 +79,7 @@ All booking types (expense, income, saving, cash in, cash out, transfer) are han
 
 To make the state readable at a glance:
 
-- Every pool and the total budget carry a status label: on track, low below 20 percent, empty at zero.
+- Every pool and the total budget carry a status label driven by the spent share: on track, watch from 70 percent, over budget at 100 percent.
 - Amounts use tabular figures so columns align, and the progress bars show the remaining share directly under the figures.
 - The total card adds three headline figures: available per remaining day, income this month and expenses this month.
 - The records screen shows income, expenses and savings for the selected month above the list, groups entries by day with the daily net amount, and ranks the month expenses by category with share bars.
@@ -85,7 +89,7 @@ To make the state readable at a glance:
 
 ## Installation
 
-1. Download `Budgetpools-v1.0.3.apk` from the releases page.
+1. Download `Budgetpools-v1.0.4.apk` from the releases page.
 2. Allow installation from unknown sources for the file manager or browser you use.
 3. Open the APK and install it.
 

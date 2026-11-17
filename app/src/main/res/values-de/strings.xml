@@ -263,6 +263,17 @@
     <string name="status_ok">Im Plan</string>
     <string name="status_low">Knapp</string>
     <string name="status_empty">Leer</string>
+    <string name="status_watch">Achtung</string>
+    <string name="status_over">Überzogen</string>
+    <string name="percent_spent">%1$s %% ausgegeben</string>
+    <string name="pool_spent_line">%1$s von %2$s ausgegeben</string>
+    <string name="income_missing">Noch nicht eingetragen</string>
+    <string name="income_auto">Automatisch</string>
+    <string name="action_enter">Eintragen</string>
+    <string name="setup_income">Einkommen</string>
+    <string name="setup_pools_hint">Pools sind deine Monatsbudgets, zum Beispiel Lebensmittel, Tanken oder Freizeit. Jeder Pool zeigt, wie viel seines Budgets schon ausgegeben ist.</string>
+    <string name="pool_category_line">Kategorie: %1$s</string>
+    <string name="pool_spent_label">Ausgegeben</string>
     <string name="stat_per_day">Pro Tag</string>
     <string name="stat_auto">Automatisch</string>
     <string name="stat_manual">Manuell</string>

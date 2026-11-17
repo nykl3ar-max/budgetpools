@@ -8,6 +8,7 @@ class Pool {
     long balance;
     int color;
     int rollover = -1; // -1 global, 0 reset, 1 carry over
+    long categoryId;   // optional: expenses of this category default to the pool
     int pos;
 }
 
