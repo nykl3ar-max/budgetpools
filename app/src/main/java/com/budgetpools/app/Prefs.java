@@ -20,6 +20,8 @@ public class Prefs {
     public static final String LAST_MONTH = "last_month";
     public static final String ONBOARDED = "onboarded";
     public static final String LOCK = "lock";
+    public static final String REMIND_FIXED = "remind_fixed";
+    public static final String REMIND_DAILY = "remind_daily";
 
     public static String lang(Context c) {
         String v = Db.get(c).get(LANG, null);
@@ -139,5 +141,21 @@ public class Prefs {
 
     public static void setLock(Context c, boolean value) {
         Db.get(c).putBool(LOCK, value);
+    }
+
+    public static boolean remindFixed(Context c) {
+        return Db.get(c).getBool(REMIND_FIXED, false);
+    }
+
+    public static void setRemindFixed(Context c, boolean value) {
+        Db.get(c).putBool(REMIND_FIXED, value);
+    }
+
+    public static boolean remindDaily(Context c) {
+        return Db.get(c).getBool(REMIND_DAILY, false);
+    }
+
+    public static void setRemindDaily(Context c, boolean value) {
+        Db.get(c).putBool(REMIND_DAILY, value);
     }
 }

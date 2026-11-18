@@ -4,7 +4,7 @@ Budgetpools is a local-first budgeting app for Android. It organises a monthly b
 
 The app is written in Java against the Android framework only. It has no third-party runtime dependencies, no analytics, no advertising and no background services.
 
-Current release: **v1.0.5** (Android 7.0 and newer)
+Current release: **v1.1.0** (Android 7.0 and newer)
 
 ## Offline by design
 
@@ -18,13 +18,15 @@ Current release: **v1.0.5** (Android 7.0 and newer)
 ### Budget pools
 - Create a pool in two steps: pick the purpose and enter the budget. The name follows the purpose and can be edited.
 - Balance, month-end rule and colour sit under "More options", so the common case stays short.
-- The first-start setup already asks for the budgets of the first pools, so the app is usable immediately.
+- The first-start setup is a guided wizard in four steps: profile and period, income, fixed costs, and the first budgets. It can be reopened from the settings.
+- A card on the start screen lists whatever is still missing until income, fixed costs and at least one category exist.
 - Create any number of pools, each with a name, a monthly budget and its own accent colour.
 - Every pool shows the remaining amount, how much of its budget is already spent as a percentage, and a bar that fills with the spent share.
 - The bar and the status label use three colours: green while less than 70 percent is spent, yellow from 70 percent, red once the budget is exceeded.
 - A pool can be linked to a category, for example groceries. Choosing that category in an entry then preselects the pool automatically.
 - Move money between pools, adjust budgets and correct the current balance at any time.
 - Choose per pool, or globally, whether remaining money is carried into the next financial month or the pool is reset to its standard budget.
+- An optional savings goal per pool, for example for a reserve or a holiday, is kept under "More options".
 
 ### Total budget
 - The total budget aggregates all pools and has its own selectable colour together with the same amount, percentage and progress bar display.
@@ -37,11 +39,15 @@ Current release: **v1.0.5** (Android 7.0 and newer)
 ### Fixed costs
 - Record recurring expenses such as rent, electricity or subscriptions.
 - Each item, or all items globally, can be deducted automatically from the income at the start of the month, or be marked as paid manually each month.
+- Manual items carry a checkbox on the start screen and in the fixed cost tab. Ticking it books the amount immediately and deducts it from the budget, unticking removes that booking again.
+- Amounts stay editable at any time, so a changed rent is one tap away.
 
 ### Entries
 - Income, expenses, savings and transfers between pools.
 - Optional category, note and date for every entry.
+- Search by title, category or amount, and filter by type and by a single category.
 - Delete an entry at any time; its amount is returned to the pool.
+- An analysis block shows which share of the total budget went into each category.
 
 ### Cash
 - A separate cash balance with its own cash-in and cash-out records, independent of the pools.
@@ -56,12 +62,13 @@ Current release: **v1.0.5** (Android 7.0 and newer)
 3. Currency: EUR, USD, CHF, GBP, JPY, CAD, AUD, SEK, NOK, DKK, PLN, TRY.
 4. Appearance: light, dark or system default.
 5. Start day of the financial month: any day from 1 to 31.
-6. Local backup: export all data into one JSON file and restore it again.
+6. Data: local backup as one JSON file with restore, and a CSV export of all entries.
 7. App lock: optional device PIN, pattern or biometric check when opening the app.
 8. Category management.
 9. Rollover rule for pools, globally or per pool.
-10. Delete all data, protected by two confirmations.
-11. Installed version, a manual release check, and the download and installation of a newer version.
+10. Optional local reminders: due manual fixed costs and a daily entry reminder, both at 19:00.
+11. Delete all data, protected by two confirmations.
+12. Installed version, a manual release check, and the download and installation of a newer version.
 
 ## Interface
 
@@ -71,14 +78,14 @@ The interface is deliberately plain: flat surfaces, one accent colour per elemen
 
 Navigation is limited to four tabs and each tab has one job.
 
-1. **Start** answers "where do I stand right now". It covers the current financial month only: greeting, days left, total budget with amount, percentage, bar and status, three headline figures, quick actions, the pools, cash, what is still open in fixed costs, and the latest bookings.
+1. **Start** answers "where do I stand right now". It covers the current financial month only and keeps five blocks apart: total budget with daily budget, the open tasks of the month with a checkbox per manual fixed cost, the categories with their budgets, the cash tile with its own buttons, and the latest entries. A setup card appears as long as income, fixed costs or categories are missing.
 2. **Records** is the monthly review. It shows one financial month at a time with a month selector, key figures for that month, a breakdown of expenses by category, a type filter and the entries grouped by day.
 3. **Fixed costs** handles the monthly obligations: total, automatic and manual items, the global deduction rule, the income rule, and the mark-as-paid flow.
 4. **Settings** holds language, name, currency, appearance, month start day, backup, app lock, categories, rollover and the update check.
 
 The screen flow follows the month: start it with income and fixed costs, book day to day from the start screen, review the month in records, and let the rollover rule carry or reset what is left.
 
-All booking types (expense, income, saving, cash in, cash out, transfer) are handled by one form. The type chips inside that form show or hide only the fields that are needed, so a booking is two taps away from the start screen. A floating button on the start and records screens opens that form from anywhere.
+All booking types (expense, income, saving, cash in, cash out, transfer) are handled by one form. The type chips inside that form show or hide only the fields that are needed, so a booking is two taps away from the start screen. The round button on the start and records screens opens a short menu with expense, income and transfer instead of duplicating the same button twice.
 
 To make the state readable at a glance:
 
@@ -92,7 +99,7 @@ To make the state readable at a glance:
 
 ## Installation
 
-1. Download `Budgetpools-v1.0.5.apk` from the releases page.
+1. Download `Budgetpools-v1.1.0.apk` from the releases page.
 2. Allow installation from unknown sources for the file manager or browser you use.
 3. Open the APK and install it.
 
@@ -127,6 +134,8 @@ Main components:
 - `MonthEngine` - financial month calculation, rollover and automatic bookings.
 - `MainActivity` and the screen classes - one activity, programmatic views, no layout inflation.
 - `Backup` - JSON export and import.
+- `Csv` - semicolon separated export of all entries.
+- `Reminders` and `ReminderReceiver` - the optional daily notification at 19:00.
 - `UpdateChecker` - the manual release check, the APK download and the hand-over to the system installer.
 - `ApkProvider` - read-only access to the downloaded APK for the installer.
 

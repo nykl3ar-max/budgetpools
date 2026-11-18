@@ -40,6 +40,11 @@ public class MainActivity extends Activity {
     int recordsFilter = 0;
     boolean recordsAllTime;
     int recordsMonthOffset = 0;
+    long recordsCategory;
+    String recordsQuery = "";
+    boolean setupActive;
+    int setupStep;
+    private int pendingPermission = 0;
 
     private FrameLayout content;
     private LinearLayout nav;
@@ -90,7 +95,7 @@ public class MainActivity extends Activity {
         Ui.init(isDarkMode(this));
         MonthEngine.ensure(this);
         buildShell();
-        if (!Prefs.onboarded(this)) {
+        if (!Prefs.onboarded(this) || SetupScreen.isActive()) {
             showSetup();
             return;
         }
@@ -123,7 +128,7 @@ public class MainActivity extends Activity {
         if (content == null || locked) {
             return;
         }
-        if (!Prefs.onboarded(this)) {
+        if (!Prefs.onboarded(this) && !setupActive) {
             showSetup();
             return;
         }
@@ -151,7 +156,7 @@ public class MainActivity extends Activity {
         fab.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Forms.entry(MainActivity.this, 0, null);
+                Forms.quickMenu(MainActivity.this);
             }
         });
         FrameLayout.LayoutParams fabParams = new FrameLayout.LayoutParams(
@@ -232,11 +237,11 @@ public class MainActivity extends Activity {
         if (content == null) {
             return;
         }
-        content.removeAllViews();
-        if (!Prefs.onboarded(this)) {
-            showSetup();
+        if (!Prefs.onboarded(this) || setupActive) {
+            renderSetup();
             return;
         }
+        content.removeAllViews();
         nav.setVisibility(View.VISIBLE);
         View view;
         if (categoriesOpen) {
@@ -260,6 +265,26 @@ public class MainActivity extends Activity {
     }
 
     private void showSetup() {
+        setupActive = true;
+        setupStep = SetupScreen.resumeStep();
+        renderSetup();
+    }
+
+    /** Opens the setup wizard, for example from the remaining steps card. */
+    public void startSetup(int step) {
+        setupActive = true;
+        setupStep = Math.max(0, Math.min(3, step));
+        render();
+    }
+
+    public void finishSetup() {
+        setupActive = false;
+        setupStep = 0;
+        SetupScreen.reset();
+        render();
+    }
+
+    private void renderSetup() {
         if (content == null) {
             return;
         }
@@ -268,7 +293,7 @@ public class MainActivity extends Activity {
             fab.setVisibility(View.GONE);
         }
         content.removeAllViews();
-        content.addView(SetupScreen.build(this), new FrameLayout.LayoutParams(
+        content.addView(SetupScreen.build(this, setupStep), new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
@@ -347,6 +372,41 @@ public class MainActivity extends Activity {
         }
     }
 
+    public void createCsvFile(UriResult cb) {
+        pendingUri = cb;
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("text/csv");
+        intent.putExtra(Intent.EXTRA_TITLE, getString(R.string.csv_file_name));
+        try {
+            startActivityForResult(intent, REQ_CREATE_FILE);
+        } catch (Exception e) {
+            toast(e.getMessage() == null ? "" : e.getMessage());
+        }
+    }
+
+    /** Asks for the notification permission once, for the optional reminders. */
+    public void requestNotificationPermission() {
+        if (android.os.Build.VERSION.SDK_INT < 33 || pendingPermission != 0) {
+            return;
+        }
+        if (checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        pendingPermission = 44;
+        requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 44);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 44) {
+            pendingPermission = 0;
+            Reminders.schedule(this);
+        }
+    }
+
     public void openBackupFile(UriResult cb) {
         pendingUri = cb;
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -405,6 +465,18 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (setupActive) {
+            if (setupStep > 0) {
+                startSetup(setupStep - 1);
+                return;
+            }
+            if (Prefs.onboarded(this)) {
+                finishSetup();
+                return;
+            }
+            super.onBackPressed();
+            return;
+        }
         if (categoriesOpen) {
             categoriesOpen = false;
             render();

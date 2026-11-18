@@ -132,6 +132,13 @@ public class SettingsScreen {
                         Forms.monthStart(a);
                     }
                 }));
+        addRow(general, row(a, a.getString(R.string.settings_start_setup), "", Ui.pal.text,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        a.startSetup(0);
+                    }
+                }));
         addRow(general, switchRow(a, a.getString(R.string.settings_applock),
                 a.getString(R.string.settings_applock_desc), Prefs.lock(a),
                 new CompoundButton.OnCheckedChangeListener() {
@@ -199,6 +206,35 @@ public class SettingsScreen {
                 }));
         col.addView(budget);
 
+        // Reminders
+        section(a, col, a.getString(R.string.settings_reminders));
+        LinearLayout reminders = group(a);
+        addRow(reminders, switchRow(a, a.getString(R.string.settings_remind_fixed),
+                a.getString(R.string.settings_remind_fixed_desc), Prefs.remindFixed(a),
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                        Prefs.setRemindFixed(a, isChecked);
+                        if (isChecked) {
+                            a.requestNotificationPermission();
+                        }
+                        Reminders.schedule(a);
+                    }
+                }));
+        addRow(reminders, switchRow(a, a.getString(R.string.settings_remind_daily),
+                a.getString(R.string.settings_remind_daily_desc), Prefs.remindDaily(a),
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                        Prefs.setRemindDaily(a, isChecked);
+                        if (isChecked) {
+                            a.requestNotificationPermission();
+                        }
+                        Reminders.schedule(a);
+                    }
+                }));
+        col.addView(reminders);
+
         // Data
         section(a, col, a.getString(R.string.settings_data));
         LinearLayout data = group(a);
@@ -216,6 +252,21 @@ public class SettingsScreen {
             }
         });
         addRow(data, exportRow);
+
+        LinearLayout csvRow = Ui.column(a);
+        csvRow.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
+        csvRow.addView(Ui.text(a, a.getString(R.string.settings_csv), 15, Ui.pal.text, false));
+        TextView csvDesc = Ui.muted(a, a.getString(R.string.settings_csv_desc), 12);
+        csvDesc.setPadding(0, Ui.dp(a, 4), 0, 0);
+        csvRow.addView(csvDesc);
+        csvRow.setClickable(true);
+        csvRow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Csv.export(a);
+            }
+        });
+        addRow(data, csvRow);
 
         LinearLayout importRow = Ui.column(a);
         importRow.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));

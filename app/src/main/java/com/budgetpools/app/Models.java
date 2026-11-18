@@ -9,6 +9,7 @@ class Pool {
     int color;
     int rollover = -1; // -1 global, 0 reset, 1 carry over
     long categoryId;   // optional: expenses of this category default to the pool
+    long goal;         // optional savings goal, 0 when unused
     int pos;
 }
 
@@ -31,6 +32,7 @@ class FixedCost {
     long poolId;
     int auto = -1; // -1 global, 0 manual, 1 automatic
     String paidMonth = "";
+    long paidEntryId; // booking created when the item was ticked off
 }
 
 class Category {

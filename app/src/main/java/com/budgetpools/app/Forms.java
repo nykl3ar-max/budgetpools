@@ -151,6 +151,41 @@ public class Forms {
         dialog.show();
     }
 
+    /** Small chooser for the quick booking types behind the round button. */
+    public static void quickMenu(final MainActivity a) {
+        LinearLayout content = body(a);
+        String[] labels = {
+                a.getString(R.string.quick_expense),
+                a.getString(R.string.quick_income),
+                a.getString(R.string.quick_transfer)
+        };
+        final String[] types = {"expense", "income", "transfer"};
+        AlertDialog.Builder b = new AlertDialog.Builder(a);
+        b.setTitle(a.getString(R.string.quick_title));
+        b.setNegativeButton(a.getString(R.string.action_cancel), null);
+        final AlertDialog dialog = b.setView(content).create();
+        for (int i = 0; i < labels.length; i++) {
+            final String type = types[i];
+            LinearLayout row = Ui.row(a);
+            row.setPadding(0, Ui.dp(a, 12), 0, Ui.dp(a, 12));
+            row.addView(Ui.text(a, labels[i], 16, Ui.pal.text, false),
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.setClickable(true);
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    dialog.dismiss();
+                    Forms.entry(a, 0, type);
+                }
+            });
+            if (i > 0) {
+                content.addView(Ui.hline(a));
+            }
+            content.addView(row);
+        }
+        dialog.show();
+    }
+
     // ------------------------------------------------------------------- pool
 
     public static void pool(final MainActivity a, final Pool existing) {
@@ -214,6 +249,9 @@ public class Forms {
         advanced.addView(label(a, a.getString(R.string.field_balance)));
         final EditText balance = amountInput(a, edit ? Money.plain(p.balance) : "");
         advanced.addView(balance);
+        advanced.addView(label(a, a.getString(R.string.pool_goal)));
+        final EditText goal = amountInput(a, edit && p.goal > 0 ? Money.plain(p.goal) : "");
+        advanced.addView(goal);
         advanced.addView(label(a, a.getString(R.string.field_month_end)));
         String[] rolloverItems = {
                 a.getString(R.string.rollover_global),
@@ -318,6 +356,15 @@ public class Forms {
                         p.name = value;
                         p.budget = budgetValue;
                         p.balance = balanceValue;
+                        Long goalValue = parseAmount(goal);
+                        if (goalValue == null) {
+                            if (!goal.getText().toString().trim().isEmpty()) {
+                                a.toast(a.getString(R.string.err_amount_invalid));
+                                return false;
+                            }
+                            goalValue = 0L;
+                        }
+                        p.goal = goalValue;
                         p.color = color[0];
                         p.rollover = rollover.getSelectedItemPosition() - 1;
                         p.categoryId = categoryId[0];

@@ -151,6 +151,7 @@ public class Backup {
                     p.color = o.optInt("color");
                     p.rollover = o.optInt("rollover", -1);
                     p.categoryId = o.optLong("category_id");
+                    p.goal = o.optLong("goal");
                     p.pos = o.optInt("pos", i);
                     a.db.restorePool(p);
                 }
@@ -165,6 +166,7 @@ public class Backup {
                     f.poolId = o.optLong("pool_id");
                     f.auto = o.optInt("auto", -1);
                     f.paidMonth = o.optString("paid_month", "");
+                    f.paidEntryId = o.optLong("paid_entry_id");
                     a.db.restoreFixed(f);
                 }
             }
@@ -226,6 +228,7 @@ public class Backup {
             o.put("color", p.color);
             o.put("rollover", p.rollover);
             o.put("category_id", p.categoryId);
+            o.put("goal", p.goal);
             o.put("pos", p.pos);
             pools.put(o);
         }
@@ -256,6 +259,7 @@ public class Backup {
             o.put("pool_id", f.poolId);
             o.put("auto", f.auto);
             o.put("paid_month", f.paidMonth);
+            o.put("paid_entry_id", f.paidEntryId);
             fixed.put(o);
         }
         root.put("fixed", fixed);
