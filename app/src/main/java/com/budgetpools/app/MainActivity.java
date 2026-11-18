@@ -103,7 +103,6 @@ public class MainActivity extends Activity {
             return;
         }
         render();
-        UpdateChecker.checkOnStart(this);
     }
 
     @Override
@@ -260,7 +259,6 @@ public class MainActivity extends Activity {
         setupStep = 0;
         SetupScreen.reset();
         render();
-        UpdateChecker.checkOnStart(this);
     }
 
     private void renderSetup() {

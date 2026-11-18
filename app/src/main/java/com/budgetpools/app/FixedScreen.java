@@ -29,7 +29,7 @@ public class FixedScreen {
 
         List<FixedCost> fixed = a.db.fixedCosts();
         long total = 0;
-        int automaticCount = 0;
+        long paidSum = 0;
         int openCount = 0;
         long openSum = 0;
         boolean globalAuto = Prefs.autoFixed(a);
@@ -37,9 +37,9 @@ public class FixedScreen {
         for (FixedCost f : fixed) {
             total += f.amount;
             boolean automatic = f.auto == 1 || (f.auto == -1 && globalAuto);
-            if (automatic) {
-                automaticCount++;
-            } else if (!monthKey.equals(f.paidMonth)) {
+            if (automatic || monthKey.equals(f.paidMonth)) {
+                paidSum += f.amount;
+            } else {
                 openCount++;
                 openSum += f.amount;
             }
@@ -50,8 +50,8 @@ public class FixedScreen {
         stats.addView(Ui.stat(a, a.getString(R.string.fixed_title), Money.format(total),
                         Ui.pal.text),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        stats.addView(Ui.stat(a, a.getString(R.string.stat_auto),
-                        Integer.toString(automaticCount), Ui.pal.text),
+        stats.addView(Ui.stat(a, a.getString(R.string.fixed_paid),
+                        Money.format(paidSum), Ui.pal.good),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         stats.addView(Ui.stat(a, a.getString(R.string.fixed_open_short),
                         Money.format(openSum), openCount > 0 ? Ui.pal.warn : Ui.pal.good),

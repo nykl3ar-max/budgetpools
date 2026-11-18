@@ -376,7 +376,7 @@
     <string name="pool_share_line">von %1$s · %2$s ausgegeben</string>
     <string name="pool_spent_input">Bereits ausgegeben (optional)</string>
     <string name="pool_spent_hint">Damit der Restbetrag ab heute stimmt.</string>
-    <string name="action_add_expense_short">+ Ausgabe</string>
+    <string name="action_add_expense_short">- Ausgabe</string>
     <string name="action_add_expense">Ausgabe eintragen</string>
     <string name="home_free">Frei verfügbar</string>
     <string name="home_remaining">Noch übrig</string>
@@ -386,4 +386,16 @@
     <string name="update_downloading_percent">Update wird geladen … %1$d %%</string>
     <string name="pool_goal_label">Sparziel</string>
     <string name="pool_goal_line">%1$s von %2$s gespart</string>
+    <string name="preset_drugstore">Drogerie</string>
+    <string name="preset_reserve">Rücklagen</string>
+    <string name="home_total_available">Gesamt noch verfügbar</string>
+    <string name="home_per_day">Pro Tag übrig</string>
+    <string name="field_payment">Zahlungsart</string>
+    <string name="payment_account">Konto / Karte</string>
+    <string name="payment_cash">Bargeld</string>
+    <string name="entry_preview">%1$s danach: %2$s übrig</string>
+    <string name="entry_preview_hint">%1$s aktuell: %2$s</string>
+    <string name="setup_fixed_live">%1$s Einkommen - %2$s Fixkosten = %3$s frei für Pools</string>
+    <string name="setup_pool_live">Verfügbar %1$s · verplant %2$s · Puffer %3$s</string>
+    <string name="preset_clothing">Kleidung</string>
 </resources>

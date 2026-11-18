@@ -23,12 +23,17 @@ public class Prefs {
     public static final String REMIND_FIXED = "remind_fixed";
     public static final String REMIND_DAILY = "remind_daily";
 
+    /** The app always starts in German, independent of the system language. */
     public static String lang(Context c) {
         String v = Db.get(c).get(LANG, null);
         if (v == null || v.isEmpty()) {
-            return Locale.getDefault().getLanguage().toLowerCase(Locale.ROOT).startsWith("de") ? "de" : "en";
+            return "de";
         }
         return v;
+    }
+
+    public static boolean polish(Context c) {
+        return "pl".equals(lang(c));
     }
 
     public static void setLang(Context c, String code) {
@@ -56,7 +61,7 @@ public class Prefs {
     }
 
     public static String theme(Context c) {
-        return Db.get(c).get(THEME, "system");
+        return Db.get(c).get(THEME, "dark");
     }
 
     public static void setTheme(Context c, String value) {

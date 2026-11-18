@@ -265,13 +265,13 @@ public class Forms {
         for (int i = 0; i < poolCategories.size(); i++) {
             final Category preset = poolCategories.get(i);
             final int colorIndex = i;
-            TextView chip = Ui.chip(a, preset.name(Prefs.german(a)), false, null);
+            TextView chip = Ui.chip(a, preset.displayName(a), false, null);
             chip.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     categoryId[0] = preset.id;
                     if (name.getText().toString().trim().isEmpty()) {
-                        name.setText(preset.name(Prefs.german(a)));
+                        name.setText(preset.displayName(a));
                     }
                     color[0] = Ui.POOL_COLORS[colorIndex % Ui.POOL_COLORS.length];
                     if (dotRef[0] != null) {
@@ -312,7 +312,7 @@ public class Forms {
                         if (value.isEmpty() && categoryId[0] > 0) {
                             Category chosen = a.db.category(categoryId[0]);
                             if (chosen != null) {
-                                value = chosen.name(Prefs.german(a));
+                                value = chosen.displayName(a);
                             }
                         }
                         if (value.isEmpty()) {
@@ -423,6 +423,33 @@ public class Forms {
         poolGroup.addView(pool);
         content.addView(poolGroup);
 
+        final TextView preview = Ui.text(a, "", 12, Ui.pal.muted, false);
+        preview.setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 2));
+        content.addView(preview);
+        final Runnable[] refreshPreview = new Runnable[1];
+        refreshPreview[0] = new Runnable() {
+            @Override
+            public void run() {
+                if (!"expense".equals(current[0])) {
+                    preview.setVisibility(View.GONE);
+                    return;
+                }
+                preview.setVisibility(View.VISIBLE);
+                Pool poolModel = pools.get(pool.getSelectedItemPosition());
+                Long value = parseAmount(amount);
+                if (value == null || value <= 0) {
+                    preview.setText(a.getString(R.string.entry_preview_hint,
+                            poolModel.name, Money.format(poolModel.balance)));
+                    preview.setTextColor(Ui.pal.muted);
+                    return;
+                }
+                long after = poolModel.balance - value;
+                preview.setText(a.getString(R.string.entry_preview,
+                        poolModel.name, Money.format(after)));
+                preview.setTextColor(Ui.spentColor(after, poolModel.budget));
+            }
+        };
+
         final LinearLayout toGroup = Ui.column(a);
         toGroup.addView(label(a, a.getString(R.string.field_to_pool)));
         final Spinner to = spinner(a, poolNames(pools),
@@ -436,7 +463,7 @@ public class Forms {
         String[] catNames = new String[categories.size() + 1];
         catNames[0] = a.getString(R.string.field_none);
         for (int i = 0; i < categories.size(); i++) {
-            catNames[i + 1] = categories.get(i).name(Prefs.german(a));
+            catNames[i + 1] = categories.get(i).displayName(a);
         }
         final Spinner category = spinner(a, catNames, 0);
         categoryGroup.addView(category);
@@ -496,6 +523,48 @@ public class Forms {
         final EditText note = input(a, "", InputType.TYPE_CLASS_TEXT);
         content.addView(note);
 
+        final LinearLayout payGroup = Ui.column(a);
+        payGroup.addView(label(a, a.getString(R.string.field_payment)));
+        final String[] payment = {"account", "cash"};
+        final TextView[] payChips = new TextView[2];
+        final Runnable[] syncPayment = new Runnable[1];
+        syncPayment[0] = new Runnable() {
+            @Override
+            public void run() {
+                for (int i = 0; i < payChips.length; i++) {
+                    styleChip(payChips[i], payment[i].equals(payment[0])
+                            ? payment[i].equals("account") : false);
+                }
+            }
+        };
+        LinearLayout payRow = Ui.row(a);
+        String[] payLabels = {
+                a.getString(R.string.payment_account),
+                a.getString(R.string.payment_cash)
+        };
+        for (int i = 0; i < payLabels.length; i++) {
+            final int index = i;
+            TextView chip = Ui.chip(a, payLabels[i], false, null);
+            chip.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    boolean cash = index == 1;
+                    payment[0] = cash ? "cash" : "account";
+                    for (int k = 0; k < payChips.length; k++) {
+                        styleChip(payChips[k], (k == 1) == cash);
+                    }
+                }
+            });
+            LinearLayout.LayoutParams payParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            payParams.rightMargin = Ui.dp(a, 6);
+            payRow.addView(chip, payParams);
+            payChips[i] = chip;
+        }
+        styleChip(payChips[0], true);
+        payGroup.addView(payRow);
+        content.addView(payGroup);
+
         final TextView[] chips = new TextView[types.length];
         final Runnable[] sync = new Runnable[1];
         sync[0] = new Runnable() {
@@ -507,11 +576,13 @@ public class Forms {
                 poolGroup.setVisibility(cash ? View.GONE : View.VISIBLE);
                 toGroup.setVisibility(transfer ? View.VISIBLE : View.GONE);
                 categoryGroup.setVisibility(withCategory ? View.VISIBLE : View.GONE);
+                payGroup.setVisibility("expense".equals(current[0]) ? View.VISIBLE : View.GONE);
                 poolLabel.setText(a.getString(transfer
                         ? R.string.field_from_pool : R.string.field_pool));
                 for (int i = 0; i < types.length; i++) {
                     styleChip(chips[i], types[i].equals(current[0]));
                 }
+                refreshPreview[0].run();
             }
         };
 
@@ -532,6 +603,31 @@ public class Forms {
             chips[i] = chip;
         }
         sync[0].run();
+
+        amount.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                refreshPreview[0].run();
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+            }
+        });
+        pool.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                refreshPreview[0].run();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
 
         Dlg.form(a, a.getString(R.string.action_add_entry), content,
                 a.getString(R.string.action_save), new Dlg.Check() {
@@ -554,8 +650,12 @@ public class Forms {
                         }
                         long categoryId = withCategory && category.getSelectedItemPosition() > 0
                                 ? categories.get(category.getSelectedItemPosition() - 1).id : 0;
+                        String noteText = note.getText().toString().trim();
                         a.db.addEntry(current[0], value, poolId, dstId, categoryId,
-                                note.getText().toString().trim(), ts[0]);
+                                noteText, ts[0]);
+                        if ("expense".equals(current[0]) && "cash".equals(payment[0])) {
+                            a.db.addEntry("cash_out", value, 0, 0, 0, noteText, ts[0]);
+                        }
                         a.render();
                         return true;
                     }
@@ -828,13 +928,14 @@ public class Forms {
     }
 
     public static void language(final MainActivity a) {
-        String[] items = {"Deutsch", "English"};
-        int selected = Prefs.german(a) ? 0 : 1;
+        String[] items = {"Deutsch", "English", "Polski"};
+        String lang = Prefs.lang(a);
+        int selected = "en".equals(lang) ? 1 : ("pl".equals(lang) ? 2 : 0);
         Dlg.choose(a, a.getString(R.string.settings_language), items, selected,
                 new Dlg.IndexResult() {
                     @Override
                     public void onIndex(int index) {
-                        Prefs.setLang(a, index == 0 ? "de" : "en");
+                        Prefs.setLang(a, index == 0 ? "de" : (index == 1 ? "en" : "pl"));
                         a.applyLookAndFeel();
                     }
                 });

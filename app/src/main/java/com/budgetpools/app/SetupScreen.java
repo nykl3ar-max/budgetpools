@@ -111,7 +111,7 @@ public class SetupScreen {
                 continue;
             }
             Pool p = new Pool();
-            p.name = cat.name(Prefs.german(a));
+            p.name = cat.displayName(a);
             p.categoryId = cat.id;
             p.color = Ui.POOL_COLORS[i % Ui.POOL_COLORS.length];
             p.budget = 0;
@@ -151,8 +151,10 @@ public class SetupScreen {
 
         col.addView(Ui.heading(a, a.getString(R.string.setup_title), 26));
         TextView counter = Ui.muted(a, a.getString(R.string.setup_step_of, step + 1, STEPS), 12);
-        counter.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 20));
+        counter.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 10));
         col.addView(counter);
+        col.addView(Ui.stepBar(a, step, STEPS));
+        col.addView(Ui.spacer(a, 18));
 
         if (step == 0) {
             buildProfile(a, col, d);
@@ -227,6 +229,29 @@ public class SetupScreen {
     // ------------------------------------------------------------------ step 1
 
     private static void buildProfile(MainActivity a, LinearLayout col, Draft d) {
+        LinearLayout langRow = Ui.row(a);
+        langRow.setGravity(Gravity.END);
+        String[] names = {"Deutsch", "English", "Polski"};
+        String[] codes = {"de", "en", "pl"};
+        final String activeLang = Prefs.lang(a);
+        for (int i = 0; i < names.length; i++) {
+            final String code = codes[i];
+            TextView langChip = Ui.chip(a, names[i], code.equals(activeLang),
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            Prefs.setLang((MainActivity) v.getContext(), code);
+                            ((MainActivity) v.getContext()).applyLookAndFeel();
+                        }
+                    });
+            LinearLayout.LayoutParams langParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            langParams.leftMargin = Ui.dp(a, 6);
+            langRow.addView(langChip, langParams);
+        }
+        col.addView(langRow);
+        col.addView(Ui.spacer(a, 8));
+
         col.addView(Ui.sectionLabel(a, a.getString(R.string.setup_step_profile)));
         TextView body = Ui.muted(a, a.getString(R.string.setup_step_profile_body), 12);
         body.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 10));
@@ -339,6 +364,45 @@ public class SetupScreen {
         }
         chipScroll.addView(chips);
         col.addView(chipScroll);
+
+        final TextView live = Ui.text(a, "", 12, Ui.pal.text, true);
+        live.setPadding(0, Ui.dp(a, 18), 0, 0);
+        col.addView(live);
+        final Runnable update = new Runnable() {
+            @Override
+            public void run() {
+                long sum = 0;
+                for (FixedRow row : fixedRows) {
+                    Long value = Forms.parseAmount(row.amount);
+                    sum += value == null ? 0 : value;
+                }
+                long rest = d.income - sum;
+                live.setText(a.getString(R.string.setup_fixed_live,
+                        Money.format(d.income), Money.format(sum), Money.format(rest)));
+                live.setTextColor(rest < 0 ? Ui.pal.danger : Ui.pal.text);
+            }
+        };
+        for (FixedRow row : fixedRows) {
+            row.amount.addTextChangedListener(watcher(update));
+        }
+        update.run();
+    }
+
+    private static android.text.TextWatcher watcher(final Runnable update) {
+        return new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                update.run();
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+            }
+        };
     }
 
     private static void addFixedRow(final MainActivity a, LinearLayout col, final Draft d,
@@ -398,6 +462,10 @@ public class SetupScreen {
         TextView body = Ui.muted(a, a.getString(R.string.setup_step_pools_body), 12);
         body.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 10));
         col.addView(body);
+
+        final TextView live = Ui.text(a, "", 12, Ui.pal.text, true);
+        live.setPadding(0, Ui.dp(a, 4), 0, Ui.dp(a, 4));
+        col.addView(live);
 
         for (final Pool p : d.pools) {
             LinearLayout box = Ui.card(a);
@@ -503,6 +571,30 @@ public class SetupScreen {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         addParams.topMargin = Ui.dp(a, 8);
         col.addView(add, addParams);
+
+        final Runnable update = new Runnable() {
+            @Override
+            public void run() {
+                long planned = 0;
+                for (PoolRow row : poolRows) {
+                    Long value = Forms.parseAmount(row.amount);
+                    planned += value == null ? 0 : value;
+                }
+                long fixedSum = 0;
+                for (FixedCost f : d.fixed) {
+                    fixedSum += f.amount;
+                }
+                long avail = d.income - fixedSum;
+                long buffer = avail - planned;
+                live.setText(a.getString(R.string.setup_pool_live,
+                        Money.format(avail), Money.format(planned), Money.format(buffer)));
+                live.setTextColor(buffer < 0 ? Ui.pal.danger : Ui.pal.text);
+            }
+        };
+        for (PoolRow row : poolRows) {
+            row.amount.addTextChangedListener(watcher(update));
+        }
+        update.run();
 
         TextView hint = Ui.muted(a, a.getString(R.string.setup_pools_hint), 12);
         hint.setPadding(0, Ui.dp(a, 12), 0, 0);

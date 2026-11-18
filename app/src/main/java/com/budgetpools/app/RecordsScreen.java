@@ -170,6 +170,14 @@ public class RecordsScreen {
         LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         summaryParams.topMargin = Ui.dp(a, 12);
+        boolean autoFixed = Prefs.autoFixed(a);
+        long fixedPaid = 0;
+        for (FixedCost f : a.db.fixedCosts()) {
+            boolean automatic = f.auto == 1 || (f.auto == -1 && autoFixed);
+            if (automatic || (monthKey != null && monthKey.equals(f.paidMonth))) {
+                fixedPaid += f.amount;
+            }
+        }
         LinearLayout stats = Ui.row(a);
         stats.addView(Ui.stat(a, a.getString(R.string.records_filter_income),
                 Money.format(a.db.sumFor("income", monthKey)), Ui.pal.good),
@@ -177,11 +185,30 @@ public class RecordsScreen {
         stats.addView(Ui.stat(a, a.getString(R.string.records_filter_expenses),
                 Money.format(a.db.sumFor("expense", monthKey)), Ui.pal.text),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        stats.addView(Ui.stat(a, a.getString(R.string.records_filter_savings),
-                Money.format(a.db.sumFor("saving", monthKey)), Ui.pal.text),
+        stats.addView(Ui.stat(a, a.getString(R.string.fixed_title),
+                Money.format(fixedPaid), Ui.pal.text),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         summary.addView(stats);
         col.addView(summary, summaryParams);
+
+        // Distribution strip: which pool consumed how much of the expenses
+        long spentTotal = a.db.sumFor("expense", monthKey);
+        Map<Long, Long> stripShares = a.db.expensesByPool(monthKey);
+        if (spentTotal > 0 && !stripShares.isEmpty()) {
+            LinearLayout strip = new LinearLayout(a);
+            strip.setOrientation(LinearLayout.HORIZONTAL);
+            strip.setBackground(Ui.shape(a, Ui.pal.surfaceAlt, 4, null));
+            for (Map.Entry<Long, Long> share : stripShares.entrySet()) {
+                View segment = new View(a);
+                segment.setBackgroundColor(poolColor(a, share.getKey()));
+                strip.addView(segment, new LinearLayout.LayoutParams(0,
+                        ViewGroup.LayoutParams.MATCH_PARENT, share.getValue()));
+            }
+            LinearLayout.LayoutParams stripParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 6));
+            stripParams.topMargin = Ui.dp(a, 12);
+            col.addView(strip, stripParams);
+        }
 
         // Search
         LinearLayout searchRow = Ui.row(a);
@@ -360,6 +387,11 @@ public class RecordsScreen {
 
         scroll.addView(col);
         return scroll;
+    }
+
+    private static int poolColor(MainActivity a, long poolId) {
+        Pool pool = poolId > 0 ? a.db.pool(poolId) : null;
+        return pool == null ? Ui.pal.surfaceAlt : pool.color;
     }
 
     private static View shareRow(MainActivity a, String name, long amount, long total) {

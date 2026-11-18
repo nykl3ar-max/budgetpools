@@ -54,7 +54,7 @@ public class CategoriesScreen {
             }
             LinearLayout row = Ui.row(a);
             row.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
-            row.addView(Ui.text(a, c.name(Prefs.german(a)), 15, Ui.pal.text, false),
+            row.addView(Ui.text(a, c.displayName(a), 15, Ui.pal.text, false),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             TextView action = Ui.link(a,
                     c.hidden ? a.getString(R.string.action_show) : a.getString(R.string.action_hide),
@@ -90,7 +90,7 @@ public class CategoriesScreen {
             }
             LinearLayout row = Ui.row(a);
             row.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
-            row.addView(Ui.text(a, c.name(Prefs.german(a)), 15, Ui.pal.text, false),
+            row.addView(Ui.text(a, c.displayName(a), 15, Ui.pal.text, false),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             row.addView(Ui.link(a, a.getString(R.string.action_edit), Ui.pal.muted,
                     new View.OnClickListener() {

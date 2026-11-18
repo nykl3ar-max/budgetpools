@@ -1,10 +1,13 @@
 # Budgetpools
 
+Dreisprachiger, vollständig offline arbeitender Budgetplaner nach dem Umschlag-Prinzip (Deutsch, English, Polski).
+Alle Beträge werden intern in Cent gerechnet; die Ampel zeigt grün, amber, blau bei exakt 0,00 EUR und rot.
+
 Budgetpools is a local-first budgeting app for Android. It organises a monthly budget into freely defined pools, records income, expenses and savings, and keeps cash separate from account money. All data stays on the device.
 
 The app is written in Java against the Android framework only. It has no third-party runtime dependencies, no analytics, no advertising and no background services.
 
-Current release: **v1.0.7** (Android 7.0 and newer)
+Current release: **v1.0.8** (Android 7.0 and newer)
 
 ## Offline by design
 
@@ -101,7 +104,7 @@ To make the state readable at a glance:
 
 ## Installation
 
-1. Download `Budgetpools-v1.0.7.apk` from the releases page.
+1. Download `Budgetpools-v1.0.8.apk` from the releases page.
 2. Allow installation from unknown sources for the file manager or browser you use.
 3. Open the APK and install it.
 

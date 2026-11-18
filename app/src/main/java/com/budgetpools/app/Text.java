@@ -47,7 +47,36 @@ public class Text {
         if (cat == null) {
             return c.getString(R.string.uncategorized);
         }
-        return cat.name(Prefs.german(c));
+        return cat.displayName(c);
+    }
+
+    /** Resource of a preset category name, used for the Polish translation. */
+    static int presetRes(String key) {
+        if ("fuel".equals(key)) {
+            return R.string.preset_fuel;
+        }
+        if ("groceries".equals(key)) {
+            return R.string.preset_groceries;
+        }
+        if ("tobacco".equals(key)) {
+            return R.string.preset_tobacco;
+        }
+        if ("leisure".equals(key)) {
+            return R.string.preset_leisure;
+        }
+        if ("subscriptions".equals(key)) {
+            return R.string.preset_subscriptions;
+        }
+        if ("clothing".equals(key)) {
+            return R.string.preset_clothing;
+        }
+        if ("drugstore".equals(key)) {
+            return R.string.preset_drugstore;
+        }
+        if ("reserve".equals(key)) {
+            return R.string.preset_reserve;
+        }
+        return 0;
     }
 
     /** Today, yesterday or the date, used for day headers in the history. */

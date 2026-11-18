@@ -16,7 +16,7 @@ import java.util.List;
 public class Db extends SQLiteOpenHelper {
 
     private static final String NAME = "budgetpools.db";
-    private static final int VERSION = 4;
+    private static final int VERSION = 5;
     private static Db instance;
 
     private final Context ctx;
@@ -69,6 +69,14 @@ public class Db extends SQLiteOpenHelper {
                     + " SELECT 'Kleidung', 'Clothing', 'clothing', 0, 5"
                     + " WHERE NOT EXISTS (SELECT 1 FROM categories WHERE preset_key='clothing')");
         }
+        if (oldVersion < 5) {
+            db.execSQL("INSERT INTO categories (name_de, name_en, preset_key, hidden, pos)"
+                    + " SELECT 'Drogerie', 'Drugstore', 'drugstore', 0, 6"
+                    + " WHERE NOT EXISTS (SELECT 1 FROM categories WHERE preset_key='drugstore')");
+            db.execSQL("INSERT INTO categories (name_de, name_en, preset_key, hidden, pos)"
+                    + " SELECT 'Rücklagen', 'Reserve', 'reserve', 0, 7"
+                    + " WHERE NOT EXISTS (SELECT 1 FROM categories WHERE preset_key='reserve')");
+        }
     }
 
     private static void seedCategories(SQLiteDatabase db) {
@@ -78,7 +86,9 @@ public class Db extends SQLiteOpenHelper {
                 {"tobacco", "Tabak", "Tobacco"},
                 {"leisure", "Freizeit", "Leisure"},
                 {"subscriptions", "Abos", "Subscriptions"},
-                {"clothing", "Kleidung", "Clothing"}
+                {"clothing", "Kleidung", "Clothing"},
+                {"drugstore", "Drogerie", "Drugstore"},
+                {"reserve", "Rücklagen", "Reserve"}
         };
         for (int i = 0; i < presets.length; i++) {
             ContentValues v = new ContentValues();

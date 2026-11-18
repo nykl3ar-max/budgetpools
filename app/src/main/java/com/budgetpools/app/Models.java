@@ -1,5 +1,7 @@
 package com.budgetpools.app;
 
+import android.content.Context;
+
 /** Plain data objects used across the app. */
 class Pool {
     long id;
@@ -47,6 +49,21 @@ class Category {
     String name(boolean german) {
         if (german) {
             return nameDe;
+        }
+        return nameEn == null || nameEn.trim().isEmpty() ? nameDe : nameEn;
+    }
+
+    /** Display name in the active language, including Polish presets. */
+    String displayName(Context c) {
+        String lang = Prefs.lang(c);
+        if ("de".equals(lang)) {
+            return nameDe;
+        }
+        if ("pl".equals(lang) && presetKey != null) {
+            int res = Text.presetRes(presetKey);
+            if (res != 0) {
+                return c.getString(res);
+            }
         }
         return nameEn == null || nameEn.trim().isEmpty() ? nameDe : nameEn;
     }

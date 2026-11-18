@@ -37,9 +37,10 @@ public class Ui {
         public final int warn;
         public final int danger;
         public final int good;
+        public final int exact;
 
         Pal(int bg, int surface, int surfaceAlt, int text, int muted, int divider,
-            int accent, int onAccent, int good, int warn, int danger) {
+            int accent, int onAccent, int good, int warn, int exact, int danger) {
             this.bg = bg;
             this.surface = surface;
             this.surfaceAlt = surfaceAlt;
@@ -50,16 +51,18 @@ public class Ui {
             this.onAccent = onAccent;
             this.good = good;
             this.warn = warn;
+            this.exact = exact;
             this.danger = danger;
         }
 
         static final Pal LIGHT = new Pal(
-                0xFFF6F6F7, 0xFFFFFFFF, 0xFFF0F1F3, 0xFF17191C, 0xFF6B7280, 0xFFE3E4E8,
-                0xFF21262E, 0xFFFFFFFF, 0xFF1E7A5A, 0xFFB45309, 0xFFB42318);
+                0xFFF5F7FA, 0xFFFFFFFF, 0xFFEDF1F6, 0xFF11151B, 0xFF667085, 0xFFE1E6EE,
+                0xFF0B7FA8, 0xFFFFFFFF, 0xFF1E9E57, 0xFFB45309, 0xFF0284C7, 0xFFDC2626);
 
+        /** Deep slate background, anthracite cards, amber and blue traffic light. */
         static final Pal DARK = new Pal(
-                0xFF101214, 0xFF181B1E, 0xFF20252A, 0xFFECEEF0, 0xFF9AA3AC, 0xFF2A3036,
-                0xFFE7E9EC, 0xFF14171A, 0xFF4FB08C, 0xFFE0A458, 0xFFEF8778);
+                0xFF0D0F12, 0xFF161A20, 0xFF1E242D, 0xFFF3F5F8, 0xFF949EAE, 0xFF262C36,
+                0xFF38BDF8, 0xFF08131B, 0xFF2ECC71, 0xFFF59E0B, 0xFF38BDF8, 0xFFEF4444);
     }
 
     public static void init(boolean isDark) {
@@ -139,8 +142,25 @@ public class Ui {
     public static LinearLayout card(Context c) {
         LinearLayout l = column(c);
         l.setPadding(dp(c, 16), dp(c, 16), dp(c, 16), dp(c, 16));
-        l.setBackground(shape(c, pal.surface, 14, pal.divider));
+        l.setBackground(shape(c, pal.surface, 16, pal.divider));
         return l;
+    }
+
+    /** Thin progress track for the setup wizard. */
+    public static View stepBar(Context c, int step, int total) {
+        LinearLayout track = new LinearLayout(c);
+        track.setOrientation(LinearLayout.HORIZONTAL);
+        track.setBackground(shape(c, pal.surfaceAlt, 4, null));
+        int width = Math.max(1, Math.round(1000 * (step + 1) / (float) total));
+        View fill = new View(c);
+        fill.setBackground(shape(c, pal.accent, 4, null));
+        track.addView(fill, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.MATCH_PARENT, width));
+        View rest = new View(c);
+        track.addView(rest, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.MATCH_PARENT, 1000 - width));
+        track.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 6)));
+        return track;
     }
 
     public static LinearLayout.LayoutParams lp(int width, int height) {
@@ -259,8 +279,8 @@ public class Ui {
     /** Card whose border carries the element colour. */
     public static LinearLayout cardTinted(Context c, int borderColor) {
         LinearLayout l = column(c);
-        l.setPadding(dp(c, 16), dp(c, 16), dp(c, 16), dp(c, 16));
-        l.setBackground(shape(c, pal.surface, 14, (borderColor & 0x00FFFFFF) | 0x55000000));
+        l.setPadding(dp(c, 16), dp(c, 14), dp(c, 16), dp(c, 14));
+        l.setBackground(shape(c, pal.surface, 16, (borderColor & 0x00FFFFFF) | 0x55000000));
         return l;
     }
 
@@ -321,7 +341,7 @@ public class Ui {
             return pal.danger;
         }
         if (balance == 0) {
-            return pal.good;
+            return pal.exact;
         }
         if (balance * 100.0d / budget <= 30.0d) {
             return pal.warn;
