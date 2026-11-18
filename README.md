@@ -4,7 +4,7 @@ Budgetpools is a local-first budgeting app for Android. It organises a monthly b
 
 The app is written in Java against the Android framework only. It has no third-party runtime dependencies, no analytics, no advertising and no background services.
 
-Current release: **v1.0.6** (Android 7.0 and newer)
+Current release: **v1.0.7** (Android 7.0 and newer)
 
 ## Offline by design
 
@@ -22,7 +22,9 @@ Current release: **v1.0.6** (Android 7.0 and newer)
 - A card on the start screen lists whatever is still missing until income, fixed costs and at least one category exist.
 - Create any number of pools, each with a name, a monthly budget and its own accent colour.
 - Every pool shows the remaining amount, how much of its budget is already spent as a percentage, and a bar that fills with the spent share.
-- The bar and the status label use three colours: green while less than 70 percent is spent, yellow from 70 percent, red once the budget is exceeded.
+- The bar and the status label follow the remaining amount: green while more than 30 percent is left, yellow in the last 30 percent, and red only when more was spent than planned. Landing exactly on zero counts as success, not as an overrun.
+- The top card shows the budget of the month, the money not yet assigned to pools, and the total remaining amount.
+- Every pool card carries an "+ Expense" button, so a purchase is one tap away.
 - A pool can be linked to a category, for example groceries. Choosing that category in an entry then preselects the pool automatically.
 - Move money between pools, adjust budgets and correct the current balance at any time.
 - Choose per pool, or globally, whether remaining money is carried into the next financial month or the pool is reset to its standard budget.
@@ -89,7 +91,7 @@ All booking types (expense, income, saving, cash in, cash out, transfer) are han
 
 To make the state readable at a glance:
 
-- Every pool and the total budget carry a status label driven by the spent share: on track, watch from 70 percent, over budget at 100 percent.
+- Every pool and the total budget carry a traffic light on the remaining amount: on track above 30 percent left, watch from 30 percent, "exactly on budget" at zero, over budget only below zero.
 - Amounts use tabular figures so columns align, and the progress bars show the remaining share directly under the figures.
 - The total card adds three headline figures: available per remaining day, income this month and expenses this month.
 - The records screen shows income, expenses and savings for the selected month above the list, groups entries by day with the daily net amount, and ranks the month expenses by category with share bars.
@@ -99,7 +101,7 @@ To make the state readable at a glance:
 
 ## Installation
 
-1. Download `Budgetpools-v1.0.6.apk` from the releases page.
+1. Download `Budgetpools-v1.0.7.apk` from the releases page.
 2. Allow installation from unknown sources for the file manager or browser you use.
 3. Open the APK and install it.
 
@@ -141,7 +143,7 @@ Main components:
 
 ## Update check
 
-The settings offer a manual update check. The app reads the latest release from the release repository `nykl3ar-max/Budgetpools-releases`, with this repository as a fallback, compares the tag with the installed version and, if a newer version exists, downloads the APK and hands it to the Android installer.
+The app checks the latest release once per start and offers the download only when a newer version exists; the settings keep a manual check. The app reads the latest release from the release repository `nykl3ar-max/Budgetpools-releases`, with this repository as a fallback, compares the tag with the installed version and, if a newer version exists, downloads the APK and hands it to the Android installer.
 
 - The file is downloaded into the app cache and passed to the system installer; the app never installs anything silently.
 - Android 8 and newer needs the "install unknown apps" permission for Budgetpools once. When it is missing, the app opens the matching settings screen.

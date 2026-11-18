@@ -37,6 +37,12 @@ public class UpdateChecker {
 
     private static final long MAX_DOWNLOAD_BYTES = 80L * 1024L * 1024L;
 
+    private static boolean startupChecked;
+
+    private interface Progress {
+        void onPercent(int percent);
+    }
+
     private static class Result {
         boolean offline;
         int status;
@@ -59,6 +65,36 @@ public class UpdateChecker {
                     public void run() {
                         progress.dismiss();
                         present(a, result);
+                    }
+                });
+            }
+        }).start();
+    }
+
+    /** Runs once per app start and offers a newer release without extra taps. */
+    public static void checkOnStart(final MainActivity a) {
+        if (startupChecked) {
+            return;
+        }
+        startupChecked = true;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final Result result = fetch();
+                if (result.offline || result.status != 200) {
+                    return;
+                }
+                if (result.tag == null || result.tag.isEmpty()
+                        || !isNewer(result.tag, BuildConfig.VERSION_NAME)) {
+                    return;
+                }
+                if (result.apkUrl == null || result.apkUrl.isEmpty()) {
+                    return;
+                }
+                a.runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        offerInstall(a, result);
                     }
                 });
             }
@@ -149,9 +185,13 @@ public class UpdateChecker {
             return;
         }
 
+        offerInstall(a, result);
+    }
+
+    private static void offerInstall(final MainActivity a, final Result result) {
         AlertDialog.Builder b = new AlertDialog.Builder(a);
-        b.setTitle(title);
-        b.setMessage(a.getString(R.string.update_available, result.tag, installed));
+        b.setTitle(a.getString(R.string.update_title));
+        b.setMessage(a.getString(R.string.update_available, result.tag, "v" + BuildConfig.VERSION_NAME));
         b.setNegativeButton(a.getString(R.string.update_later), null);
         b.setPositiveButton(a.getString(R.string.update_install), new DialogInterface.OnClickListener() {
             @Override
@@ -174,7 +214,18 @@ public class UpdateChecker {
                 String error = null;
                 File file = null;
                 try {
-                    file = saveApk(a, url, tag);
+                    file = saveApk(a, url, tag, new Progress() {
+                        @Override
+                        public void onPercent(final int percent) {
+                            a.runOnUiThread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    progress.setMessage(a.getString(
+                                            R.string.update_downloading_percent, percent));
+                                }
+                            });
+                        }
+                    });
                 } catch (Exception e) {
                     error = e.getMessage() == null ? e.toString() : e.getMessage();
                 }
@@ -196,7 +247,8 @@ public class UpdateChecker {
         }).start();
     }
 
-    private static File saveApk(MainActivity a, String assetUrl, String tag) throws IOException {
+    private static File saveApk(MainActivity a, String assetUrl, String tag, Progress progress)
+            throws IOException {
         File dir = new File(a.getCacheDir(), "update");
         if (!dir.exists() && !dir.mkdirs()) {
             throw new IOException("cache directory unavailable");
@@ -226,12 +278,21 @@ public class UpdateChecker {
             FileOutputStream out = new FileOutputStream(target);
             byte[] buffer = new byte[8192];
             long total = 0;
+            long length = connection.getContentLength();
+            int lastPercent = -1;
             int read;
             while ((read = in.read(buffer)) > 0) {
                 out.write(buffer, 0, read);
                 total += read;
                 if (total > MAX_DOWNLOAD_BYTES) {
                     throw new IOException("file too large");
+                }
+                if (length > 0 && progress != null) {
+                    int percent = (int) Math.min(100, total * 100 / length);
+                    if (percent >= lastPercent + 5) {
+                        lastPercent = percent;
+                        progress.onPercent(percent);
+                    }
                 }
             }
             out.flush();

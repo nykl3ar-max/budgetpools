@@ -306,19 +306,24 @@ public class Ui {
         if (pct < 0) {
             pct = 0;
         }
-        return pct + "%";
+        return pct + " %";
     }
 
-    /** Green below 70 percent spent, yellow up to the limit, red when exceeded. */
+    /**
+     * Traffic light on the remaining amount: red only when the pool is really
+     * over budget, positive when it lands exactly on zero.
+     */
     public static int spentColor(long balance, long budget) {
         if (budget <= 0) {
             return pal.muted;
         }
-        double spent = 1.0d - balance / (double) budget;
-        if (spent >= 1.0d) {
+        if (balance < 0) {
             return pal.danger;
         }
-        if (spent >= 0.7d) {
+        if (balance == 0) {
+            return pal.good;
+        }
+        if (balance * 100.0d / budget <= 30.0d) {
             return pal.warn;
         }
         return pal.good;
@@ -328,14 +333,27 @@ public class Ui {
         if (budget <= 0) {
             return 0;
         }
-        double spent = 1.0d - balance / (double) budget;
-        if (spent >= 1.0d) {
+        if (balance < 0) {
             return R.string.status_over;
         }
-        if (spent >= 0.7d) {
+        if (balance == 0) {
+            return R.string.status_exact;
+        }
+        if (balance * 100.0d / budget <= 30.0d) {
             return R.string.status_watch;
         }
         return R.string.status_ok;
+    }
+
+    /** Small filled action button for the pool cards. */
+    public static TextView buttonSmall(Context c, String label, int fill, View.OnClickListener l) {
+        TextView t = text(c, label, 12, 0xFFFFFFFF, true);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(c, 12), dp(c, 6), dp(c, 12), dp(c, 6));
+        t.setBackground(pressable(c, fill, 8, null));
+        t.setOnClickListener(l);
+        t.setClickable(true);
+        return t;
     }
 
     /** Bar that grows with the spent share and uses the status colour. */

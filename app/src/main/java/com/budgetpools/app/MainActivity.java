@@ -48,7 +48,6 @@ public class MainActivity extends Activity {
 
     private FrameLayout content;
     private LinearLayout nav;
-    private TextView fab;
     private TextView[] navLabels = new TextView[4];
     private UriResult pendingUri;
 
@@ -104,6 +103,7 @@ public class MainActivity extends Activity {
             return;
         }
         render();
+        UpdateChecker.checkOnStart(this);
     }
 
     @Override
@@ -146,24 +146,6 @@ public class MainActivity extends Activity {
         content = new FrameLayout(this);
         body.addView(content, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        fab = Ui.text(this, "+", 26, Ui.pal.onAccent, false);
-        fab.setGravity(Gravity.CENTER);
-        fab.setContentDescription(getString(R.string.action_add_entry));
-        fab.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(0x33FFFFFF),
-                Ui.circle(Ui.pal.accent), null));
-        fab.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Forms.quickMenu(MainActivity.this);
-            }
-        });
-        FrameLayout.LayoutParams fabParams = new FrameLayout.LayoutParams(
-                Ui.dp(this, 56), Ui.dp(this, 56), Gravity.BOTTOM | Gravity.END);
-        fabParams.rightMargin = Ui.dp(this, 18);
-        fabParams.bottomMargin = Ui.dp(this, 18);
-        body.addView(fab, fabParams);
 
         root.addView(body, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -257,10 +239,6 @@ public class MainActivity extends Activity {
         }
         content.addView(view, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        boolean showFab = !categoriesOpen && (tab == TAB_HOME || tab == TAB_RECORDS);
-        if (fab != null) {
-            fab.setVisibility(showFab ? View.VISIBLE : View.GONE);
-        }
         styleNav();
     }
 
@@ -282,6 +260,7 @@ public class MainActivity extends Activity {
         setupStep = 0;
         SetupScreen.reset();
         render();
+        UpdateChecker.checkOnStart(this);
     }
 
     private void renderSetup() {
@@ -289,9 +268,6 @@ public class MainActivity extends Activity {
             return;
         }
         nav.setVisibility(View.GONE);
-        if (fab != null) {
-            fab.setVisibility(View.GONE);
-        }
         content.removeAllViews();
         content.addView(SetupScreen.build(this, setupStep), new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -310,9 +286,6 @@ public class MainActivity extends Activity {
             return;
         }
         nav.setVisibility(View.GONE);
-        if (fab != null) {
-            fab.setVisibility(View.GONE);
-        }
         content.removeAllViews();
 
         LinearLayout col = Ui.column(this);

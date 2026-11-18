@@ -370,4 +370,20 @@
     <string name="csv_failed">Export fehlgeschlagen.</string>
     <string name="csv_file_name">budgetpools-buchungen.csv</string>
     <string name="settings_start_setup">Setup-Assistent starten</string>
+    <string name="status_exact">Perfekt aufgegangen</string>
+    <string name="pool_left">%1$s übrig</string>
+    <string name="pool_over">%1$s überzogen</string>
+    <string name="pool_share_line">von %1$s · %2$s ausgegeben</string>
+    <string name="pool_spent_input">Bereits ausgegeben (optional)</string>
+    <string name="pool_spent_hint">Damit der Restbetrag ab heute stimmt.</string>
+    <string name="action_add_expense_short">+ Ausgabe</string>
+    <string name="action_add_expense">Ausgabe eintragen</string>
+    <string name="home_free">Frei verfügbar</string>
+    <string name="home_remaining">Noch übrig</string>
+    <string name="home_total_budget">Gesamtbudget diesen Monat</string>
+    <string name="home_no_income_hint">Trage das Einkommen ein, um zu sehen, was noch frei ist.</string>
+    <string name="home_overplanned">Die Pools sind höher geplant als das Einkommen.</string>
+    <string name="update_downloading_percent">Update wird geladen … %1$d %%</string>
+    <string name="pool_goal_label">Sparziel</string>
+    <string name="pool_goal_line">%1$s von %2$s gespart</string>
 </resources>

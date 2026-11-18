@@ -370,4 +370,20 @@
     <string name="csv_failed">Export failed.</string>
     <string name="csv_file_name">budgetpools-entries.csv</string>
     <string name="settings_start_setup">Start the setup wizard</string>
+    <string name="status_exact">Exactly on budget</string>
+    <string name="pool_left">%1$s left</string>
+    <string name="pool_over">%1$s over</string>
+    <string name="pool_share_line">of %1$s · %2$s spent</string>
+    <string name="pool_spent_input">Already spent (optional)</string>
+    <string name="pool_spent_hint">So the remaining amount is right from today on.</string>
+    <string name="action_add_expense_short">+ Expense</string>
+    <string name="action_add_expense">Record expense</string>
+    <string name="home_free">Unassigned</string>
+    <string name="home_remaining">Still available</string>
+    <string name="home_total_budget">Total budget this month</string>
+    <string name="home_no_income_hint">Add the income to see what is still unassigned.</string>
+    <string name="home_overplanned">The pools are planned higher than the income.</string>
+    <string name="update_downloading_percent">Downloading update … %1$d %%</string>
+    <string name="pool_goal_label">Savings goal</string>
+    <string name="pool_goal_line">%1$s of %2$s saved</string>
 </resources>

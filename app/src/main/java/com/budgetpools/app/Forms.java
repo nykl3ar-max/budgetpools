@@ -151,41 +151,6 @@ public class Forms {
         dialog.show();
     }
 
-    /** Small chooser for the quick booking types behind the round button. */
-    public static void quickMenu(final MainActivity a) {
-        LinearLayout content = body(a);
-        String[] labels = {
-                a.getString(R.string.quick_expense),
-                a.getString(R.string.quick_income),
-                a.getString(R.string.quick_transfer)
-        };
-        final String[] types = {"expense", "income", "transfer"};
-        AlertDialog.Builder b = new AlertDialog.Builder(a);
-        b.setTitle(a.getString(R.string.quick_title));
-        b.setNegativeButton(a.getString(R.string.action_cancel), null);
-        final AlertDialog dialog = b.setView(content).create();
-        for (int i = 0; i < labels.length; i++) {
-            final String type = types[i];
-            LinearLayout row = Ui.row(a);
-            row.setPadding(0, Ui.dp(a, 12), 0, Ui.dp(a, 12));
-            row.addView(Ui.text(a, labels[i], 16, Ui.pal.text, false),
-                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            row.setClickable(true);
-            row.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    dialog.dismiss();
-                    Forms.entry(a, 0, type);
-                }
-            });
-            if (i > 0) {
-                content.addView(Ui.hline(a));
-            }
-            content.addView(row);
-        }
-        dialog.show();
-    }
-
     // ------------------------------------------------------------------- pool
 
     public static void pool(final MainActivity a, final Pool existing) {
@@ -218,6 +183,18 @@ public class Forms {
         final EditText budget = amountInput(a, edit ? Money.plain(p.budget) : "");
         content.addView(budget);
 
+        final EditText spent;
+        if (!edit) {
+            content.addView(label(a, a.getString(R.string.pool_spent_input)));
+            spent = amountInput(a, "");
+            content.addView(spent);
+            TextView spentHint = Ui.muted(a, a.getString(R.string.pool_spent_hint), 11);
+            spentHint.setPadding(0, Ui.dp(a, 2), 0, Ui.dp(a, 4));
+            content.addView(spentHint);
+        } else {
+            spent = null;
+        }
+
         content.addView(label(a, a.getString(R.string.field_color)));
         final View dot = Ui.dot(a, color[0], 20);
         dotRef[0] = dot;
@@ -246,9 +223,14 @@ public class Forms {
 
         final LinearLayout advanced = Ui.column(a);
         advanced.setVisibility(View.GONE);
-        advanced.addView(label(a, a.getString(R.string.field_balance)));
-        final EditText balance = amountInput(a, edit ? Money.plain(p.balance) : "");
-        advanced.addView(balance);
+        final EditText balance;
+        if (edit) {
+            advanced.addView(label(a, a.getString(R.string.field_balance)));
+            balance = amountInput(a, Money.plain(p.balance));
+            advanced.addView(balance);
+        } else {
+            balance = null;
+        }
         advanced.addView(label(a, a.getString(R.string.pool_goal)));
         final EditText goal = amountInput(a, edit && p.goal > 0 ? Money.plain(p.goal) : "");
         advanced.addView(goal);
@@ -345,13 +327,26 @@ public class Forms {
                             }
                             budgetValue = 0L;
                         }
-                        Long balanceValue = parseAmount(balance);
-                        if (balanceValue == null) {
-                            if (!balance.getText().toString().trim().isEmpty()) {
-                                a.toast(a.getString(R.string.err_amount_invalid));
-                                return false;
+                        Long balanceValue;
+                        if (edit) {
+                            balanceValue = parseAmount(balance);
+                            if (balanceValue == null) {
+                                if (!balance.getText().toString().trim().isEmpty()) {
+                                    a.toast(a.getString(R.string.err_amount_invalid));
+                                    return false;
+                                }
+                                balanceValue = p.balance;
                             }
-                            balanceValue = edit ? p.balance : budgetValue;
+                        } else {
+                            Long spentValue = parseAmount(spent);
+                            if (spentValue == null) {
+                                if (!spent.getText().toString().trim().isEmpty()) {
+                                    a.toast(a.getString(R.string.err_amount_invalid));
+                                    return false;
+                                }
+                                spentValue = 0L;
+                            }
+                            balanceValue = budgetValue - spentValue;
                         }
                         p.name = value;
                         p.budget = budgetValue;

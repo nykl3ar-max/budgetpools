@@ -39,6 +39,7 @@ public class SetupScreen {
         Pool model;
         EditText name;
         EditText amount;
+        EditText spent;
         View dot;
     }
 
@@ -436,6 +437,20 @@ public class SetupScreen {
                     Ui.dp(a, 120), ViewGroup.LayoutParams.WRAP_CONTENT));
             box.addView(top);
 
+            EditText spent = null;
+            if (p.id == 0) {
+                LinearLayout spentRow = Ui.row(a);
+                spentRow.setPadding(0, Ui.dp(a, 8), 0, 0);
+                spentRow.addView(Ui.muted(a, a.getString(R.string.pool_spent_input), 11),
+                        new LinearLayout.LayoutParams(0,
+                                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                spent = Forms.amountInput(a,
+                        p.alreadySpent > 0 ? Money.plain(p.alreadySpent) : "");
+                spent.setHint("0");
+                spentRow.addView(spent, new LinearLayout.LayoutParams(
+                        Ui.dp(a, 110), ViewGroup.LayoutParams.WRAP_CONTENT));
+                box.addView(spentRow);
+            }
             if (p.goal > 0) {
                 TextView goal = Ui.muted(a, a.getString(R.string.pool_goal_value,
                         Money.format(p.goal)), 11);
@@ -447,6 +462,7 @@ public class SetupScreen {
             row.model = p;
             row.name = name;
             row.amount = amount;
+            row.spent = spent;
             row.dot = dot;
             poolRows.add(row);
             col.addView(box, boxParams);
@@ -528,6 +544,10 @@ public class SetupScreen {
                 }
                 Long cents = Forms.parseAmount(row.amount);
                 row.model.budget = cents == null ? 0 : cents;
+                if (row.spent != null) {
+                    Long used = Forms.parseAmount(row.spent);
+                    row.model.alreadySpent = Math.max(0, used == null ? 0 : used);
+                }
             }
         }
     }
@@ -561,7 +581,7 @@ public class SetupScreen {
             if (p.id > 0) {
                 a.db.updatePool(p);
             } else {
-                p.balance = p.budget;
+                p.balance = p.budget - Math.max(0, p.alreadySpent);
                 p.rollover = -1;
                 a.db.insertPool(p);
             }
