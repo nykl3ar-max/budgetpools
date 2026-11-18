@@ -1,157 +1,152 @@
 # Budgetpools
 
-Dreisprachiger, vollständig offline arbeitender Budgetplaner nach dem Umschlag-Prinzip (Deutsch, English, Polski).
-Alle Beträge werden intern in Cent gerechnet; die Ampel zeigt grün, amber, blau bei exakt 0,00 EUR und rot.
+[English version](README.en.md)
 
-Budgetpools is a local-first budgeting app for Android. It organises a monthly budget into freely defined pools, records income, expenses and savings, and keeps cash separate from account money. All data stays on the device.
+Dreisprachiger, vollständig offline arbeitender Budgetplaner für Android nach dem Umschlag-Prinzip: Das Monatsgeld wird in frei definierbare Pools aufgeteilt, Ausgaben werden direkt aus dem passenden Pool gebucht, Bargeld läuft getrennt vom Konto. Alle Daten bleiben auf dem Gerät.
 
-The app is written in Java against the Android framework only. It has no third-party runtime dependencies, no analytics, no advertising and no background services.
+Die App ist in Java direkt gegen das Android-Framework geschrieben. Sie hat keine Laufzeit-Abhängigkeiten von Drittanbietern, kein Tracking, keine Werbung und keine Hintergrunddienste.
 
-Current release: **v1.0.8** (Android 7.0 and newer)
+Aktuelle Version: **v1.0.8** (Android 7.0 und neuer)
 
-## Offline by design
+## Sprachen
 
-- All data is stored in a local SQLite database on the device.
-- Nothing is uploaded, synchronised or shared automatically.
-- The only network requests in the entire app belong to the manual update check in the settings: reading the latest release and, after confirmation, downloading its APK. Nothing runs in the background.
-- No account, no sign-up, no cloud.
+- Deutsch, English und Polski, vollständig übersetzt.
+- Beim ersten Start und im Setup-Assistenten ist die Sprache immer Deutsch, unabhängig von der Systemsprache.
+- Der Umschalter „Deutsch | English | Polski“ sitzt oben rechts in Setup-Schritt 1 und in den Einstellungen und schaltet die Oberfläche sofort um.
 
-## Features
+## Offline von Grund auf
 
-### Budget pools
-- Create a pool in two steps: pick the purpose and enter the budget. The name follows the purpose and can be edited.
-- Balance, month-end rule and colour sit under "More options", so the common case stays short.
-- The first-start setup is a guided wizard in four steps: profile and period, income, fixed costs, and the first budgets. It can be reopened from the settings.
-- A card on the start screen lists whatever is still missing until income, fixed costs and at least one category exist.
-- Create any number of pools, each with a name, a monthly budget and its own accent colour.
-- Every pool shows the remaining amount, how much of its budget is already spent as a percentage, and a bar that fills with the spent share.
-- The bar and the status label follow the remaining amount: green while more than 30 percent is left, yellow in the last 30 percent, and red only when more was spent than planned. Landing exactly on zero counts as success, not as an overrun.
-- The top card shows the budget of the month, the money not yet assigned to pools, and the total remaining amount.
-- Every pool card carries an "+ Expense" button, so a purchase is one tap away.
-- A pool can be linked to a category, for example groceries. Choosing that category in an entry then preselects the pool automatically.
-- Move money between pools, adjust budgets and correct the current balance at any time.
-- Choose per pool, or globally, whether remaining money is carried into the next financial month or the pool is reset to its standard budget.
-- An optional savings goal per pool, for example for a reserve or a holiday, is kept under "More options".
+- Alle Daten liegen in einer lokalen SQLite-Datenbank auf dem Gerät.
+- Nichts wird automatisch hochgeladen, synchronisiert oder geteilt.
+- Die einzige Netzwerkverbindung der App gehört dem manuellen Update-Check in den Einstellungen: Release lesen, nach Bestätigung die APK laden. Es läuft nichts im Hintergrund, auch keine Prüfung beim Start.
+- Kein Konto, keine Anmeldung, keine Cloud.
 
-### Total budget
-- The total budget aggregates all pools and has its own selectable colour together with the same amount, percentage and progress bar display.
+## Funktionen
 
-### Income
-- Either a fixed monthly income that is credited automatically at the start of each financial month, or manual income entries each month.
-- The model is chosen in the first-start setup and can be changed at any time in the settings.
-- With manual income, the start screen shows whether the income for the current month has been entered and offers the entry directly.
+### Budget-Pools
+- Beliebig viele Pools, jeweils mit Name, Monatsbudget und eigener Akzentfarbe.
+- Jede Pool-Karte zeigt den Restbetrag groß, daneben das Budget, ein Status-Badge und einen Fortschrittsbalken.
+- Ampel auf den Restbetrag: grün „Gut im Plan“ (mehr als 30 % übrig), amber „Wird knapp“ (1–30 %), blau „Perfekt aufgegangen“ bei exakt 0,00 €, rot „Überzogen“ unter 0,00 €.
+- Direkt auf der Karte liegt der Button „- Ausgabe“, der den Ausgabe-Dialog mit diesem Pool vorauswählt.
+- Ein Tipp auf die Karte öffnet die Details: bisherige Ausgaben, Budget ändern, Geld zwischen Pools verschieben, Pool löschen.
+- Optional ein Sparziel pro Pool, zum Beispiel für Rücklagen oder Urlaub.
+- Pro Pool oder global einstellbar, ob ein Rest in den nächsten Finanzmonat übertragen oder auf das Standardbudget zurückgesetzt wird.
 
-### Fixed costs
-- Record recurring expenses such as rent, electricity or subscriptions.
-- Each item, or all items globally, can be deducted automatically from the income at the start of the month, or be marked as paid manually each month.
-- Manual items carry a checkbox on the start screen and in the fixed cost tab. Ticking it books the amount immediately and deducts it from the budget, unticking removes that booking again.
-- Amounts stay editable at any time, so a changed rent is one tap away.
+### Einrichtung
+- Vier Schritte mit Fortschrittsbalken: Basis und Sprache, Einkommen, Fixkosten, Pools.
+- Schritt 1: Sprache, optionaler Vorname für die Begrüßung, Währung (Standard EUR) und Starttag des Finanzmonats (Standard Tag 1).
+- Schritt 2: monatliches Einkommen, entweder automatisch jeden Monat übernommen oder manuell eingetragen.
+- Schritt 3: Fixkosten mit Name, Betrag und Modus; darunter live „Einkommen − Fixkosten = X frei für deine Pools“.
+- Schritt 4: Vorschläge für Lebensmittel, Tabak, Mobilität/Tanken, Drogerie, Freizeit, Kleidung und Rücklagen, freie Namen, Budget und optional „diesen Monat bereits ausgegeben“. Oben steht dauerhaft „Verfügbar nach Fixkosten | Verplant in Pools | Noch nicht verplant (Puffer)“.
+- Jederzeit über „Monatsplanung / Setup-Assistent öffnen“ in den Einstellungen erreichbar.
 
-### Entries
-- Income, expenses, savings and transfers between pools.
-- Optional category, note and date for every entry.
-- Search by title, category or amount, and filter by type and by a single category.
-- Delete an entry at any time; its amount is returned to the pool.
-- An analysis block shows which share of the total budget went into each category.
+### Start
+- Tageszeitabhängige Begrüßung mit Name, Finanzmonat und verbleibenden Tagen.
+- Karte „Gesamt noch verfügbar“ (Pool-Reste plus freier Puffer), rechts „Pro Tag übrig“, darunter Einkommen, Fixkosten und freier Puffer.
+- Aufgabenkarte nur, solange Einkommen fehlt oder manuelle Fixkosten offen sind; sie verschwindet, sobald alles erledigt ist.
+- Pools, Bargeld-Karte mit „+ Bar-Einnahme“ und „- Bar-Ausgabe“, zuletzt erfasste Buchungen.
 
-### Cash
-- A separate cash balance with its own cash-in and cash-out records, independent of the pools.
+### Ausgabe erfassen
+- Großes Betragsfeld mit Dezimal-Tastatur, Pool vorausgewählt und wechselbar.
+- Live-Vorschau unter dem Betrag, zum Beispiel „Lebensmittel danach: 112,50 € übrig“, eingefärbt nach Ampel.
+- Optionale Notiz, Zahlungsart Konto/Karte oder Bargeld und Datum (Standard heute). Bei Bargeld wird zusätzlich eine Bargeldbuchung angelegt.
 
-### Categories
-- Preset categories in German and English: Fuel, Groceries, Tobacco, Leisure, Subscriptions.
-- Presets can be hidden and shown again; own categories can be created, renamed and deleted.
+### Buchungen
+- Monatsauswahl mit Pfeilen sowie Umschalter „Gesamter Zeitraum“.
+- Zusammenfassung Einnahmen | Ausgaben | Fixkosten und eine Verteilungsleiste, welcher Pool wie viel verbraucht hat.
+- Suche nach Notiz, Pool oder Betrag, Filter-Chips für Alle, Ausgaben, Einnahmen, Fixkosten, Bargeld und einzelne Pools.
+- Nach Datum gruppierte Liste, Antippen öffnet Bearbeiten oder Löschen; der Pool-Restbetrag wird sofort aktualisiert.
 
-### Settings
-1. Language: German or English, following the system language on first start.
-2. Name: edit or remove the optional name used in the greeting.
-3. Currency: EUR, USD, CHF, GBP, JPY, CAD, AUD, SEK, NOK, DKK, PLN, TRY.
-4. Appearance: light, dark or system default.
-5. Start day of the financial month: any day from 1 to 31.
-6. Data: local backup as one JSON file with restore, and a CSV export of all entries.
-7. App lock: optional device PIN, pattern or biometric check when opening the app.
-8. Category management.
-9. Rollover rule for pools, globally or per pool.
-10. Optional local reminders: due manual fixed costs and a daily entry reminder, both at 19:00.
-11. Delete all data, protected by two confirmations.
-12. Installed version, a manual release check, and the download and installation of a newer version.
+### Fixkosten
+- Karte mit Fixkosten gesamt, bereits bezahlt und noch offen.
+- Jede Fixkosten hat links eine Checkbox: Abhaken bucht den Betrag sofort und zieht ihn ab, Häkchen entfernen macht den Abzug sauber rückgängig.
+- Betrag jederzeit änderbar.
+- Kein doppeltes Einkommen: das Einkommen wird zentral verwaltet.
 
-## Interface
+### Bargeld
+- Eigener Bargeldbestand mit eigenen Ein- und Ausgaben, unabhängig von den Pools.
 
-The interface is deliberately plain: flat surfaces, one accent colour per element, no gradients, no illustrations, no emojis. Light and dark themes use the same layout.
+### Kategorien
+- Voreingestellt: Tanken, Lebensmittel, Tabak, Freizeit, Abonnements, Kleidung, Drogerie, Rücklagen.
+- Voreinstellungen lassen sich ausblenden und wieder einblenden, eigene Kategorien anlegen, umbenennen und löschen.
 
-### Structure
+### Einstellungen
+- Sprache (Deutsch / English / Polski), Name, Währung, Darstellung (Dunkel / Hell / Systemstandard), Starttag des Finanzmonats, App-Sperre über Geräte-PIN oder Biometrie.
+- Einkommen, Übertragungsregel und der Setup-Assistent.
+- Daten: JSON-Backup exportieren und importieren, CSV-Export aller Buchungen, alle Daten zurücksetzen mit zwei Bestätigungen.
+- Über die App: Version und „Nach Updates suchen“.
+- Kategorienverwaltung und optionale Erinnerungen an fällige Fixkosten (19:00).
 
-Navigation is limited to four tabs and each tab has one job.
+## Design
 
-1. **Start** answers "where do I stand right now". It covers the current financial month only and keeps five blocks apart: total budget with daily budget, the open tasks of the month with a checkbox per manual fixed cost, the categories with their budgets, the cash tile with its own buttons, and the latest entries. A setup card appears as long as income, fixed costs or categories are missing.
-2. **Records** is the monthly review. It shows one financial month at a time with a month selector, key figures for that month, a breakdown of expenses by category, a type filter and the entries grouped by day.
-3. **Fixed costs** handles the monthly obligations: total, automatic and manual items, the global deduction rule, the income rule, and the mark-as-paid flow.
-4. **Settings** holds language, name, currency, appearance, month start day, backup, app lock, categories, rollover and the update check.
+- Hintergrund #0D0F12, Karten #161A20 mit 1dp-Rahmen #262C36, 16dp Radius und 16dp Innenabstand.
+- Eingabefelder und sekundäre Buttons #1E242D, Primärtext #F3F5F8, Sekundärtext #949EAE.
+- Ampel: Grün #2ECC71, Amber #F59E0B, Blau #38BDF8, Rot #EF4444.
+- Dark Mode ist Standard, Light und Systemstandard sind wählbar.
+- Beträge stehen in Tabellenziffern, der Restbetrag groß und fett (22–26sp), das Budget klein daneben.
+- Alle Geldbeträge werden intern als Ganzzahl in Cent gespeichert und gerechnet, damit 0,00 € exakt 0 Cent bleibt.
+- Prozente mit genau einem Prozentzeichen, keine Emojis, nur einfarbige Icons.
 
-The screen flow follows the month: start it with income and fixed costs, book day to day from the start screen, review the month in records, and let the rollover rule carry or reset what is left.
+## Aufbau
 
-All booking types (expense, income, saving, cash in, cash out, transfer) are handled by one form. The type chips inside that form show or hide only the fields that are needed, so a booking is two taps away from the start screen. The round button on the start and records screens opens a short menu with expense, income and transfer instead of duplicating the same button twice.
+Vier Tabs:
 
-To make the state readable at a glance:
+1. **Start** beantwortet „wo stehe ich gerade“ und zeigt nur den aktuellen Finanzmonat.
+2. **Buchungen** ist die Monats- und Gesamtübersicht mit Suche und Filtern.
+3. **Fixkosten** verwaltet die monatlichen Verpflichtungen.
+4. **Einstellungen** bündelt Sprache, Planung, Daten und Updates.
 
-- Every pool and the total budget carry a traffic light on the remaining amount: on track above 30 percent left, watch from 30 percent, "exactly on budget" at zero, over budget only below zero.
-- Amounts use tabular figures so columns align, and the progress bars show the remaining share directly under the figures.
-- The total card adds three headline figures: available per remaining day, income this month and expenses this month.
-- The records screen shows income, expenses and savings for the selected month above the list, groups entries by day with the daily net amount, and ranks the month expenses by category with share bars.
-- Earlier financial months can be reviewed with the month selector, including their figures and category breakdown.
-- Open manual fixed costs are visible on the start screen with their count and sum, and can be booked in one step with "Pay all".
-- Pool cards use a border in their own colour, so a pool can be recognised without reading the name.
+Einkommen, Ausgaben, Sparen, Bargeld und Umbuchungen laufen durch ein Formular, dessen Typ-Chips nur die nötigen Felder zeigen.
 
 ## Installation
 
-1. Download `Budgetpools-v1.0.8.apk` from the releases page.
-2. Allow installation from unknown sources for the file manager or browser you use.
-3. Open the APK and install it.
+1. `Budgetpools-v1.0.8.apk` von der Release-Seite laden.
+2. Für den verwendeten Dateimanager oder Browser „Installation aus unbekannten Quellen“ erlauben.
+3. APK öffnen und installieren.
 
-Later versions can also be installed from inside the app through the update check in the settings.
+Spätere Versionen lassen sich auch über den Update-Check in den Einstellungen installieren. Eine bestehende Installation wird nur aktualisiert, wenn spätere Releases mit demselben Schlüssel signiert sind.
 
-An existing installation is updated in place as long as later releases are signed with the same key.
+## Aus dem Quellcode bauen
 
-## Building from source
-
-Requirements: JDK 17 and Android SDK platform 34 with build tools 34.0.0.
+Voraussetzungen: JDK 17 und Android SDK Plattform 34 mit Build Tools 34.0.0.
 
 ```
 ./gradlew assembleRelease
 ```
 
-The build expects a release keystore at `keystore/budgetpools-release.jks` with the alias `budgetpools`. The passwords can be supplied through the environment variables `BP_KEYSTORE_PASSWORD`, `BP_KEY_PASSWORD` and `BP_KEY_ALIAS`. The keystore is not part of the repository; keep a personal copy, because future updates must be signed with the same key.
+Der Build erwartet einen Release-Keystore unter `keystore/budgetpools-release.jks` mit dem Alias `budgetpools`. Passwörter können über `BP_KEYSTORE_PASSWORD`, `BP_KEY_PASSWORD` und `BP_KEY_ALIAS` gesetzt werden. Der Keystore gehört nicht ins Repository; bewahre eine eigene Kopie auf, denn Updates müssen mit demselben Schlüssel signiert werden.
 
-The result is written to `app/build/outputs/apk/release/app-release.apk`.
+Ergebnis: `app/build/outputs/apk/release/app-release.apk`.
 
-## Project layout
+## Projektstruktur
 
 ```
-app/src/main/java/com/budgetpools/app    application source
-app/src/main/res/values                 English texts, light theme
-app/src/main/res/values-de              German texts
-app/src/main/res/values-night           dark theme
+app/src/main/java/com/budgetpools/app    Quellcode
+app/src/main/res/values                 englische Texte
+app/src/main/res/values-de              deutsche Texte
+app/src/main/res/values-pl              polnische Texte
+app/src/main/res/values-night           dunkles Theme
 ```
 
-Main components:
+Wichtige Klassen:
 
-- `Db` - local SQLite storage for settings, pools, entries, fixed costs and categories.
-- `MonthEngine` - financial month calculation, rollover and automatic bookings.
-- `MainActivity` and the screen classes - one activity, programmatic views, no layout inflation.
-- `Backup` - JSON export and import.
-- `Csv` - semicolon separated export of all entries.
-- `Reminders` and `ReminderReceiver` - the optional daily notification at 19:00.
-- `UpdateChecker` - the manual release check, the APK download and the hand-over to the system installer.
-- `ApkProvider` - read-only access to the downloaded APK for the installer.
+- `Db` – lokale SQLite-Ablage für Einstellungen, Pools, Buchungen, Fixkosten und Kategorien.
+- `MonthEngine` – Finanzmonat, Übertrag und automatische Buchungen.
+- `MainActivity` und die Screen-Klassen – eine Activity, programmatische Views, kein Layout-Inflating.
+- `Backup` – JSON-Export und -Import.
+- `Csv` – Semikolon-getrennter Export aller Buchungen.
+- `Reminders` und `ReminderReceiver` – optionale tägliche Benachrichtigung um 19:00.
+- `UpdateChecker` – manueller Release-Check, APK-Download und Übergabe an den Installer.
+- `ApkProvider` – Lesezugriff auf die geladene APK für den Installer.
 
-## Update check
+## Update-Check
 
-The app checks the latest release once per start and offers the download only when a newer version exists; the settings keep a manual check. The app reads the latest release from the release repository `nykl3ar-max/Budgetpools-releases`, with this repository as a fallback, compares the tag with the installed version and, if a newer version exists, downloads the APK and hands it to the Android installer.
+Der Check startet ausschließlich über „Nach Updates suchen“ in den Einstellungen. Er liest das neueste Release aus `nykl3ar-max/Budgetpools-releases`, mit diesem Repository als Rückfall, vergleicht den Tag mit der installierten Version und lädt bei einer neueren Version die APK.
 
-- The file is downloaded into the app cache and passed to the system installer; the app never installs anything silently.
-- Android 8 and newer needs the "install unknown apps" permission for Budgetpools once. When it is missing, the app opens the matching settings screen.
-- The source code lives in `nykl3ar-max/Budgetpools`. The release repository `nykl3ar-max/Budgetpools-releases` only carries the release APKs, no source.
+- Die Datei landet im App-Cache und wird an den Android-Installer übergeben; die App installiert nie still.
+- Ab Android 8 braucht Budgetpools einmalig die Berechtigung „Unbekannte Apps installieren“. Fehlt sie, öffnet die App die passende Einstellungsseite.
+- Der Quellcode liegt in `nykl3ar-max/Budgetpools`. Das Release-Repository `nykl3ar-max/Budgetpools-releases` enthält nur die APKs.
 
-## Privacy
+## Datenschutz
 
-Budgetpools stores data only in its private app directory. Uninstalling the app removes the database. Use the backup function before uninstalling if the data is needed later.
+Budgetpools speichert Daten ausschließlich im privaten App-Verzeichnis. Deinstallieren entfernt die Datenbank. Nutze vorher die Backup-Funktion, wenn die Daten erhalten bleiben sollen.
