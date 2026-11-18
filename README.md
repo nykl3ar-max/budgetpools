@@ -4,7 +4,7 @@ Budgetpools is a local-first budgeting app for Android. It organises a monthly b
 
 The app is written in Java against the Android framework only. It has no third-party runtime dependencies, no analytics, no advertising and no background services.
 
-Current release: **v1.1.0** (Android 7.0 and newer)
+Current release: **v1.0.6** (Android 7.0 and newer)
 
 ## Offline by design
 
@@ -99,7 +99,7 @@ To make the state readable at a glance:
 
 ## Installation
 
-1. Download `Budgetpools-v1.1.0.apk` from the releases page.
+1. Download `Budgetpools-v1.0.6.apk` from the releases page.
 2. Allow installation from unknown sources for the file manager or browser you use.
 3. Open the APK and install it.
 
