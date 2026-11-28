@@ -47,6 +47,7 @@ public class MainActivity extends Activity {
     String recordsQuery = "";
     boolean setupActive;
     int setupStep;
+    private int lastSetupStep = -1;
     private int pendingPermission = 0;
 
     private FrameLayout content;
@@ -276,6 +277,7 @@ public class MainActivity extends Activity {
     public void finishSetup() {
         setupActive = false;
         setupStep = 0;
+        lastSetupStep = -1;
         SetupScreen.reset();
         render();
     }
@@ -286,8 +288,14 @@ public class MainActivity extends Activity {
         }
         nav.setVisibility(View.GONE);
         content.removeAllViews();
-        content.addView(SetupScreen.build(this, setupStep), new FrameLayout.LayoutParams(
+        View stepView = SetupScreen.build(this, setupStep);
+        content.addView(stepView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // Only a real step change slides in, so tapping a chip does not flicker.
+        if (lastSetupStep != setupStep) {
+            Ui.animateIn(stepView, lastSetupStep < setupStep ? 1 : -1);
+            lastSetupStep = setupStep;
+        }
     }
 
     public void applyLookAndFeel() {

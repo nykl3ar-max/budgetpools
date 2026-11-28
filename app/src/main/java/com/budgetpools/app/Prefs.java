@@ -24,6 +24,7 @@ public class Prefs {
     public static final String REMIND_DAILY = "remind_daily";
     public static final String UPDATE_INTERVAL = "update_interval";
     public static final String UPDATE_LAST_CHECK = "update_last_check";
+    public static final String HINT_HOME = "hint_home";
 
     /** The app always starts in German, independent of the system language. */
     public static String lang(Context c) {
@@ -173,6 +174,14 @@ public class Prefs {
 
     public static void setUpdateLastCheck(Context c, long value) {
         Db.get(c).putLong(UPDATE_LAST_CHECK, value);
+    }
+
+    public static boolean hintHome(Context c) {
+        return Db.get(c).getBool(HINT_HOME, false);
+    }
+
+    public static void setHintHome(Context c, boolean value) {
+        Db.get(c).putBool(HINT_HOME, value);
     }
 
     public static boolean remindDaily(Context c) {

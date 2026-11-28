@@ -361,4 +361,15 @@
     <string name="notif_update_channel_desc">Informuje o nowych wersjach Budgetpools.</string>
     <string name="notif_update_title">Dostępna aktualizacja</string>
     <string name="notif_update_body">Wersja %1$s jest dostępna. Dotknij, aby pobrać i zainstalować.</string>
+    <string name="setup_intro_name">Cześć %1$s, cztery kroki i twój miesiąc jest zaplanowany.</string>
+    <string name="setup_how_title">JAK TO DZIAŁA</string>
+    <string name="setup_how_1">Wpisz dochód</string>
+    <string name="setup_how_2">Odejmij koszty stałe</string>
+    <string name="setup_how_3">Rozdziel resztę na pule</string>
+    <string name="home_help_title">JAK TO DZIAŁA</string>
+    <string name="home_help_1">Każda pula to koperta z budżetem miesięcznym.</string>
+    <string name="home_help_2">Wydatki księgujesz bezpośrednio z puli.</string>
+    <string name="home_help_3">Kolor pokazuje, ile zostało.</string>
+    <string name="home_help_ok">Rozumiem</string>
+    <string name="home_tip_low">%1$s się kończy: zostało %2$s.</string>
 </resources>

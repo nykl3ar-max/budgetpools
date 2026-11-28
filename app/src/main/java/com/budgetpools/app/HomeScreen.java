@@ -48,6 +48,13 @@ public class HomeScreen {
         monthLine.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 18));
         col.addView(monthLine);
 
+        if (!Prefs.hintHome(a)) {
+            LinearLayout.LayoutParams helpParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            helpParams.bottomMargin = Ui.dp(a, 14);
+            col.addView(helpCard(a), helpParams);
+        }
+
         final List<Pool> pools = a.db.pools();
         long totalBudget = 0;
         long totalBalance = 0;
@@ -219,6 +226,24 @@ public class HomeScreen {
                 }));
         col.addView(poolHead);
 
+        Pool tightest = null;
+        for (Pool p : pools) {
+            if (p.budget <= 0) {
+                continue;
+            }
+            if (tightest == null
+                    || p.balance * 100.0d / p.budget < tightest.balance * 100.0d / tightest.budget) {
+                tightest = p;
+            }
+        }
+        if (tightest != null && tightest.balance > 0
+                && tightest.balance * 100.0d / tightest.budget <= 30.0d) {
+            TextView tip = Ui.text(a, a.getString(R.string.home_tip_low, tightest.name,
+                    Money.format(tightest.balance)), 12, Ui.pal.warn, false);
+            tip.setPadding(0, Ui.dp(a, 8), 0, 0);
+            col.addView(tip);
+        }
+
         if (pools.isEmpty()) {
             TextView empty = Ui.muted(a, a.getString(R.string.home_no_pools), 13);
             empty.setPadding(0, Ui.dp(a, 8), 0, 0);
@@ -305,6 +330,35 @@ public class HomeScreen {
 
         scroll.addView(col);
         return scroll;
+    }
+
+    /** Short explanation shown until the user dismisses it. */
+    private static View helpCard(final MainActivity a) {
+        LinearLayout card = Ui.card(a);
+        card.addView(Ui.sectionLabel(a, a.getString(R.string.home_help_title)));
+        String[] lines = {
+                a.getString(R.string.home_help_1),
+                a.getString(R.string.home_help_2),
+                a.getString(R.string.home_help_3)
+        };
+        for (String line : lines) {
+            TextView text = Ui.text(a, line, 13, Ui.pal.text, false);
+            text.setPadding(0, Ui.dp(a, 7), 0, 0);
+            card.addView(text);
+        }
+        TextView ok = Ui.link(a, a.getString(R.string.home_help_ok), Ui.pal.accent,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        Prefs.setHintHome(a, true);
+                        a.render();
+                    }
+                });
+        LinearLayout.LayoutParams okParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        okParams.topMargin = Ui.dp(a, 10);
+        card.addView(ok, okParams);
+        return card;
     }
 
     private static View setupLink(final MainActivity a, String label, final int step) {

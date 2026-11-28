@@ -150,10 +150,16 @@ public class SetupScreen {
         col.setPadding(Ui.dp(a, 24), Ui.dp(a, 32), Ui.dp(a, 24), Ui.dp(a, 28));
 
         col.addView(Ui.heading(a, a.getString(R.string.setup_title), 26));
+        if (!d.name.trim().isEmpty()) {
+            TextView hello = Ui.muted(a,
+                    a.getString(R.string.setup_intro_name, d.name.trim()), 13);
+            hello.setPadding(0, Ui.dp(a, 6), 0, 0);
+            col.addView(hello);
+        }
         TextView counter = Ui.muted(a, a.getString(R.string.setup_step_of, step + 1, STEPS), 12);
-        counter.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 10));
+        counter.setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 10));
         col.addView(counter);
-        col.addView(Ui.stepBar(a, step, STEPS));
+        col.addView(Ui.stepBarAnimated(a, step, STEPS));
         col.addView(Ui.spacer(a, 18));
 
         if (step == 0) {
@@ -251,6 +257,32 @@ public class SetupScreen {
         }
         col.addView(langRow);
         col.addView(Ui.spacer(a, 8));
+
+        LinearLayout how = Ui.card(a);
+        how.addView(Ui.sectionLabel(a, a.getString(R.string.setup_how_title)));
+        String[] steps = {
+                a.getString(R.string.setup_how_1),
+                a.getString(R.string.setup_how_2),
+                a.getString(R.string.setup_how_3)
+        };
+        for (int i = 0; i < steps.length; i++) {
+            LinearLayout line = Ui.row(a);
+            line.setPadding(0, Ui.dp(a, 7), 0, 0);
+            TextView number = Ui.text(a, Integer.toString(i + 1), 12, Ui.pal.accent, true);
+            number.setGravity(Gravity.CENTER);
+            number.setBackground(Ui.shape(a, Ui.pal.surfaceAlt, 12, null));
+            line.addView(number, new LinearLayout.LayoutParams(
+                    Ui.dp(a, 22), Ui.dp(a, 22)));
+            TextView label = Ui.text(a, steps[i], 13, Ui.pal.text, false);
+            label.setPadding(Ui.dp(a, 10), 0, 0, 0);
+            line.addView(label, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            how.addView(line);
+        }
+        LinearLayout.LayoutParams howParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        howParams.bottomMargin = Ui.dp(a, 18);
+        col.addView(how, howParams);
 
         col.addView(Ui.sectionLabel(a, a.getString(R.string.setup_step_profile)));
         TextView body = Ui.muted(a, a.getString(R.string.setup_step_profile_body), 12);

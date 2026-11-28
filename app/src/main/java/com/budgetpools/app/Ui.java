@@ -146,6 +146,70 @@ public class Ui {
         return l;
     }
 
+    /** Press feedback: the element dips slightly and springs back. */
+    public static void press(final View v) {
+        v.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View view, android.view.MotionEvent event) {
+                if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                    view.animate().scaleX(0.96f).scaleY(0.96f)
+                            .setDuration(90).start();
+                } else if (event.getAction() == android.view.MotionEvent.ACTION_UP
+                        || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
+                    view.animate().scaleX(1f).scaleY(1f)
+                            .setDuration(140).start();
+                }
+                return false;
+            }
+        });
+    }
+
+    /** Fades and lifts a freshly built screen into place. */
+    public static void animateIn(View v, int direction) {
+        Context c = v.getContext();
+        v.setAlpha(0f);
+        v.setTranslationY(dp(c, 16));
+        v.setTranslationX(dp(c, 18) * direction);
+        v.animate().alpha(1f).translationY(0f).translationX(0f)
+                .setDuration(280)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .start();
+    }
+
+    /** Progress track that fills smoothly when the step changes. */
+    public static View stepBarAnimated(Context c, int step, int total) {
+        final LinearLayout track = new LinearLayout(c);
+        track.setOrientation(LinearLayout.HORIZONTAL);
+        track.setBackground(shape(c, pal.surfaceAlt, 4, null));
+        final float width = Math.max(1f, 1000f * (step + 1) / (float) total);
+        final View fill = new View(c);
+        fill.setBackground(shape(c, pal.accent, 4, null));
+        final LinearLayout.LayoutParams fillParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        track.addView(fill, fillParams);
+        final View rest = new View(c);
+        final LinearLayout.LayoutParams restParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.MATCH_PARENT, 999f);
+        track.addView(rest, restParams);
+        android.animation.ValueAnimator animator =
+                android.animation.ValueAnimator.ofFloat(0f, width);
+        animator.setDuration(420);
+        animator.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        animator.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(android.animation.ValueAnimator animation) {
+                float value = (Float) animation.getAnimatedValue();
+                fillParams.weight = value;
+                restParams.weight = Math.max(1f, 1000f - value);
+                fill.setLayoutParams(fillParams);
+                rest.setLayoutParams(restParams);
+            }
+        });
+        animator.start();
+        track.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 6)));
+        return track;
+    }
+
     /** Thin progress track for the setup wizard. */
     public static View stepBar(Context c, int step, int total) {
         LinearLayout track = new LinearLayout(c);
@@ -198,6 +262,7 @@ public class Ui {
         t.setBackground(pressable(c, pal.accent, 10, null));
         t.setOnClickListener(l);
         t.setClickable(true);
+        press(t);
         return t;
     }
 
@@ -208,6 +273,7 @@ public class Ui {
         t.setBackground(pressable(c, 0x00000000, 10, pal.divider));
         t.setOnClickListener(l);
         t.setClickable(true);
+        press(t);
         return t;
     }
 
@@ -226,6 +292,7 @@ public class Ui {
         t.setBackground(pressable(c, active ? pal.accent : pal.surfaceAlt, 16, null));
         t.setOnClickListener(l);
         t.setClickable(true);
+        press(t);
         return t;
     }
 

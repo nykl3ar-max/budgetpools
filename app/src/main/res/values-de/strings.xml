@@ -408,4 +408,15 @@
     <string name="notif_update_channel_desc">Meldet neue Versionen von Budgetpools.</string>
     <string name="notif_update_title">Update verfügbar</string>
     <string name="notif_update_body">Version %1$s ist verfügbar. Antippen, um sie zu laden und zu installieren.</string>
+    <string name="setup_intro_name">Hallo %1$s, in vier Schritten steht dein Monat.</string>
+    <string name="setup_how_title">SO FUNKTIONIERT’S</string>
+    <string name="setup_how_1">Einkommen eintragen</string>
+    <string name="setup_how_2">Fixkosten abziehen</string>
+    <string name="setup_how_3">Rest auf Pools verteilen</string>
+    <string name="home_help_title">SO FUNKTIONIERT’S</string>
+    <string name="home_help_1">Jeder Pool ist ein Umschlag mit Monatsbudget.</string>
+    <string name="home_help_2">Ausgaben buchst du direkt aus dem Pool.</string>
+    <string name="home_help_3">Die Farbe zeigt, wie viel noch übrig ist.</string>
+    <string name="home_help_ok">Verstanden</string>
+    <string name="home_tip_low">%1$s wird knapp: noch %2$s übrig.</string>
 </resources>
