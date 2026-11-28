@@ -374,7 +374,7 @@
     <string name="settings_data_app">Dane i aplikacja</string>
     <string name="settings_root_hint">Mniej, ale jaśniej. Wszystko ważne jest tutaj.</string>
     <string name="settings_plan_sub">Przychód, ekran, gotówka</string>
-    <string name="settings_data_sub">Kopia, CSV, aktualizacje</string>
+    <string name="settings_data_sub">CSV, aktualizacje, reset</string>
     <string name="settings_compact">Kompaktowy układ</string>
     <string name="settings_compact_desc">Mniej odstępów, więcej na ekranie.</string>
     <string name="settings_accent">Kolor akcentu</string>

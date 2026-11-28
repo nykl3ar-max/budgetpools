@@ -421,7 +421,7 @@
     <string name="settings_data_app">Daten &amp; App</string>
     <string name="settings_root_hint">Weniger, aber klarer. Alles Wichtige liegt hier.</string>
     <string name="settings_plan_sub">Einkommen, Startseite, Bargeld</string>
-    <string name="settings_data_sub">Backup, CSV, Updates</string>
+    <string name="settings_data_sub">CSV, Updates, Zurücksetzen</string>
     <string name="settings_compact">Kompakte Dichte</string>
     <string name="settings_compact_desc">Weniger Abstand, mehr auf einen Blick.</string>
     <string name="settings_accent">Akzentfarbe</string>
