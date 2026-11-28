@@ -96,6 +96,8 @@ public class MainActivity extends Activity {
         Ui.init(isDarkMode(this));
         Ui.applyAccent(Prefs.accent(this));
         Ui.applyDensity(Prefs.compact(this));
+        getWindow().setStatusBarColor(Ui.pal.bg);
+        getWindow().setNavigationBarColor(Ui.pal.surface);
         MonthEngine.ensure(this);
         if (!Prefs.onboarded(this) && hasData()) {
             // Settings can be missing after an update or a restore; the data still exists,
@@ -194,6 +196,7 @@ public class MainActivity extends Activity {
             View icon = Ui.glyph(this, icons[i], 22, Ui.pal.muted);
             item.addView(icon);
             TextView label = Ui.text(this, labels[i], 10.5f, Ui.pal.muted, false);
+            label.setGravity(Gravity.CENTER);
             label.setPadding(0, Ui.dp(this, 4), 0, 0);
             item.addView(label);
             item.setClickable(true);
@@ -219,6 +222,17 @@ public class MainActivity extends Activity {
         navWrap.addView(nav);
         root.addView(navWrap, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // Keep the labels above the gesture bar on edge-to-edge devices.
+        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override
+            public android.view.WindowInsets onApplyWindowInsets(View v,
+                                                                android.view.WindowInsets insets) {
+                int bottom = insets.getSystemWindowInsetBottom();
+                nav.setPadding(Ui.dp(MainActivity.this, 4), Ui.dp(MainActivity.this, 8),
+                        Ui.dp(MainActivity.this, 4), Ui.dp(MainActivity.this, 10) + bottom);
+                return insets;
+            }
+        });
 
         setContentView(root);
     }

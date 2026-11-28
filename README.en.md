@@ -6,6 +6,14 @@ A budgeting app for Android that works without an account and without an interne
 
 **Download:** [latest version](https://github.com/nykl3ar-max/Budgetpools/releases/latest)
 
+## Version 1.1.3
+
+- Setup cleaned up: no explainer cards, four progress segments, a fixed continue button at the bottom, language and name up front.
+- Start screen: pools live in one card with a row per pool, thin bar and status; “New pool” is the only action in the empty list.
+- Without income the start screen shows 0.00 and a clear hint instead of a placeholder.
+- Navigation sits above the gesture bar, system bars match the app colour.
+- Export and import removed completely, including CSV. Resetting data restarts the app.
+
 ## Version 1.1.1
 
 - Export and import removed. The CSV export stays.

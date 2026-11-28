@@ -6,6 +6,14 @@ Ein Budgetplaner für Android, der ohne Konto und ohne Internet funktioniert. Du
 
 **Download:** [neueste Version](https://github.com/nykl3ar-max/Budgetpools/releases/latest)
 
+## Version 1.1.3
+
+- Einrichtung aufgeräumt: keine Erklärkarten mehr, Fortschritt in vier Segmenten, ein fester Weiter-Button am unteren Rand, Sprache und Name direkt am Anfang.
+- Startseite: Pools liegen in einer Karte mit einer Zeile pro Pool, dünnem Balken und Status; „Neuer Pool“ ist die einzige Aktion in der leeren Liste.
+- Ohne Einkommen zeigt die Startseite 0,00 € und einen klaren Hinweis statt eines Platzhalters.
+- Navigationsleiste liegt über der Gestenleiste, Systemleisten passen zur App-Farbe.
+- Export und Import sind vollständig entfernt, auch der CSV-Export. Daten zurücksetzen startet die App neu.
+
 ## Version 1.1.1
 
 - Export und Import entfernt. Der CSV-Export bleibt erhalten.

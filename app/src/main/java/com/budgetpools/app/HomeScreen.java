@@ -190,19 +190,20 @@ public class HomeScreen {
         LinearLayout card = Ui.card(a);
         card.addView(Ui.sectionLabel(a, a.getString(R.string.home_per_day)));
 
-        final TextView big = Ui.amount(a, available > 0 ? Money.format(perDay) : "—",
-                32, Ui.pal.text, true);
+        final TextView big = Ui.amount(a, Money.format(perDay), 32, Ui.pal.text, true);
         big.setPadding(0, Ui.dp(a, 6), 0, 0);
         card.addView(big);
-        if (available > 0) {
-            Motion.count(big, 0, perDay);
-        }
+        Motion.count(big, 0, perDay);
 
-        TextView total = Ui.muted(a,
-                a.getString(R.string.home_total_short, Money.format(totalAvailable)), 12);
+        TextView total = Ui.muted(a, available > 0
+                ? a.getString(R.string.home_total_short, Money.format(totalAvailable))
+                : a.getString(R.string.home_no_income), 12);
         total.setPadding(0, Ui.dp(a, 6), 0, 0);
         card.addView(total);
 
+        if (available <= 0 && pools.isEmpty() && fixedTotal == 0) {
+            return card;
+        }
         LinearLayout stats = Ui.row(a);
         stats.setPadding(0, Ui.dp(a, 16), 0, 0);
         stats.addView(Ui.stat(a, a.getString(R.string.records_filter_income),
@@ -246,19 +247,29 @@ public class HomeScreen {
         LinearLayout head = Ui.row(a);
         head.addView(Ui.sectionLabel(a, a.getString(R.string.home_categories)),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        head.addView(Ui.link(a, a.getString(R.string.home_new_pool), Ui.pal.accent,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        Forms.pool(a, null);
-                    }
-                }));
+        if (!pools.isEmpty()) {
+            head.addView(Ui.link(a, a.getString(R.string.home_new_pool), Ui.pal.accent,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            Forms.pool(a, null);
+                        }
+                    }));
+        }
         block.addView(head);
 
         if (pools.isEmpty()) {
             TextView empty = Ui.muted(a, a.getString(R.string.home_no_pools), 13);
-            empty.setPadding(0, Ui.dp(a, 10), 0, 0);
+            empty.setPadding(0, Ui.dp(a, 10), 0, Ui.dp(a, 10));
             block.addView(empty);
+            block.addView(Ui.buttonSecondary(a, a.getString(R.string.pool_new_title),
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            Forms.pool(a, null);
+                        }
+                    }), new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             return block;
         }
         LinearLayout card = Ui.card(a);

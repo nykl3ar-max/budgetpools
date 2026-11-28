@@ -222,7 +222,7 @@
 
     <!-- Reset -->
     <string name="reset_title">Delete all data?</string>
-    <string name="reset_body">All pools, entries, fixed costs and settings will be deleted. This cannot be undone.</string>
+    <string name="reset_body">All pools, entries and fixed costs are deleted. This cannot be undone.</string>
     <string name="reset_confirm">Delete all data</string>
     <string name="reset_second">Are you sure? All data will be removed permanently.</string>
     <string name="reset_done">All data deleted.</string>
@@ -319,7 +319,7 @@
     <string name="home_tasks">Open tasks</string>
     <string name="home_tasks_empty">Everything done for this month.</string>
     <string name="home_tasks_hint">Fixed costs this month: %1$s</string>
-    <string name="home_categories">Categories</string>
+    <string name="home_categories">Pools</string>
     <string name="fixed_open_short">Open</string>
     <string name="fixed_list">All fixed costs</string>
     <string name="fixed_income_link">In the settings</string>
@@ -425,4 +425,5 @@
     <string name="widgets_hint">Toggle and reorder with the arrows.</string>
     <string name="widgets_preview">Preview</string>
     <string name="widgets_reset">Reset to default</string>
+    <string name="home_no_income">No income set yet</string>
 </resources>

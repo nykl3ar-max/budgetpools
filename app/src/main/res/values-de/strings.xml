@@ -222,7 +222,7 @@
 
     <!-- Reset -->
     <string name="reset_title">Alle Daten löschen?</string>
-    <string name="reset_body">Alle Pools, Buchungen, Fixkosten und Einstellungen werden gelöscht. Das kann nicht rückgängig gemacht werden.</string>
+    <string name="reset_body">Alle Pools, Buchungen und Fixkosten werden gelöscht. Das kann nicht rückgängig gemacht werden.</string>
     <string name="reset_confirm">Alle Daten löschen</string>
     <string name="reset_second">Bist du sicher? Alle Daten werden dauerhaft entfernt.</string>
     <string name="reset_done">Alle Daten gelöscht.</string>
@@ -319,7 +319,7 @@
     <string name="home_tasks">Offene Aufgaben</string>
     <string name="home_tasks_empty">Alles erledigt in diesem Monat.</string>
     <string name="home_tasks_hint">Fixkosten diesen Monat: %1$s</string>
-    <string name="home_categories">Kategorien</string>
+    <string name="home_categories">Pools</string>
     <string name="fixed_open_short">Offen</string>
     <string name="fixed_list">Alle Fixkosten</string>
     <string name="fixed_income_link">In den Einstellungen</string>
@@ -425,4 +425,5 @@
     <string name="widgets_hint">Ein- und ausschalten, mit den Pfeilen sortieren.</string>
     <string name="widgets_preview">Vorschau</string>
     <string name="widgets_reset">Auf Standard zurücksetzen</string>
+    <string name="home_no_income">Noch kein Einkommen hinterlegt</string>
 </resources>

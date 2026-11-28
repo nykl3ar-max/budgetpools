@@ -217,6 +217,20 @@ public class Ui {
         return stepBarAnimated(c, step, total);
     }
 
+    /** Four short segments read faster than one long bar. */
+    public static View stepSegments(Context c, int step, int total) {
+        LinearLayout row = row(c);
+        for (int i = 0; i < total; i++) {
+            View segment = new View(c);
+            segment.setBackground(shape(c, i <= step ? pal.accent : pal.surfaceAlt, 2, null));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(c, 4), 1f);
+            params.rightMargin = i == total - 1 ? 0 : dp(c, 6);
+            row.addView(segment, params);
+        }
+        row.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 4)));
+        return row;
+    }
+
     public static LinearLayout.LayoutParams lp(int width, int height) {
         return new LinearLayout.LayoutParams(width, height);
     }

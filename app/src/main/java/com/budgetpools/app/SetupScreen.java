@@ -164,7 +164,7 @@ public class SetupScreen {
         TextView counter = Ui.muted(a, (step + 1) + " / " + STEPS, 11);
         counter.setPadding(0, Ui.dp(a, 10), 0, Ui.dp(a, 8));
         col.addView(counter);
-        col.addView(Ui.stepBarAnimated(a, step, STEPS));
+        col.addView(Ui.stepSegments(a, step, STEPS));
         col.addView(Ui.spacer(a, 20));
 
         if (step == 0) {
@@ -179,7 +179,17 @@ public class SetupScreen {
 
         col.addView(Ui.spacer(a, 24));
 
-        col.addView(Ui.buttonPrimary(a,
+
+
+        scroll.addView(col);
+        if (previous != step) {
+            Motion.slideIn(scroll, step > previous ? 1 : -1);
+        }
+
+        LinearLayout footer = Ui.column(a);
+        footer.setPadding(Ui.dp(a, 24), Ui.dp(a, 8), Ui.dp(a, 24), Ui.dp(a, 24));
+        footer.setBackgroundColor(Ui.pal.bg);
+        footer.addView(Ui.buttonPrimary(a,
                 a.getString(step == STEPS - 1 ? R.string.setup_finish : R.string.setup_next),
                 new View.OnClickListener() {
                     @Override
@@ -227,20 +237,23 @@ public class SetupScreen {
                         }
                     }));
         }
-        col.addView(links);
 
-        scroll.addView(col);
-        if (previous != step) {
-            Motion.slideIn(scroll, step > previous ? 1 : -1);
-        }
-        return scroll;
+        footer.addView(links);
+
+        LinearLayout screen = Ui.column(a);
+        screen.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        screen.addView(footer, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return screen;
     }
 
     // ------------------------------------------------------------------ step 1
 
     private static void buildProfile(MainActivity a, LinearLayout col, Draft d) {
+        col.addView(Forms.label(a, a.getString(R.string.settings_language)));
         LinearLayout langRow = Ui.row(a);
-        langRow.setGravity(Gravity.END);
+        langRow.setGravity(Gravity.START);
         String[] names = {"Deutsch", "English", "Polski"};
         String[] codes = {"de", "en", "pl"};
         final String activeLang = Prefs.lang(a);
