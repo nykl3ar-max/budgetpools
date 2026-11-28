@@ -2,6 +2,9 @@ package com.budgetpools.app;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -13,40 +16,45 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Small design system: flat surfaces, one accent colour per element, no gradients. */
+/** Small design system: calm surfaces, one accent, tabular amounts. */
 public class Ui {
 
     public static boolean dark;
-    public static Pal pal = Pal.LIGHT;
+    public static boolean compact;
+    public static int accentIndex;
+    public static Pal pal = Pal.light();
 
-    /** Muted accent colours that stay readable on light and dark surfaces. */
+    /** Muted palette for charts only; pool cards stay neutral. */
     public static final int[] POOL_COLORS = {
-            0xFF4C6FFF, 0xFF2E7D6B, 0xFF7A5AF8, 0xFFB45309, 0xFF0E7490, 0xFF7C6A00,
-            0xFFB4436C, 0xFF3F5C7A, 0xFF5B6B2F, 0xFF6B4E9E, 0xFF1F6F8B, 0xFF8A5A44
+            0xFF5B8CFF, 0xFF2FB5A0, 0xFF8A94A6, 0xFFC05C86, 0xFF7A8B3F, 0xFF4C7E9E,
+            0xFFA8783F, 0xFF6E5AA8
     };
 
     public static class Pal {
         public final int bg;
         public final int surface;
         public final int surfaceAlt;
+        public final int line;
         public final int text;
         public final int muted;
-        public final int divider;
+        public final int faint;
         public final int accent;
         public final int onAccent;
-        public final int warn;
-        public final int danger;
         public final int good;
+        public final int warn;
         public final int exact;
+        public final int danger;
 
-        Pal(int bg, int surface, int surfaceAlt, int text, int muted, int divider,
+        Pal(int bg, int surface, int surfaceAlt, int line, int text, int muted, int faint,
             int accent, int onAccent, int good, int warn, int exact, int danger) {
             this.bg = bg;
             this.surface = surface;
             this.surfaceAlt = surfaceAlt;
+            this.line = line;
+            this.divider = line;
             this.text = text;
             this.muted = muted;
-            this.divider = divider;
+            this.faint = faint;
             this.accent = accent;
             this.onAccent = onAccent;
             this.good = good;
@@ -55,19 +63,36 @@ public class Ui {
             this.danger = danger;
         }
 
-        static final Pal LIGHT = new Pal(
-                0xFFF5F7FA, 0xFFFFFFFF, 0xFFEDF1F6, 0xFF11151B, 0xFF667085, 0xFFE1E6EE,
-                0xFF0B7FA8, 0xFFFFFFFF, 0xFF1E9E57, 0xFFB45309, 0xFF0284C7, 0xFFDC2626);
+        /** Kept for older call sites. */
+        public final int divider;
 
-        /** Deep slate background, anthracite cards, amber and blue traffic light. */
-        static final Pal DARK = new Pal(
-                0xFF0D0F12, 0xFF161A20, 0xFF1E242D, 0xFFF3F5F8, 0xFF949EAE, 0xFF262C36,
-                0xFF38BDF8, 0xFF08131B, 0xFF2ECC71, 0xFFF59E0B, 0xFF38BDF8, 0xFFEF4444);
+        static Pal dark() {
+            return new Pal(Tokens.D_BG, Tokens.D_CARD, Tokens.D_RAISED, Tokens.D_LINE,
+                    Tokens.D_TEXT, Tokens.D_MUTED, Tokens.D_FAINT,
+                    Tokens.accent(accentIndex, true), 0xFFFFFFFF,
+                    Tokens.GOOD, Tokens.WARN, Tokens.EXACT, Tokens.DANGER);
+        }
+
+        static Pal light() {
+            return new Pal(Tokens.L_BG, Tokens.L_CARD, Tokens.L_RAISED, Tokens.L_LINE,
+                    Tokens.L_TEXT, Tokens.L_MUTED, Tokens.L_FAINT,
+                    Tokens.accent(accentIndex, false), 0xFFFFFFFF,
+                    Tokens.GOOD_LIGHT, Tokens.WARN_LIGHT, Tokens.EXACT_LIGHT, Tokens.DANGER_LIGHT);
+        }
     }
 
     public static void init(boolean isDark) {
         dark = isDark;
-        pal = isDark ? Pal.DARK : Pal.LIGHT;
+        pal = isDark ? Pal.dark() : Pal.light();
+    }
+
+    public static void applyAccent(int index) {
+        accentIndex = index;
+        pal = dark ? Pal.dark() : Pal.light();
+    }
+
+    public static void applyDensity(boolean isCompact) {
+        compact = isCompact;
     }
 
     public static int dp(Context c, float v) {
@@ -94,7 +119,8 @@ public class Ui {
     }
 
     private static Drawable pressable(Context c, int fill, float radiusDp, Integer strokeColor) {
-        return new RippleDrawable(ColorStateList.valueOf(0x22808080),
+        int ripple = dark ? 0x1FFFFFFF : 0x14000000;
+        return new RippleDrawable(ColorStateList.valueOf(ripple),
                 shape(c, fill, radiusDp, strokeColor), null);
     }
 
@@ -105,13 +131,13 @@ public class Ui {
         t.setTextColor(color);
         t.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
         t.setIncludeFontPadding(false);
-        t.setLineSpacing(0f, 1.12f);
+        t.setLineSpacing(0f, 1.15f);
         return t;
     }
 
     public static TextView heading(Context c, String s, float sp) {
         TextView t = text(c, s, sp, pal.text, true);
-        t.setLetterSpacing(-0.01f);
+        t.setLetterSpacing(-0.015f);
         return t;
     }
 
@@ -119,10 +145,9 @@ public class Ui {
         return text(c, s, sp, pal.muted, false);
     }
 
+    /** Quiet section caption, normal case. */
     public static TextView sectionLabel(Context c, String s) {
-        TextView t = text(c, s, 12, pal.muted, true);
-        t.setLetterSpacing(0.08f);
-        t.setAllCaps(true);
+        TextView t = text(c, s, 12, pal.faint, true);
         return t;
     }
 
@@ -141,49 +166,27 @@ public class Ui {
 
     public static LinearLayout card(Context c) {
         LinearLayout l = column(c);
-        l.setPadding(dp(c, 16), dp(c, 16), dp(c, 16), dp(c, 16));
-        l.setBackground(shape(c, pal.surface, 16, pal.divider));
+        int pad = compact ? 12 : 16;
+        l.setPadding(dp(c, pad), dp(c, pad), dp(c, pad), dp(c, pad));
+        l.setBackground(shape(c, pal.surface, 14, pal.line));
         return l;
     }
 
-    /** Press feedback: the element dips slightly and springs back. */
-    public static void press(final View v) {
-        v.setOnTouchListener(new View.OnTouchListener() {
-            @Override
-            public boolean onTouch(View view, android.view.MotionEvent event) {
-                if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
-                    view.animate().scaleX(0.96f).scaleY(0.96f)
-                            .setDuration(90).start();
-                } else if (event.getAction() == android.view.MotionEvent.ACTION_UP
-                        || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
-                    view.animate().scaleX(1f).scaleY(1f)
-                            .setDuration(140).start();
-                }
-                return false;
-            }
-        });
+    public static void press(View v) {
+        Motion.press(v);
     }
 
-    /** Fades and lifts a freshly built screen into place. */
     public static void animateIn(View v, int direction) {
-        Context c = v.getContext();
-        v.setAlpha(0f);
-        v.setTranslationY(dp(c, 16));
-        v.setTranslationX(dp(c, 18) * direction);
-        v.animate().alpha(1f).translationY(0f).translationX(0f)
-                .setDuration(280)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                .start();
+        Motion.slideIn(v, direction);
     }
 
-    /** Progress track that fills smoothly when the step changes. */
     public static View stepBarAnimated(Context c, int step, int total) {
         final LinearLayout track = new LinearLayout(c);
         track.setOrientation(LinearLayout.HORIZONTAL);
-        track.setBackground(shape(c, pal.surfaceAlt, 4, null));
+        track.setBackground(shape(c, pal.surfaceAlt, 3, null));
         final float width = Math.max(1f, 1000f * (step + 1) / (float) total);
         final View fill = new View(c);
-        fill.setBackground(shape(c, pal.accent, 4, null));
+        fill.setBackground(shape(c, pal.accent, 3, null));
         final LinearLayout.LayoutParams fillParams = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
         track.addView(fill, fillParams);
@@ -193,7 +196,7 @@ public class Ui {
         track.addView(rest, restParams);
         android.animation.ValueAnimator animator =
                 android.animation.ValueAnimator.ofFloat(0f, width);
-        animator.setDuration(420);
+        animator.setDuration(Motion.duration(c, 420));
         animator.setInterpolator(new android.view.animation.DecelerateInterpolator());
         animator.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
             @Override
@@ -206,25 +209,12 @@ public class Ui {
             }
         });
         animator.start();
-        track.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 6)));
+        track.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 4)));
         return track;
     }
 
-    /** Thin progress track for the setup wizard. */
     public static View stepBar(Context c, int step, int total) {
-        LinearLayout track = new LinearLayout(c);
-        track.setOrientation(LinearLayout.HORIZONTAL);
-        track.setBackground(shape(c, pal.surfaceAlt, 4, null));
-        int width = Math.max(1, Math.round(1000 * (step + 1) / (float) total));
-        View fill = new View(c);
-        fill.setBackground(shape(c, pal.accent, 4, null));
-        track.addView(fill, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.MATCH_PARENT, width));
-        View rest = new View(c);
-        track.addView(rest, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.MATCH_PARENT, 1000 - width));
-        track.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 6)));
-        return track;
+        return stepBarAnimated(c, step, total);
     }
 
     public static LinearLayout.LayoutParams lp(int width, int height) {
@@ -243,7 +233,7 @@ public class Ui {
 
     public static View hline(Context c) {
         View v = new View(c);
-        v.setBackgroundColor(pal.divider);
+        v.setBackgroundColor(pal.line);
         v.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(c, 1))));
         return v;
     }
@@ -258,8 +248,9 @@ public class Ui {
     public static TextView buttonPrimary(Context c, String label, View.OnClickListener l) {
         TextView t = text(c, label, 15, pal.onAccent, true);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(c, 18), dp(c, 12), dp(c, 18), dp(c, 12));
-        t.setBackground(pressable(c, pal.accent, 10, null));
+        t.setPadding(dp(c, 18), dp(c, 13), dp(c, 18), dp(c, 13));
+        t.setMinHeight(dp(c, 48));
+        t.setBackground(pressable(c, pal.accent, 12, null));
         t.setOnClickListener(l);
         t.setClickable(true);
         press(t);
@@ -269,8 +260,9 @@ public class Ui {
     public static TextView buttonSecondary(Context c, String label, View.OnClickListener l) {
         TextView t = text(c, label, 15, pal.text, true);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(c, 18), dp(c, 12), dp(c, 18), dp(c, 12));
-        t.setBackground(pressable(c, 0x00000000, 10, pal.divider));
+        t.setPadding(dp(c, 18), dp(c, 13), dp(c, 18), dp(c, 13));
+        t.setMinHeight(dp(c, 48));
+        t.setBackground(pressable(c, pal.surfaceAlt, 12, pal.line));
         t.setOnClickListener(l);
         t.setClickable(true);
         press(t);
@@ -279,7 +271,7 @@ public class Ui {
 
     public static TextView link(Context c, String label, int color, View.OnClickListener l) {
         TextView t = text(c, label, 13, color, true);
-        t.setPadding(dp(c, 5), dp(c, 5), dp(c, 5), dp(c, 5));
+        t.setPadding(dp(c, 5), dp(c, 6), dp(c, 5), dp(c, 6));
         t.setOnClickListener(l);
         t.setClickable(true);
         return t;
@@ -288,8 +280,9 @@ public class Ui {
     public static TextView chip(Context c, String label, boolean active, View.OnClickListener l) {
         TextView t = text(c, label, 13, active ? pal.onAccent : pal.text, active);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(c, 12), dp(c, 7), dp(c, 12), dp(c, 7));
-        t.setBackground(pressable(c, active ? pal.accent : pal.surfaceAlt, 16, null));
+        t.setPadding(dp(c, 14), dp(c, 8), dp(c, 14), dp(c, 8));
+        t.setMinHeight(dp(c, 36));
+        t.setBackground(pressable(c, active ? pal.accent : pal.surfaceAlt, 18, null));
         t.setOnClickListener(l);
         t.setClickable(true);
         press(t);
@@ -330,36 +323,29 @@ public class Ui {
 
     public static View progress(Context c, long balance, long budget, int baseColor) {
         Bar bar = new Bar(c);
-        bar.set(fraction(balance, budget), statusColor(balance, budget, baseColor), pal.divider);
-        LinearLayout.LayoutParams params = lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 7));
-        bar.setLayoutParams(params);
+        bar.set(fraction(balance, budget), statusColor(balance, budget, baseColor), pal.line);
+        bar.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 6)));
         return bar;
     }
 
-    /** Amount text with tabular figures so columns line up. */
     public static TextView amount(Context c, String text, float sp, int color, boolean bold) {
         TextView t = text(c, text, sp, color, bold);
         t.setFontFeatureSettings("tnum");
         return t;
     }
 
-    /** Card whose border carries the element colour. */
+    /** Kept for older call sites: pool cards are neutral now. */
     public static LinearLayout cardTinted(Context c, int borderColor) {
-        LinearLayout l = column(c);
-        l.setPadding(dp(c, 16), dp(c, 14), dp(c, 16), dp(c, 14));
-        l.setBackground(shape(c, pal.surface, 16, (borderColor & 0x00FFFFFF) | 0x55000000));
-        return l;
+        return card(c);
     }
 
-    /** Small tinted status label, for example "Low" or "Empty". */
     public static TextView pill(Context c, String label, int color) {
         TextView t = text(c, label, 11, color, true);
         t.setPadding(dp(c, 8), dp(c, 3), dp(c, 8), dp(c, 3));
-        t.setBackground(shape(c, (color & 0x00FFFFFF) | 0x22000000, 9, null));
+        t.setBackground(shape(c, pal.surfaceAlt, 8, null));
         return t;
     }
 
-    /** Returns 0 when the budget is unknown, otherwise the status string. */
     public static int statusRes(long balance, long budget) {
         if (budget <= 0) {
             return 0;
@@ -373,7 +359,6 @@ public class Ui {
         return R.string.status_ok;
     }
 
-    /** Share of the budget that is already spent, clamped to 0..1. */
     public static float spentFraction(long balance, long budget) {
         if (budget <= 0) {
             return 0f;
@@ -396,10 +381,6 @@ public class Ui {
         return pct + " %";
     }
 
-    /**
-     * Traffic light on the remaining amount: red only when the pool is really
-     * over budget, positive when it lands exactly on zero.
-     */
     public static int spentColor(long balance, long budget) {
         if (budget <= 0) {
             return pal.muted;
@@ -432,27 +413,23 @@ public class Ui {
         return R.string.status_ok;
     }
 
-    /** Small filled action button for the pool cards. */
     public static TextView buttonSmall(Context c, String label, int fill, View.OnClickListener l) {
-        TextView t = text(c, label, 12, 0xFFFFFFFF, true);
+        TextView t = text(c, label, 12, pal.text, true);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(c, 12), dp(c, 6), dp(c, 12), dp(c, 6));
-        t.setBackground(pressable(c, fill, 8, null));
+        t.setPadding(dp(c, 12), dp(c, 7), dp(c, 12), dp(c, 7));
+        t.setBackground(pressable(c, pal.surfaceAlt, 9, pal.line));
         t.setOnClickListener(l);
         t.setClickable(true);
         return t;
     }
 
-    /** Bar that grows with the spent share and uses the status colour. */
     public static View progressSpent(Context c, long balance, long budget) {
         Bar bar = new Bar(c);
-        bar.set(spentFraction(balance, budget), spentColor(balance, budget), pal.divider);
-        LinearLayout.LayoutParams params = lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 8));
-        bar.setLayoutParams(params);
+        bar.set(spentFraction(balance, budget), spentColor(balance, budget), pal.line);
+        bar.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 6)));
         return bar;
     }
 
-    /** Small label and value pair used for headline figures. */
     public static View stat(Context c, String label, String value, int valueColor) {
         LinearLayout col = column(c);
         col.addView(text(c, label, 11, pal.muted, false));
@@ -460,5 +437,126 @@ public class Ui {
         v.setPadding(0, dp(c, 3), 0, 0);
         col.addView(v);
         return col;
+    }
+
+    // ------------------------------------------------------------------ glyphs
+
+    public static View glyph(Context c, int kind, int sizeDp, int color) {
+        Glyph g = new Glyph(c, kind, color);
+        g.setLayoutParams(lp(dp(c, sizeDp), dp(c, sizeDp)));
+        return g;
+    }
+
+    /** Simple line glyphs so the app needs no icon assets. */
+    public static class Glyph extends View {
+        public static final int HOME = 0;
+        public static final int LIST = 1;
+        public static final int CLOCK = 2;
+        public static final int SLIDERS = 3;
+        public static final int PLUS = 4;
+        public static final int CHECK = 5;
+        public static final int WALLET = 6;
+        public static final int ARROW_UP = 7;
+        public static final int ARROW_DOWN = 8;
+        public static final int GRID = 9;
+
+        private final int kind;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
+
+        Glyph(Context c, int kind, int color) {
+            super(c);
+            this.kind = kind;
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setColor(color);
+        }
+
+        public void setColor(int color) {
+            paint.setColor(color);
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float w = getWidth();
+            float h = getHeight();
+            float s = Math.min(w, h) / 24f;
+            paint.setStrokeWidth(Math.max(1.4f * s, 1.2f * getResources().getDisplayMetrics().density));
+            canvas.save();
+            canvas.translate((w - 24 * s) / 2f, (h - 24 * s) / 2f);
+            canvas.scale(s, s);
+            path.reset();
+            switch (kind) {
+                case HOME:
+                    path.moveTo(4, 10.5f);
+                    path.lineTo(12, 4);
+                    path.lineTo(20, 10.5f);
+                    path.lineTo(20, 20);
+                    path.lineTo(14.5f, 20);
+                    path.lineTo(14.5f, 14);
+                    path.lineTo(9.5f, 14);
+                    path.lineTo(9.5f, 20);
+                    path.lineTo(4, 20);
+                    path.close();
+                    canvas.drawPath(path, paint);
+                    break;
+                case LIST:
+                    canvas.drawCircle(5, 7, 1.2f, paint);
+                    canvas.drawCircle(5, 12, 1.2f, paint);
+                    canvas.drawCircle(5, 17, 1.2f, paint);
+                    canvas.drawLine(9, 7, 20, 7, paint);
+                    canvas.drawLine(9, 12, 20, 12, paint);
+                    canvas.drawLine(9, 17, 16, 17, paint);
+                    break;
+                case CLOCK:
+                    canvas.drawCircle(12, 12, 8, paint);
+                    canvas.drawLine(12, 7.5f, 12, 12, paint);
+                    canvas.drawLine(12, 12, 15.5f, 14, paint);
+                    break;
+                case SLIDERS:
+                    canvas.drawLine(3, 7, 21, 7, paint);
+                    canvas.drawLine(3, 12, 21, 12, paint);
+                    canvas.drawLine(3, 17, 21, 17, paint);
+                    canvas.drawCircle(8, 7, 2, paint);
+                    canvas.drawCircle(16, 12, 2, paint);
+                    canvas.drawCircle(10, 17, 2, paint);
+                    break;
+                case PLUS:
+                    canvas.drawLine(12, 5, 12, 19, paint);
+                    canvas.drawLine(5, 12, 19, 12, paint);
+                    break;
+                case CHECK:
+                    path.moveTo(5, 12.5f);
+                    path.lineTo(10, 17);
+                    path.lineTo(19, 7);
+                    canvas.drawPath(path, paint);
+                    break;
+                case WALLET:
+                    path.addRoundRect(3, 6, 21, 19, 3, 3, Path.Direction.CW);
+                    canvas.drawPath(path, paint);
+                    canvas.drawLine(3, 10, 21, 10, paint);
+                    canvas.drawCircle(17, 14.5f, 1.2f, paint);
+                    break;
+                case ARROW_UP:
+                    canvas.drawLine(12, 19, 12, 6, paint);
+                    canvas.drawLine(6.5f, 11.5f, 12, 6, paint);
+                    canvas.drawLine(17.5f, 11.5f, 12, 6, paint);
+                    break;
+                case ARROW_DOWN:
+                    canvas.drawLine(12, 5, 12, 18, paint);
+                    canvas.drawLine(6.5f, 12.5f, 12, 18, paint);
+                    canvas.drawLine(17.5f, 12.5f, 12, 18, paint);
+                    break;
+                default:
+                    canvas.drawRoundRect(4, 4, 10.5f, 10.5f, 2, 2, paint);
+                    canvas.drawRoundRect(13.5f, 4, 20, 10.5f, 2, 2, paint);
+                    canvas.drawRoundRect(4, 13.5f, 10.5f, 20, 2, 2, paint);
+                    canvas.drawRoundRect(13.5f, 13.5f, 20, 20, 2, 2, paint);
+                    break;
+            }
+            canvas.restore();
+        }
     }
 }

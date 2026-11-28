@@ -1,13 +1,12 @@
 package com.budgetpools.app;
 
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
-/** One budget envelope: remaining amount, traffic light and a quick expense button. */
+/** One budget envelope: name, remaining amount, thin bar and quiet status. */
 public class PoolCard {
 
     static String remainingLabel(MainActivity a, Pool pool) {
@@ -19,47 +18,37 @@ public class PoolCard {
     }
 
     static View build(final MainActivity a, final Pool pool) {
-        LinearLayout card = Ui.cardTinted(a, pool.color);
-        card.setPadding(Ui.dp(a, 14), Ui.dp(a, 12), Ui.dp(a, 14), Ui.dp(a, 12));
+        LinearLayout card = Ui.card(a);
 
         LinearLayout head = Ui.row(a);
-        head.addView(Ui.dot(a, pool.color, 10));
         TextView name = Ui.text(a, pool.name, 15, Ui.pal.text, true);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        name.setPadding(Ui.dp(a, 10), 0, Ui.dp(a, 8), 0);
         head.addView(name, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         int status = Ui.spentStatusRes(pool.balance, pool.budget);
         if (status != 0) {
-            head.addView(Ui.pill(a, a.getString(status),
-                    Ui.spentColor(pool.balance, pool.budget)));
+            head.addView(Ui.text(a, a.getString(status), 11,
+                    Ui.spentColor(pool.balance, pool.budget), true));
         }
         card.addView(head);
 
         LinearLayout amountRow = Ui.row(a);
         amountRow.setPadding(0, Ui.dp(a, 8), 0, 0);
-        TextView remaining = Ui.amount(a, remainingLabel(a, pool), 21,
-                Ui.spentColor(pool.balance, pool.budget), true);
-        amountRow.addView(remaining, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView add = Ui.buttonSmall(a, a.getString(R.string.action_add_expense_short),
-                pool.color, new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        Forms.entry(a, pool.id, "expense");
-                    }
-                });
-        amountRow.addView(add);
+        amountRow.addView(Ui.amount(a, Money.format(pool.balance), 22,
+                        Ui.spentColor(pool.balance, pool.budget), true),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        amountRow.addView(Ui.muted(a, a.getString(R.string.pool_of_budget,
+                Money.format(pool.budget)), 12));
         card.addView(amountRow);
 
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 8));
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 5));
         barParams.topMargin = Ui.dp(a, 10);
         card.addView(Ui.progressSpent(a, pool.balance, pool.budget), barParams);
 
-        TextView sub = Ui.muted(a, a.getString(R.string.pool_share_line,
-                Money.format(pool.budget), Ui.spentPercent(pool.balance, pool.budget)), 11);
+        TextView sub = Ui.muted(a, a.getString(R.string.percent_spent,
+                Ui.spentPercent(pool.balance, pool.budget)), 11);
         sub.setPadding(0, Ui.dp(a, 6), 0, 0);
         card.addView(sub);
 
@@ -76,73 +65,52 @@ public class PoolCard {
     static void openDetail(final MainActivity a, final Pool pool) {
         LinearLayout content = Forms.body(a);
 
-        content.addView(Ui.amount(a, remainingLabel(a, pool), 26,
+        content.addView(Ui.amount(a, Money.format(pool.balance), 28,
                 Ui.spentColor(pool.balance, pool.budget), true));
-        content.addView(Ui.text(a, a.getString(R.string.percent_spent,
-                        Ui.spentPercent(pool.balance, pool.budget)), 12,
-                Ui.spentColor(pool.balance, pool.budget), true));
+        content.addView(Ui.text(a, a.getString(R.string.pool_of_budget,
+                        Money.format(pool.budget)), 12, Ui.pal.muted, false));
 
-        View bar = Ui.progressSpent(a, pool.balance, pool.budget);
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 8));
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 5));
         barParams.topMargin = Ui.dp(a, 12);
-        content.addView(bar, barParams);
+        content.addView(Ui.progressSpent(a, pool.balance, pool.budget), barParams);
 
         long spent = Math.max(0, pool.budget - pool.balance);
-        content.addView(detailLine(a, a.getString(R.string.field_budget),
-                Money.format(pool.budget)));
         content.addView(detailLine(a, a.getString(R.string.pool_spent_label),
                 Money.format(spent)));
+        content.addView(detailLine(a, a.getString(R.string.percent_spent_label),
+                Ui.spentPercent(pool.balance, pool.budget)));
 
         if (pool.goal > 0) {
-            long saved = Math.max(0, pool.balance);
             content.addView(detailLine(a, a.getString(R.string.pool_goal_label),
                     Money.format(pool.goal)));
-            content.addView(Ui.muted(a, a.getString(R.string.pool_goal_line,
-                    Money.format(saved), Ui.percent(saved, pool.goal)), 11));
         }
-
         if (pool.categoryId > 0) {
             content.addView(detailLine(a, a.getString(R.string.field_category),
                     Text.categoryName(a, pool.categoryId)));
         }
 
-        String rollover;
-        if (pool.rollover == 1) {
-            rollover = a.getString(R.string.rollover_carry);
-        } else if (pool.rollover == 0) {
-            rollover = a.getString(R.string.rollover_reset);
-        } else {
-            rollover = a.getString(R.string.rollover_global);
-        }
-        content.addView(detailLine(a, a.getString(R.string.field_month_end), rollover));
-
-        AlertDialog.Builder b = new AlertDialog.Builder(a);
-        b.setTitle(pool.name);
-        ScrollView scroll = new ScrollView(a);
-        scroll.addView(content);
-        b.setView(scroll);
-        b.setNegativeButton(a.getString(R.string.action_close), null);
-        b.setNeutralButton(a.getString(R.string.action_edit),
-                new android.content.DialogInterface.OnClickListener() {
+        Dialog sheet = Sheet.show(a, pool.name, content,
+                a.getString(R.string.action_add_expense),
+                a.getString(R.string.action_edit),
+                new Dlg.Action() {
                     @Override
-                    public void onClick(android.content.DialogInterface dialog, int which) {
+                    public void run() {
                         Forms.pool(a, pool);
                     }
-                });
-        b.setPositiveButton(a.getString(R.string.action_add_expense),
-                new android.content.DialogInterface.OnClickListener() {
+                }, new Dlg.Check() {
                     @Override
-                    public void onClick(android.content.DialogInterface dialog, int which) {
+                    public boolean ok() {
                         Forms.entry(a, pool.id, "expense");
+                        return true;
                     }
                 });
-        b.show();
+        sheet.setCanceledOnTouchOutside(true);
     }
 
     private static View detailLine(MainActivity a, String label, String value) {
         LinearLayout row = Ui.row(a);
-        row.setPadding(0, Ui.dp(a, 9), 0, 0);
+        row.setPadding(0, Ui.dp(a, 10), 0, 0);
         row.addView(Ui.muted(a, label, 13), new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(Ui.amount(a, value, 14, Ui.pal.text, true));

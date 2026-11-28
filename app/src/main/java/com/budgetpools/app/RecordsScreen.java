@@ -255,13 +255,22 @@ public class RecordsScreen {
         col.addView(searchRow);
 
         // Type filters
-        String[] filters = {
-                a.getString(R.string.records_filter_all),
-                a.getString(R.string.records_filter_expenses),
-                a.getString(R.string.records_filter_income),
-                a.getString(R.string.records_filter_savings),
-                a.getString(R.string.records_filter_cash)
-        };
+        boolean cashOn = Prefs.cashEnabled(a);
+        if (!cashOn && a.recordsFilter == 4) {
+            a.recordsFilter = 0;
+        }
+        String[] filters = cashOn
+                ? new String[]{
+                        a.getString(R.string.records_filter_all),
+                        a.getString(R.string.records_filter_expenses),
+                        a.getString(R.string.records_filter_income),
+                        a.getString(R.string.records_filter_savings),
+                        a.getString(R.string.records_filter_cash)}
+                : new String[]{
+                        a.getString(R.string.records_filter_all),
+                        a.getString(R.string.records_filter_expenses),
+                        a.getString(R.string.records_filter_income),
+                        a.getString(R.string.records_filter_savings)};
         LinearLayout chipRow = Ui.row(a);
         chipRow.setPadding(0, Ui.dp(a, 12), 0, 0);
         for (int i = 0; i < filters.length; i++) {

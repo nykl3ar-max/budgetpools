@@ -387,9 +387,17 @@ public class Forms {
             return;
         }
 
-        final String[] types = pools.size() >= 2
-                ? new String[]{"expense", "income", "saving", "transfer", "cash_in", "cash_out"}
-                : new String[]{"expense", "income", "saving", "cash_in", "cash_out"};
+        final boolean cashOn = Prefs.cashEnabled(a);
+        final String[] types;
+        if (cashOn) {
+            types = pools.size() >= 2
+                    ? new String[]{"expense", "income", "saving", "transfer", "cash_in", "cash_out"}
+                    : new String[]{"expense", "income", "saving", "cash_in", "cash_out"};
+        } else {
+            types = pools.size() >= 2
+                    ? new String[]{"expense", "income", "saving", "transfer"}
+                    : new String[]{"expense", "income", "saving"};
+        }
 
         final String[] current = {presetType == null ? "expense" : presetType};
         boolean known = false;
@@ -538,10 +546,10 @@ public class Forms {
             }
         };
         LinearLayout payRow = Ui.row(a);
-        String[] payLabels = {
-                a.getString(R.string.payment_account),
-                a.getString(R.string.payment_cash)
-        };
+        String[] payLabels = cashOn
+                ? new String[]{a.getString(R.string.payment_account),
+                        a.getString(R.string.payment_cash)}
+                : new String[]{a.getString(R.string.payment_account)};
         for (int i = 0; i < payLabels.length; i++) {
             final int index = i;
             TextView chip = Ui.chip(a, payLabels[i], false, null);

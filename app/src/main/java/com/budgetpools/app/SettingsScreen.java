@@ -10,12 +10,18 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 
-/** Settings. */
+/** Settings in three short pages instead of one long wall. */
 public class SettingsScreen {
+
+    static final int PAGE_ROOT = 0;
+    static final int PAGE_GENERAL = 1;
+    static final int PAGE_PLAN = 2;
+    static final int PAGE_DATA = 3;
+    static final int PAGE_WIDGETS = 4;
 
     private static LinearLayout group(MainActivity a) {
         LinearLayout g = Ui.column(a);
-        g.setBackground(Ui.shape(a, Ui.pal.surface, 14, Ui.pal.divider));
+        g.setBackground(Ui.shape(a, Ui.pal.surface, 14, Ui.pal.line));
         return g;
     }
 
@@ -41,6 +47,7 @@ public class SettingsScreen {
         if (click != null) {
             r.setClickable(true);
             r.setOnClickListener(click);
+            Motion.press(r);
         }
         return r;
     }
@@ -67,26 +74,127 @@ public class SettingsScreen {
 
     private static void section(MainActivity a, LinearLayout parent, String label) {
         TextView t = Ui.sectionLabel(a, label);
-        t.setPadding(Ui.dp(a, 4), Ui.dp(a, 24), 0, Ui.dp(a, 8));
+        t.setPadding(Ui.dp(a, 4), Ui.dp(a, 20), 0, Ui.dp(a, 8));
         parent.addView(t);
     }
 
-    static View build(final MainActivity a) {
+    private static LinearLayout page(MainActivity a, ScrollView scroll) {
+        LinearLayout col = Ui.column(a);
+        col.setPadding(Ui.dp(a, 20), Ui.dp(a, 20), Ui.dp(a, 20), Ui.dp(a, 32));
+        scroll.addView(col);
+        return col;
+    }
+
+    private static void header(final MainActivity a, LinearLayout col, String title,
+                               boolean back) {
+        if (back) {
+            col.addView(Ui.link(a, "‹  " + a.getString(R.string.settings_title), Ui.pal.accent,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            a.openSettingsPage(PAGE_ROOT);
+                        }
+                    }));
+            TextView t = Ui.heading(a, title, 24);
+            t.setPadding(0, Ui.dp(a, 10), 0, Ui.dp(a, 16));
+            col.addView(t);
+        } else {
+            col.addView(Ui.heading(a, title, 26));
+            col.addView(Ui.spacer(a, 16));
+        }
+    }
+
+    static View build(final MainActivity a, int page) {
         ScrollView scroll = new ScrollView(a);
         scroll.setBackgroundColor(Ui.pal.bg);
         scroll.setFillViewport(true);
 
-        LinearLayout col = Ui.column(a);
-        col.setPadding(Ui.dp(a, 20), Ui.dp(a, 20), Ui.dp(a, 20), Ui.dp(a, 28));
+        if (page == PAGE_WIDGETS) {
+            return WidgetSettingsScreen.build(a);
+        }
 
-        col.addView(Ui.heading(a, a.getString(R.string.settings_title), 24));
+        LinearLayout col = page(a, scroll);
+        if (page == PAGE_GENERAL) {
+            header(a, col, a.getString(R.string.settings_general), true);
+            general(a, col);
+        } else if (page == PAGE_PLAN) {
+            header(a, col, a.getString(R.string.settings_plan), true);
+            plan(a, col);
+        } else if (page == PAGE_DATA) {
+            header(a, col, a.getString(R.string.settings_data_app), true);
+            data(a, col);
+        } else {
+            header(a, col, a.getString(R.string.settings_title), false);
+            root(a, col);
+        }
+        return scroll;
+    }
 
-        // General
-        section(a, col, a.getString(R.string.settings_general));
-        LinearLayout general = group(a);
-        addRow(general, row(a, a.getString(R.string.settings_language),
-                Prefs.german(a) ? "Deutsch" : "English", Ui.pal.muted,
+    // ----------------------------------------------------------------- root
+
+    private static void root(final MainActivity a, LinearLayout col) {
+        String name = Prefs.name(a).trim();
+        String sub = name.isEmpty() ? a.getString(R.string.settings_name_none) : name;
+        col.addView(Ui.muted(a, a.getString(R.string.settings_root_hint), 13));
+        col.addView(Ui.spacer(a, 16));
+
+        LinearLayout nav = group(a);
+        addRow(nav, navRow(a, Ui.Glyph.SLIDERS, a.getString(R.string.settings_general), sub,
                 new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        a.openSettingsPage(PAGE_GENERAL);
+                    }
+                }));
+        addRow(nav, navRow(a, Ui.Glyph.WALLET, a.getString(R.string.settings_plan),
+                a.getString(R.string.settings_plan_sub), new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        a.openSettingsPage(PAGE_PLAN);
+                    }
+                }));
+        addRow(nav, navRow(a, Ui.Glyph.GRID, a.getString(R.string.settings_data_app),
+                a.getString(R.string.settings_data_sub), new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        a.openSettingsPage(PAGE_DATA);
+                    }
+                }));
+        col.addView(nav);
+
+        TextView version = Ui.muted(a, "Budgetpools · v" + BuildConfig.VERSION_NAME, 12);
+        version.setPadding(Ui.dp(a, 4), Ui.dp(a, 24), 0, 0);
+        col.addView(version);
+    }
+
+    private static View navRow(MainActivity a, int glyph, String title, String subtitle,
+                               View.OnClickListener click) {
+        LinearLayout r = Ui.row(a);
+        r.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
+        r.addView(Ui.glyph(a, glyph, 20, Ui.pal.muted));
+        LinearLayout text = Ui.column(a);
+        text.setPadding(Ui.dp(a, 12), 0, 0, 0);
+        text.addView(Ui.text(a, title, 15, Ui.pal.text, true));
+        TextView s = Ui.muted(a, subtitle, 12);
+        s.setPadding(0, Ui.dp(a, 3), 0, 0);
+        text.addView(s);
+        r.addView(text, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        r.addView(Ui.text(a, "›", 20, Ui.pal.faint, false));
+        r.setClickable(true);
+        r.setOnClickListener(click);
+        Motion.press(r);
+        return r;
+    }
+
+    // -------------------------------------------------------------- general
+
+    private static void general(final MainActivity a, LinearLayout col) {
+        LinearLayout general = group(a);
+        String langValue = "de".equals(Prefs.lang(a)) ? "Deutsch"
+                : "pl".equals(Prefs.lang(a)) ? "Polski" : "English";
+        addRow(general, row(a, a.getString(R.string.settings_language), langValue,
+                Ui.pal.muted, new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
                         Forms.language(a);
@@ -124,19 +232,22 @@ public class SettingsScreen {
                         Forms.theme(a);
                     }
                 }));
+        addRow(general, accentRow(a));
+        addRow(general, switchRow(a, a.getString(R.string.settings_compact),
+                a.getString(R.string.settings_compact_desc), Prefs.compact(a),
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                        Prefs.setCompact(a, isChecked);
+                        a.recreate();
+                    }
+                }));
         addRow(general, row(a, a.getString(R.string.settings_month_start),
                 a.getString(R.string.settings_month_start_value, Prefs.monthStart(a)),
                 Ui.pal.muted, new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
                         Forms.monthStart(a);
-                    }
-                }));
-        addRow(general, row(a, a.getString(R.string.settings_start_setup), "", Ui.pal.text,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        a.startSetup(0);
                     }
                 }));
         addRow(general, switchRow(a, a.getString(R.string.settings_applock),
@@ -157,9 +268,46 @@ public class SettingsScreen {
                     }
                 }));
         col.addView(general);
+    }
 
-        // Budget
-        section(a, col, a.getString(R.string.settings_finance));
+    private static View accentRow(final MainActivity a) {
+        LinearLayout r = Ui.row(a);
+        r.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
+        r.addView(Ui.text(a, a.getString(R.string.settings_accent), 15, Ui.pal.text, false),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout dots = Ui.row(a);
+        for (int i = 0; i < Tokens.ACCENT_KEYS.length; i++) {
+            final int index = i;
+            View dot = new View(a);
+            boolean active = Prefs.accent(a) == i;
+            android.graphics.drawable.GradientDrawable shape = Ui.circle(
+                    Tokens.accent(i, Ui.dark));
+            if (active) {
+                shape.setStroke(Ui.dp(a, 2), Ui.pal.text);
+            }
+            dot.setBackground(shape);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    Ui.dp(a, 24), Ui.dp(a, 24));
+            params.leftMargin = Ui.dp(a, 10);
+            dot.setLayoutParams(params);
+            dot.setClickable(true);
+            dot.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Prefs.setAccent(a, index);
+                    Ui.applyAccent(index);
+                    a.recreate();
+                }
+            });
+            dots.addView(dot);
+        }
+        r.addView(dots);
+        return r;
+    }
+
+    // ------------------------------------------------------------------ plan
+
+    private static void plan(final MainActivity a, LinearLayout col) {
         LinearLayout budget = group(a);
         boolean fixedIncome = "fixed".equals(Prefs.incomeMode(a));
         String incomeValue = fixedIncome
@@ -171,6 +319,26 @@ public class SettingsScreen {
                     @Override
                     public void onClick(View v) {
                         Forms.income(a);
+                    }
+                }));
+        addRow(budget, row(a, a.getString(R.string.settings_custom_home),
+                a.getString(R.string.settings_custom_home_value), Ui.pal.muted,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        a.openSettingsPage(PAGE_WIDGETS);
+                    }
+                }));
+        addRow(budget, switchRow(a, a.getString(R.string.cash_title),
+                a.getString(R.string.settings_cash_desc), Prefs.cashEnabled(a),
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                        Prefs.setCashEnabled(a, isChecked);
+                        if (!isChecked) {
+                            a.toast(a.getString(R.string.settings_cash_off_hint));
+                        }
+                        a.render();
                     }
                 }));
         addRow(budget, switchRow(a, a.getString(R.string.settings_rollover),
@@ -187,8 +355,7 @@ public class SettingsScreen {
         colorRow.addView(Ui.text(a, a.getString(R.string.settings_total_color), 15,
                         Ui.pal.text, false),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        View dot = Ui.dot(a, Prefs.totalColor(a), 16);
-        colorRow.addView(dot);
+        colorRow.addView(Ui.dot(a, Prefs.totalColor(a), 16));
         colorRow.setClickable(true);
         colorRow.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -204,10 +371,19 @@ public class SettingsScreen {
                         a.openCategories();
                     }
                 }));
+        addRow(budget, row(a, a.getString(R.string.settings_start_setup), "", Ui.pal.text,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        a.startSetup(0);
+                    }
+                }));
         col.addView(budget);
+    }
 
-        // Reminders
-        section(a, col, a.getString(R.string.settings_reminders));
+    // ------------------------------------------------------------------ data
+
+    private static void data(final MainActivity a, LinearLayout col) {
         LinearLayout reminders = group(a);
         addRow(reminders, switchRow(a, a.getString(R.string.settings_remind_fixed),
                 a.getString(R.string.settings_remind_fixed_desc), Prefs.remindFixed(a),
@@ -235,71 +411,34 @@ public class SettingsScreen {
                 }));
         col.addView(reminders);
 
-        // Data
-        section(a, col, a.getString(R.string.settings_data));
-        LinearLayout data = group(a);
-        LinearLayout exportRow = Ui.column(a);
-        exportRow.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
-        exportRow.addView(Ui.text(a, a.getString(R.string.settings_export), 15, Ui.pal.text, false));
-        TextView exportDesc = Ui.muted(a, a.getString(R.string.settings_export_desc), 12);
-        exportDesc.setPadding(0, Ui.dp(a, 4), 0, 0);
-        exportRow.addView(exportDesc);
-        exportRow.setClickable(true);
-        exportRow.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Backup.export(a);
-            }
-        });
-        addRow(data, exportRow);
+        section(a, col, a.getString(R.string.settings_backup));
+        LinearLayout backup = group(a);
+        addRow(backup, blockRow(a, a.getString(R.string.settings_export),
+                a.getString(R.string.settings_export_desc), Ui.pal.text,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        Backup.export(a);
+                    }
+                }));
+        addRow(backup, blockRow(a, a.getString(R.string.settings_import),
+                a.getString(R.string.settings_import_desc), Ui.pal.text,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        Backup.importBackup(a);
+                    }
+                }));
+        addRow(backup, blockRow(a, a.getString(R.string.settings_csv),
+                a.getString(R.string.settings_csv_desc), Ui.pal.text,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        Csv.export(a);
+                    }
+                }));
+        col.addView(backup);
 
-        LinearLayout csvRow = Ui.column(a);
-        csvRow.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
-        csvRow.addView(Ui.text(a, a.getString(R.string.settings_csv), 15, Ui.pal.text, false));
-        TextView csvDesc = Ui.muted(a, a.getString(R.string.settings_csv_desc), 12);
-        csvDesc.setPadding(0, Ui.dp(a, 4), 0, 0);
-        csvRow.addView(csvDesc);
-        csvRow.setClickable(true);
-        csvRow.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Csv.export(a);
-            }
-        });
-        addRow(data, csvRow);
-
-        LinearLayout importRow = Ui.column(a);
-        importRow.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
-        importRow.addView(Ui.text(a, a.getString(R.string.settings_import), 15, Ui.pal.text, false));
-        TextView importDesc = Ui.muted(a, a.getString(R.string.settings_import_desc), 12);
-        importDesc.setPadding(0, Ui.dp(a, 4), 0, 0);
-        importRow.addView(importDesc);
-        importRow.setClickable(true);
-        importRow.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Backup.importBackup(a);
-            }
-        });
-        addRow(data, importRow);
-
-        LinearLayout resetRow = Ui.column(a);
-        resetRow.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
-        resetRow.addView(Ui.text(a, a.getString(R.string.settings_reset), 15, Ui.pal.danger, false));
-        TextView resetDesc = Ui.muted(a, a.getString(R.string.settings_reset_desc), 12);
-        resetDesc.setPadding(0, Ui.dp(a, 4), 0, 0);
-        resetRow.addView(resetDesc);
-        resetRow.setClickable(true);
-        resetRow.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                confirmReset(a);
-            }
-        });
-        addRow(data, resetRow);
-        col.addView(data);
-
-        // About
         section(a, col, a.getString(R.string.settings_about));
         LinearLayout about = group(a);
         addRow(about, row(a, a.getString(R.string.settings_version),
@@ -345,26 +484,41 @@ public class SettingsScreen {
             }
         });
         addRow(about, intervalRow);
-
-        LinearLayout updateRow = Ui.column(a);
-        updateRow.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
-        updateRow.addView(Ui.text(a, a.getString(R.string.settings_check_update), 15,
-                Ui.pal.text, false));
-        TextView updateDesc = Ui.muted(a, a.getString(R.string.settings_update_desc), 12);
-        updateDesc.setPadding(0, Ui.dp(a, 4), 0, 0);
-        updateRow.addView(updateDesc);
-        updateRow.setClickable(true);
-        updateRow.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                UpdateChecker.check(a);
-            }
-        });
-        addRow(about, updateRow);
+        addRow(about, blockRow(a, a.getString(R.string.settings_check_update),
+                a.getString(R.string.settings_update_desc), Ui.pal.text,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        UpdateChecker.check(a);
+                    }
+                }));
         col.addView(about);
 
-        scroll.addView(col);
-        return scroll;
+        section(a, col, a.getString(R.string.settings_danger));
+        LinearLayout danger = group(a);
+        addRow(danger, blockRow(a, a.getString(R.string.settings_reset),
+                a.getString(R.string.settings_reset_desc), Ui.pal.danger,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        confirmReset(a);
+                    }
+                }));
+        col.addView(danger);
+    }
+
+    private static View blockRow(MainActivity a, String title, String description,
+                                 int color, View.OnClickListener click) {
+        LinearLayout r = Ui.column(a);
+        r.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
+        r.addView(Ui.text(a, title, 15, color, false));
+        TextView desc = Ui.muted(a, description, 12);
+        desc.setPadding(0, Ui.dp(a, 4), 0, 0);
+        r.addView(desc);
+        r.setClickable(true);
+        r.setOnClickListener(click);
+        Motion.press(r);
+        return r;
     }
 
     private static String intervalLabel(MainActivity a, String value) {

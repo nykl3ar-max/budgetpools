@@ -6,6 +6,15 @@ Ein Budgetplaner für Android, der ohne Konto und ohne Internet funktioniert. Du
 
 **Download:** [neueste Version](https://github.com/nykl3ar-max/Budgetpools/releases/latest)
 
+## Version 1.1.0
+
+- Die Startseite besteht jetzt aus Bausteinen: Überblick, Aktionen, Pools, offene Fixkosten, Bargeld und Aktivität. Jeder Baustein lässt sich ein- und ausschalten und mit Pfeilen sortieren, inklusive Vorschau und Zurücksetzen.
+- Bargeld ist in den Einstellungen abschaltbar. Karte, Buttons, Zahlungsart und Filter verschwinden, vorhandene Buchungen bleiben erhalten.
+- Neues Design: ruhige Flächen, eine Akzentfarbe aus vier Tönen, kompakte Dichte und Navigation mit Symbolen.
+- Formulare gleiten als Sheets von unten hoch, Tabwechsel blenden über, Bausteine erscheinen gestaffelt.
+- Einstellungen in drei kurzen Bereichen: Allgemein, Planung sowie Daten & App.
+- Deutsch, Englisch und Polnisch vollständig.
+
 ## Version 1.0.11
 
 - Neue Einstiegshilfe auf der Startseite: in drei Sätzen, wie die App funktioniert, einmal antippbar zum Ausblenden.

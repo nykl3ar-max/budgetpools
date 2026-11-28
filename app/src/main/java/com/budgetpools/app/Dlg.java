@@ -61,45 +61,13 @@ public class Dlg {
                 .show();
     }
 
-    public static AlertDialog form(Context c, String title, View body, String positive,
-                                   final Check check) {
-        return form(c, title, body, positive, null, null, check);
+    public static void form(Context c, String title, View body, String positive,
+                            final Check check) {
+        form(c, title, body, positive, null, null, check);
     }
 
-    public static AlertDialog form(Context c, String title, View body, String positive,
-                                   String neutral, final Action neutralAction, final Check check) {
-        ScrollView scroll = new ScrollView(c);
-        scroll.addView(body);
-        AlertDialog.Builder b = new AlertDialog.Builder(c);
-        b.setTitle(title);
-        b.setView(scroll);
-        b.setNegativeButton(c.getString(R.string.action_cancel), null);
-        b.setPositiveButton(positive, null);
-        if (neutral != null) {
-            b.setNeutralButton(neutral, new DialogInterface.OnClickListener() {
-                @Override
-                public void onClick(DialogInterface dialog, int which) {
-                    if (neutralAction != null) {
-                        neutralAction.run();
-                    }
-                }
-            });
-        }
-        final AlertDialog dialog = b.create();
-        dialog.setOnShowListener(new DialogInterface.OnShowListener() {
-            @Override
-            public void onShow(DialogInterface d) {
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        if (check == null || check.ok()) {
-                            dialog.dismiss();
-                        }
-                    }
-                });
-            }
-        });
-        dialog.show();
-        return dialog;
+    public static void form(Context c, String title, View body, String positive,
+                            String neutral, final Action neutralAction, final Check check) {
+        Sheet.show(c, title, body, positive, neutral, neutralAction, check);
     }
 }

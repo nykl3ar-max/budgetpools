@@ -25,6 +25,12 @@ public class Prefs {
     public static final String UPDATE_INTERVAL = "update_interval";
     public static final String UPDATE_LAST_CHECK = "update_last_check";
     public static final String HINT_HOME = "hint_home";
+    public static final String START_WIDGETS = "start_widgets";
+    public static final String CASH_ENABLED = "cash_enabled";
+    public static final String ACCENT = "accent";
+    public static final String COMPACT = "compact";
+
+    public static final String DEFAULT_WIDGETS = "overview,actions,pools,tasks,cash,activity";
 
     /** The app always starts in German, independent of the system language. */
     public static String lang(Context c) {
@@ -182,6 +188,40 @@ public class Prefs {
 
     public static void setHintHome(Context c, boolean value) {
         Db.get(c).putBool(HINT_HOME, value);
+    }
+
+    public static String startWidgets(Context c) {
+        String value = Db.get(c).get(START_WIDGETS, DEFAULT_WIDGETS);
+        return value == null || value.trim().isEmpty() ? DEFAULT_WIDGETS : value;
+    }
+
+    public static void setStartWidgets(Context c, String value) {
+        Db.get(c).put(START_WIDGETS, value);
+    }
+
+    public static boolean cashEnabled(Context c) {
+        return Db.get(c).getBool(CASH_ENABLED, true);
+    }
+
+    public static void setCashEnabled(Context c, boolean value) {
+        Db.get(c).putBool(CASH_ENABLED, value);
+    }
+
+    public static int accent(Context c) {
+        return Tokens.accentIndex(Db.get(c).get(ACCENT, Tokens.ACCENT_KEYS[0]));
+    }
+
+    public static void setAccent(Context c, int index) {
+        int safe = Math.max(0, Math.min(Tokens.ACCENT_KEYS.length - 1, index));
+        Db.get(c).put(ACCENT, Tokens.ACCENT_KEYS[safe]);
+    }
+
+    public static boolean compact(Context c) {
+        return Db.get(c).getBool(COMPACT, false);
+    }
+
+    public static void setCompact(Context c, boolean value) {
+        Db.get(c).putBool(COMPACT, value);
     }
 
     public static boolean remindDaily(Context c) {

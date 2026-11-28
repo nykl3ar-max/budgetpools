@@ -53,6 +53,10 @@ public class MainActivity extends Activity {
     private FrameLayout content;
     private LinearLayout nav;
     private TextView[] navLabels = new TextView[4];
+    private View[] navIcons = new View[4];
+    private int lastRenderedTab = -1;
+    private boolean lastCategoriesOpen;
+    int settingsPage;
     private UriResult pendingUri;
 
     @Override
@@ -96,6 +100,8 @@ public class MainActivity extends Activity {
         db = Db.get(this);
         Money.configure(this);
         Ui.init(isDarkMode(this));
+        Ui.applyAccent(Prefs.accent(this));
+        Ui.applyDensity(Prefs.compact(this));
         MonthEngine.ensure(this);
         buildShell();
         if (!Prefs.onboarded(this) || SetupScreen.isActive()) {
@@ -180,22 +186,29 @@ public class MainActivity extends Activity {
                 getString(R.string.nav_fixed),
                 getString(R.string.nav_settings)
         };
+        int[] icons = {Ui.Glyph.HOME, Ui.Glyph.LIST, Ui.Glyph.CLOCK, Ui.Glyph.SLIDERS};
         for (int i = 0; i < labels.length; i++) {
             final int index = i;
-            TextView item = Ui.text(this, labels[i], 11.5f, Ui.pal.muted, false);
+            LinearLayout item = Ui.column(this);
             item.setGravity(Gravity.CENTER);
-            item.setPadding(Ui.dp(this, 6), Ui.dp(this, 9), Ui.dp(this, 6), Ui.dp(this, 9));
+            item.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 4));
+            View icon = Ui.glyph(this, icons[i], 22, Ui.pal.muted);
+            item.addView(icon);
+            TextView label = Ui.text(this, labels[i], 10.5f, Ui.pal.muted, false);
+            label.setPadding(0, Ui.dp(this, 4), 0, 0);
+            item.addView(label);
+            item.setClickable(true);
             item.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     setTab(index);
                 }
             });
-            navLabels[i] = item;
+            Motion.press(item);
+            navLabels[i] = label;
+            navIcons[i] = icon;
             LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            itemParams.leftMargin = Ui.dp(this, 3);
-            itemParams.rightMargin = Ui.dp(this, 3);
             nav.addView(item, itemParams);
         }
 
@@ -213,19 +226,26 @@ public class MainActivity extends Activity {
 
     private void styleNav() {
         for (int i = 0; i < navLabels.length; i++) {
-            boolean active = !categoriesOpen && tab == i;
-            navLabels[i].setTextColor(active ? Ui.pal.text : Ui.pal.muted);
+            boolean active = !categoriesOpen && settingsPage == 0 && tab == i;
+            navLabels[i].setTextColor(active ? Ui.pal.accent : Ui.pal.muted);
             navLabels[i].setTypeface(active
                     ? android.graphics.Typeface.DEFAULT_BOLD
                     : android.graphics.Typeface.DEFAULT);
-            navLabels[i].setBackground(active
-                    ? Ui.shape(this, Ui.pal.surfaceAlt, 10, null) : null);
+            if (navIcons[i] instanceof Ui.Glyph) {
+                ((Ui.Glyph) navIcons[i]).setColor(active ? Ui.pal.accent : Ui.pal.muted);
+            }
         }
+    }
+
+    public void openSettingsPage(int page) {
+        settingsPage = page;
+        render();
     }
 
     public void setTab(int index) {
         tab = index;
         categoriesOpen = false;
+        settingsPage = 0;
         render();
     }
 
@@ -252,12 +272,17 @@ public class MainActivity extends Activity {
         } else if (tab == TAB_FIXED) {
             view = FixedScreen.build(this);
         } else if (tab == TAB_SETTINGS) {
-            view = SettingsScreen.build(this);
+            view = SettingsScreen.build(this, settingsPage);
         } else {
             view = HomeScreen.build(this);
         }
         content.addView(view, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (lastRenderedTab != tab || lastCategoriesOpen != categoriesOpen) {
+            Motion.fadeUp(view);
+        }
+        lastRenderedTab = tab;
+        lastCategoriesOpen = categoriesOpen;
         styleNav();
     }
 
@@ -463,6 +488,11 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (!setupActive && settingsPage != 0) {
+            settingsPage = 0;
+            render();
+            return;
+        }
         if (setupActive) {
             if (setupStep > 0) {
                 startSetup(setupStep - 1);

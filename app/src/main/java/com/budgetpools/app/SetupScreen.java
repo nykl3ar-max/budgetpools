@@ -137,6 +137,7 @@ public class SetupScreen {
 
     static View build(final MainActivity a, final int step) {
         active = true;
+        int previous = lastStep;
         lastStep = step;
         final Draft d = draft(a);
         fixedRows = new ArrayList<FixedRow>();
@@ -229,6 +230,9 @@ public class SetupScreen {
         col.addView(links);
 
         scroll.addView(col);
+        if (previous != step) {
+            Motion.slideIn(scroll, step > previous ? 1 : -1);
+        }
         return scroll;
     }
 
