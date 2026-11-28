@@ -11,8 +11,17 @@
 # the only variant that contains the test receiver.
 set -euo pipefail
 
-ADB="${ADB:-adb}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ADB="${ADB:-adb}"
+if ! command -v "$ADB" >/dev/null 2>&1 && [ ! -x "$ADB" ]; then
+    for candidate in "$ROOT/.android-sdk/platform-tools/adb.exe" \
+                     "$HOME/AppData/Local/Android/Sdk/platform-tools/adb"; do
+        if [ -x "$candidate" ]; then
+            ADB="$candidate"
+            break
+        fi
+    done
+fi
 PKG_DEBUG="com.budgetpools.app.debug"
 PKG_RELEASE="com.budgetpools.app"
 ACTION="com.budgetpools.app.TEST_UPDATE_NOTIFICATION"
@@ -21,7 +30,7 @@ TEST_TAG="${TEST_TAG:-v9.9.9}"
 
 need_adb() {
     if ! command -v "$ADB" >/dev/null 2>&1 && [ ! -x "$ADB" ]; then
-        echo "adb not found. Set ADB=/path/to/adb." >&2
+        echo "adb not found. Install platform-tools or set ADB=/path/to/adb." >&2
         exit 1
     fi
     if ! "$ADB" get-state >/dev/null 2>&1; then
