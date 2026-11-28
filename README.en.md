@@ -6,6 +6,13 @@ A budgeting app for Android that works without an account and without an interne
 
 **Download:** [latest version](https://github.com/nykl3ar-max/Budgetpools/releases/latest)
 
+## Version 1.1.1
+
+- Export and import removed. The CSV export stays.
+- Forms stay fully visible with the keyboard open, including cancel and save.
+- Data, settings and the custom start screen survive every update; the setup assistant does not reappear.
+- The month rollover no longer runs backwards after changing the start day of the financial month.
+
 ## Version 1.1.0
 
 - The start screen is built from widgets now: overview, actions, pools, open fixed costs, cash and activity. Each one can be switched on or off and reordered with arrows, including a preview and a reset.

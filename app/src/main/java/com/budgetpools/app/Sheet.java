@@ -5,12 +5,15 @@ import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -29,13 +32,33 @@ public class Sheet {
         final Dialog dialog = new Dialog(c);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
+        // Full-screen, transparent host so the sheet can lift itself above the keyboard.
+        final FrameLayout container = new FrameLayout(c);
+        container.setBackgroundColor(Color.TRANSPARENT);
+        container.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+            }
+        });
+
         final LinearLayout root = Ui.column(c);
+        root.setClickable(true);
         GradientDrawable background = new GradientDrawable();
         background.setColor(Ui.pal.surface);
         float radius = Ui.dp(c, 22);
         background.setCornerRadii(new float[]{radius, radius, radius, radius, 0, 0, 0, 0});
         root.setBackground(background);
-        root.setPadding(Ui.dp(c, 20), Ui.dp(c, 8), Ui.dp(c, 20), Ui.dp(c, 20));
+        final int paddingLeft = Ui.dp(c, 20);
+        final int paddingTop = Ui.dp(c, 8);
+        final int paddingRight = Ui.dp(c, 20);
+        final int paddingBottom = Ui.dp(c, 20);
+        root.setPadding(paddingLeft, paddingTop, paddingRight, paddingBottom);
+
+        FrameLayout.LayoutParams rootParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rootParams.gravity = Gravity.BOTTOM;
+        container.addView(root, rootParams);
 
         final View handle = new View(c);
         handle.setBackground(Ui.shape(c, Ui.pal.line, 2, null));
@@ -52,7 +75,6 @@ public class Sheet {
         }
 
         final BodyScroll scroll = new BodyScroll(c);
-        scroll.setFillViewport(false);
         scroll.addView(body);
         LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -95,59 +117,53 @@ public class Sheet {
         }), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f));
         root.addView(actions);
 
-        dialog.setContentView(root);
+        dialog.setContentView(container);
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
+                    ViewGroup.LayoutParams.MATCH_PARENT);
             window.setGravity(Gravity.BOTTOM);
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             WindowManager.LayoutParams attributes = window.getAttributes();
             attributes.dimAmount = 0.55f;
             window.setAttributes(attributes);
             window.setWindowAnimations(R.style.SheetAnimation);
-            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            if (Build.VERSION.SDK_INT >= 30) {
+                // The sheet handles the keyboard itself, so the window never gets resized.
+                window.setDecorFitsSystemWindows(false);
+                window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+            } else {
+                window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            }
         }
 
-        handle.setOnTouchListener(new View.OnTouchListener() {
-            private float startY;
-            private boolean dragging;
-
+        final int[] imeHeight = {0};
+        final int[] lastCap = {0};
+        container.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override
-            public boolean onTouch(View v, MotionEvent event) {
-                if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                    startY = event.getRawY();
-                    dragging = true;
-                    return true;
+            public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                int ime = 0;
+                int bars = 0;
+                if (Build.VERSION.SDK_INT >= 30) {
+                    ime = insets.getInsets(WindowInsets.Type.ime()).bottom;
+                    bars = insets.getInsets(WindowInsets.Type.systemBars()).bottom;
                 }
-                if (event.getAction() == MotionEvent.ACTION_MOVE && dragging) {
-                    float dy = Math.max(0f, event.getRawY() - startY);
-                    root.setTranslationY(dy);
-                    return true;
-                }
-                if (event.getAction() == MotionEvent.ACTION_UP
-                        || event.getAction() == MotionEvent.ACTION_CANCEL) {
-                    dragging = false;
-                    float dy = Math.max(0f, event.getRawY() - startY);
-                    if (dy > Ui.dp(c, 110)) {
-                        dialog.dismiss();
-                    } else {
-                        root.animate().translationY(0f).setDuration(160).start();
-                    }
-                    return true;
-                }
-                return false;
+                imeHeight[0] = ime;
+                root.setTranslationY(-ime);
+                root.setPadding(paddingLeft, paddingTop, paddingRight,
+                        paddingBottom + (ime > 0 ? 0 : bars));
+                root.requestLayout();
+                return insets;
             }
         });
 
         // Keep the actions above the keyboard: the body scrolls, the buttons do not.
-        final int[] lastCap = {0};
         root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override
             public void onLayoutChange(View v, int left, int top, int right, int bottom,
                                        int oldLeft, int oldTop, int oldRight, int oldBottom) {
-                int available = bottom - top;
+                int available = container.getHeight() - imeHeight[0];
                 if (available <= 0) {
                     return;
                 }
@@ -165,7 +181,7 @@ public class Sheet {
                     }
                     chrome += child.getHeight() + margins;
                 }
-                final int cap = Math.max(Ui.dp(c, 140), available - chrome);
+                final int cap = Math.max(Ui.dp(c, 140), available - chrome - Ui.dp(c, 16));
                 if (cap != lastCap[0]) {
                     lastCap[0] = cap;
                     scroll.post(new Runnable() {
@@ -175,6 +191,37 @@ public class Sheet {
                         }
                     });
                 }
+            }
+        });
+
+        handle.setOnTouchListener(new View.OnTouchListener() {
+            private float startY;
+            private boolean dragging;
+
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+                if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                    startY = event.getRawY();
+                    dragging = true;
+                    return true;
+                }
+                if (event.getAction() == MotionEvent.ACTION_MOVE && dragging) {
+                    float dy = Math.max(0f, event.getRawY() - startY);
+                    root.setTranslationY(dy - imeHeight[0]);
+                    return true;
+                }
+                if (event.getAction() == MotionEvent.ACTION_UP
+                        || event.getAction() == MotionEvent.ACTION_CANCEL) {
+                    dragging = false;
+                    float dy = Math.max(0f, event.getRawY() - startY);
+                    if (dy > Ui.dp(c, 110)) {
+                        dialog.dismiss();
+                    } else {
+                        root.animate().translationY(-imeHeight[0]).setDuration(160).start();
+                    }
+                    return true;
+                }
+                return false;
             }
         });
 

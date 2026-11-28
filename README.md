@@ -6,6 +6,13 @@ Ein Budgetplaner für Android, der ohne Konto und ohne Internet funktioniert. Du
 
 **Download:** [neueste Version](https://github.com/nykl3ar-max/Budgetpools/releases/latest)
 
+## Version 1.1.1
+
+- Export und Import entfernt. Der CSV-Export bleibt erhalten.
+- Formulare bleiben bei offener Tastatur komplett sichtbar, inklusive Abbrechen und Speichern.
+- Daten, Einstellungen und die eigene Startseite überstehen jedes Update; der Einrichtungsassistent erscheint nicht erneut.
+- Der Monatswechsel läuft nicht mehr rückwärts, wenn der Starttag des Finanzmonats geändert wurde.
+
 ## Version 1.1.0
 
 - Die Startseite besteht jetzt aus Bausteinen: Überblick, Aktionen, Pools, offene Fixkosten, Bargeld und Aktivität. Jeder Baustein lässt sich ein- und ausschalten und mit Pfeilen sortieren, inklusive Vorschau und Zurücksetzen.
