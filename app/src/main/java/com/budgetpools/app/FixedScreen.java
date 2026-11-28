@@ -175,18 +175,13 @@ public class FixedScreen {
             a.render();
             return;
         }
-        long poolId = f.poolId;
-        if (poolId <= 0) {
-            List<Pool> pools = a.db.pools();
-            if (pools.isEmpty()) {
-                a.toast(a.getString(R.string.err_pool_required));
-                a.render();
-                return;
-            }
-            poolId = pools.get(0).id;
+        // A fixed cost without a pool is paid from the free buffer that the
+        // setup already reserved, so it must not be booked against a pool.
+        long entryId = 0;
+        if (f.poolId > 0) {
+            entryId = a.db.addEntry("expense", f.amount, f.poolId, 0, 0,
+                    a.getString(R.string.auto_fixed_note, f.name), System.currentTimeMillis());
         }
-        long entryId = a.db.addEntry("expense", f.amount, poolId, 0, 0,
-                a.getString(R.string.auto_fixed_note, f.name), System.currentTimeMillis());
         a.db.markFixedPaid(f.id, MonthEngine.currentKey(a), entryId);
         a.render();
     }
@@ -201,11 +196,6 @@ public class FixedScreen {
     }
 
     static void payAllOpen(final MainActivity a) {
-        List<Pool> pools = a.db.pools();
-        if (pools.isEmpty()) {
-            a.toast(a.getString(R.string.err_pool_required));
-            return;
-        }
         String monthKey = MonthEngine.currentKey(a);
         boolean globalAuto = Prefs.autoFixed(a);
         long now = System.currentTimeMillis();
@@ -215,9 +205,11 @@ public class FixedScreen {
             if (automatic || monthKey.equals(f.paidMonth)) {
                 continue;
             }
-            long poolId = f.poolId > 0 ? f.poolId : pools.get(0).id;
-            long entryId = a.db.addEntry("expense", f.amount, poolId, 0, 0,
-                    a.getString(R.string.auto_fixed_note, f.name), now);
+            long entryId = 0;
+            if (f.poolId > 0) {
+                entryId = a.db.addEntry("expense", f.amount, f.poolId, 0, 0,
+                        a.getString(R.string.auto_fixed_note, f.name), now);
+            }
             a.db.markFixedPaid(f.id, monthKey, entryId);
             paid++;
         }

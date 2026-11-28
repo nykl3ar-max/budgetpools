@@ -350,6 +350,12 @@ public class SetupScreen {
                 @Override
                 public void onClick(View v) {
                     capture(a, 2);
+                    for (FixedCost existing : d.fixed) {
+                        if (existing.name.trim().equalsIgnoreCase(presetName.trim())) {
+                            a.toast(a.getString(R.string.setup_fixed_exists, presetName));
+                            return;
+                        }
+                    }
                     FixedCost f = new FixedCost();
                     f.name = presetName;
                     f.auto = 0;

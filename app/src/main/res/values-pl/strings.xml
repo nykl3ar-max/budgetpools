@@ -349,6 +349,7 @@
     <string name="payment_cash">Gotówka</string>
     <string name="entry_preview">%1$s po wydatku: %2$s</string>
     <string name="entry_preview_hint">%1$s teraz: %2$s</string>
+    <string name="setup_fixed_exists">„%1$s” jest już dodane.</string>
     <string name="setup_fixed_live">%1$s dochód - %2$s koszty stałe = %3$s wolne na pule</string>
     <string name="setup_pool_live">Dostępne %1$s · zaplanowane %2$s · bufor %3$s</string>
     <string name="settings_update_interval">Sprawdzanie aktualizacji</string>

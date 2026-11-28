@@ -56,24 +56,33 @@ public class HomeScreen {
             totalBalance += p.balance;
         }
         final String monthKey = MonthEngine.currentKey(a);
-        long income = a.db.sumFor("income", monthKey);
-        long fixedIncome = "fixed".equals(Prefs.incomeMode(a)) ? Prefs.incomeAmount(a) : 0;
-        long available = income > 0 ? income : fixedIncome;
-        long free = available - totalBudget;
+        long bookedIncome = a.db.sumFor("income", monthKey);
+        long plannedIncome = Prefs.incomeAmount(a);
+        // Manual income is planned in the wizard and only booked when the month starts.
+        long available = bookedIncome > 0 ? bookedIncome : plannedIncome;
 
         List<FixedCost> fixed = a.db.fixedCosts();
         boolean globalAuto = Prefs.autoFixed(a);
         long fixedTotal = 0;
         List<FixedCost> open = new ArrayList<FixedCost>();
+        long reservedFixed = 0;
         for (FixedCost f : fixed) {
             fixedTotal += f.amount;
+            // Only fixed costs without a pool come out of the free buffer; the
+            // rest is already covered by that pool's budget.
+            if (f.poolId <= 0) {
+                reservedFixed += f.amount;
+            }
             boolean automatic = f.auto == 1 || (f.auto == -1 && globalAuto);
-            if (!automatic && !monthKey.equals(f.paidMonth)) {
+            if (!automatic && f.amount > 0 && !monthKey.equals(f.paidMonth)) {
                 open.add(f);
             }
         }
+        long free = available - reservedFixed - totalBudget;
 
-        boolean missingIncome = available <= 0;
+        // Manual income is entered during the month, so the wizard card must not
+        // keep claiming that it is missing.
+        boolean missingIncome = available <= 0 && !"manual".equals(Prefs.incomeMode(a));
         boolean missingFixed = fixed.isEmpty();
         boolean missingPools = pools.isEmpty();
         if (missingIncome || missingFixed || missingPools) {
@@ -98,9 +107,9 @@ public class HomeScreen {
         }
 
         // 1. Overview
-        long totalAvailable = totalBalance + Math.max(0, free);
+        long totalAvailable = totalBalance + free;
         int days = Math.max(1, MonthEngine.remainingDays(a));
-        long perDay = totalAvailable / days;
+        long perDay = Math.max(0, totalAvailable) / days;
 
         LinearLayout total = Ui.card(a);
         LinearLayout head = Ui.row(a);
@@ -132,12 +141,12 @@ public class HomeScreen {
                         Money.format(fixedTotal), Ui.pal.text),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         figures.addView(Ui.stat(a, a.getString(R.string.home_free),
-                        available > 0 ? Money.format(free) : "-",
-                        free < 0 && available > 0 ? Ui.pal.danger : Ui.pal.text),
+                        Money.format(free),
+                        free < 0 ? Ui.pal.danger : Ui.pal.text),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         total.addView(figures);
 
-        if (available > 0 && free < 0) {
+        if (free < 0) {
             TextView hint = Ui.muted(a, a.getString(R.string.home_overplanned), 11);
             hint.setPadding(0, Ui.dp(a, 8), 0, 0);
             total.addView(hint);

@@ -111,8 +111,8 @@ public class MonthEngine {
             }
         }
         long now = System.currentTimeMillis();
-        if ("fixed".equals(Prefs.incomeMode(c)) && Prefs.incomeAmount(c) > 0 && !pools.isEmpty()) {
-            db.addEntry("income", Prefs.incomeAmount(c), pools.get(0).id, 0, 0,
+        if ("fixed".equals(Prefs.incomeMode(c)) && Prefs.incomeAmount(c) > 0) {
+            db.addEntry("income", Prefs.incomeAmount(c), 0, 0, 0,
                     c.getString(R.string.auto_income_note), now);
         }
         boolean globalAuto = Prefs.autoFixed(c);
@@ -121,12 +121,10 @@ public class MonthEngine {
             if (!automatic || f.amount <= 0) {
                 continue;
             }
-            long poolId = f.poolId;
-            if (poolId <= 0) {
-                poolId = pools.isEmpty() ? 0 : pools.get(0).id;
-            }
-            if (poolId > 0) {
-                db.addEntry("expense", f.amount, poolId, 0, 0,
+            // Fixed costs without a pool are covered by the free buffer, so they
+            // never produce a pool expense (that would count them twice).
+            if (f.poolId > 0) {
+                db.addEntry("expense", f.amount, f.poolId, 0, 0,
                         c.getString(R.string.auto_fixed_note, f.name), now);
             }
         }

@@ -179,8 +179,13 @@ public class RecordsScreen {
             }
         }
         LinearLayout stats = Ui.row(a);
+        long incomeValue = a.db.sumFor("income", monthKey);
+        if (incomeValue <= 0 && monthKey != null
+                && monthKey.equals(MonthEngine.currentKey(a))) {
+            incomeValue = Prefs.incomeAmount(a);
+        }
         stats.addView(Ui.stat(a, a.getString(R.string.records_filter_income),
-                Money.format(a.db.sumFor("income", monthKey)), Ui.pal.good),
+                Money.format(incomeValue), Ui.pal.good),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         stats.addView(Ui.stat(a, a.getString(R.string.records_filter_expenses),
                 Money.format(a.db.sumFor("expense", monthKey)), Ui.pal.text),
