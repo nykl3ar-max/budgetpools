@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
     private View[] navIcons = new View[4];
     private int lastRenderedTab = -1;
     private boolean lastCategoriesOpen;
+    boolean homeIntro = true;
     int settingsPage;
     private UriResult pendingUri;
 
@@ -248,6 +249,7 @@ public class MainActivity extends Activity {
         tab = index;
         categoriesOpen = false;
         settingsPage = 0;
+        homeIntro = index == TAB_HOME;
         render();
     }
 

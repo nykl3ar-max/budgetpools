@@ -148,7 +148,10 @@ public class HomeScreen {
         }
 
         scroll.addView(col);
-        Motion.stagger(col);
+        if (a.homeIntro) {
+            a.homeIntro = false;
+            Motion.stagger(col);
+        }
         return scroll;
     }
 
