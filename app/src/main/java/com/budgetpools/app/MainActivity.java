@@ -28,11 +28,6 @@ public class MainActivity extends Activity {
     public static final int TAB_SETTINGS = 3;
 
     private static final int REQ_LOCK = 41;
-    private static final int REQ_CREATE_FILE = 42;
-
-    public interface UriResult {
-        void onUri(Uri uri);
-    }
 
     Db db;
     int tab = TAB_HOME;
@@ -57,7 +52,6 @@ public class MainActivity extends Activity {
     private boolean lastCategoriesOpen;
     boolean homeIntro = true;
     int settingsPage;
-    private UriResult pendingUri;
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -388,20 +382,7 @@ public class MainActivity extends Activity {
         startActivityForResult(intent, REQ_LOCK);
     }
 
-    // -------------------------------------------------------------- file i/o
-
-    public void createCsvFile(UriResult cb) {
-        pendingUri = cb;
-        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("text/csv");
-        intent.putExtra(Intent.EXTRA_TITLE, getString(R.string.csv_file_name));
-        try {
-            startActivityForResult(intent, REQ_CREATE_FILE);
-        } catch (Exception e) {
-            toast(e.getMessage() == null ? "" : e.getMessage());
-        }
-    }
+    // ------------------------------------------------------------- permissions
 
     /** Asks for the notification permission once, for the optional reminders. */
     public void requestNotificationPermission() {
@@ -438,13 +419,16 @@ public class MainActivity extends Activity {
             }
             return;
         }
-        if (requestCode == REQ_CREATE_FILE) {
-            UriResult cb = pendingUri;
-            pendingUri = null;
-            if (resultCode == RESULT_OK && data != null && data.getData() != null && cb != null) {
-                cb.onUri(data.getData());
-            }
-        }
+    }
+
+    /** Wipes the data and starts the app from scratch, as if freshly installed. */
+    public void restartFresh() {
+        Prefs.setOnboarded(this, false);
+        Prefs.setLastMonth(this, "");
+        Intent intent = new Intent(this, MainActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finishAffinity();
     }
 
     private boolean hasData() {

@@ -17,49 +17,46 @@ public class PoolCard {
         return a.getString(R.string.pool_left, Money.format(balance));
     }
 
-    static View build(final MainActivity a, final Pool pool) {
-        LinearLayout card = Ui.card(a);
+    static View row(final MainActivity a, final Pool pool) {
+        LinearLayout col = Ui.column(a);
+        col.setPadding(0, Ui.dp(a, 10), 0, Ui.dp(a, 10));
 
-        LinearLayout head = Ui.row(a);
+        LinearLayout top = Ui.row(a);
         TextView name = Ui.text(a, pool.name, 15, Ui.pal.text, true);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        head.addView(name, new LinearLayout.LayoutParams(0,
+        top.addView(name, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        top.addView(Ui.amount(a, Money.format(pool.balance), 16,
+                Ui.spentColor(pool.balance, pool.budget), true));
+        col.addView(top);
+
+        LinearLayout sub = Ui.row(a);
+        sub.setPadding(0, Ui.dp(a, 4), 0, 0);
+        sub.addView(Ui.muted(a, a.getString(R.string.percent_spent,
+                        Ui.spentPercent(pool.balance, pool.budget)), 11),
+                new LinearLayout.LayoutParams(0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         int status = Ui.spentStatusRes(pool.balance, pool.budget);
         if (status != 0) {
-            head.addView(Ui.text(a, a.getString(status), 11,
+            sub.addView(Ui.text(a, a.getString(status), 11,
                     Ui.spentColor(pool.balance, pool.budget), true));
         }
-        card.addView(head);
-
-        LinearLayout amountRow = Ui.row(a);
-        amountRow.setPadding(0, Ui.dp(a, 8), 0, 0);
-        amountRow.addView(Ui.amount(a, Money.format(pool.balance), 22,
-                        Ui.spentColor(pool.balance, pool.budget), true),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        amountRow.addView(Ui.muted(a, a.getString(R.string.pool_of_budget,
-                Money.format(pool.budget)), 12));
-        card.addView(amountRow);
+        col.addView(sub);
 
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 5));
-        barParams.topMargin = Ui.dp(a, 10);
-        card.addView(Ui.progressSpent(a, pool.balance, pool.budget), barParams);
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 4));
+        barParams.topMargin = Ui.dp(a, 8);
+        col.addView(Ui.progressSpent(a, pool.balance, pool.budget), barParams);
 
-        TextView sub = Ui.muted(a, a.getString(R.string.percent_spent,
-                Ui.spentPercent(pool.balance, pool.budget)), 11);
-        sub.setPadding(0, Ui.dp(a, 6), 0, 0);
-        card.addView(sub);
-
-        card.setClickable(true);
-        card.setOnClickListener(new View.OnClickListener() {
+        col.setClickable(true);
+        col.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 openDetail(a, pool);
             }
         });
-        return card;
+        return col;
     }
 
     static void openDetail(final MainActivity a, final Pool pool) {

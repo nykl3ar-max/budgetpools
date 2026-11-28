@@ -291,12 +291,8 @@
     <string name="update_permission_open">Open settings</string>
     <string name="update_install_failed">Could not open the installer: %1$s</string>
     <string name="setup_step_of">Step %1$d of %2$d</string>
-    <string name="setup_step_profile">Profile and period</string>
-    <string name="setup_step_profile_body">Name, currency and the start day of the financial month.</string>
     <string name="setup_step_income">Income</string>
-    <string name="setup_step_income_body">How much comes in every month, and should it be booked automatically?</string>
     <string name="setup_step_fixed">Fixed costs</string>
-    <string name="setup_step_fixed_body">Recurring costs such as rent, electricity or subscriptions. Manual items are ticked on the start screen.</string>
     <string name="setup_fixed_empty">No fixed costs yet.</string>
     <string name="setup_fixed_add">Add quickly</string>
     <string name="setup_preset_rent">Rent</string>
@@ -306,7 +302,6 @@
     <string name="setup_step3_auto">Deduct automatically</string>
     <string name="action_remove">Remove</string>
     <string name="setup_step_pools">Categories and budgets</string>
-    <string name="setup_step_pools_body">Enter how much you want to spend per category. Empty fields are skipped.</string>
     <string name="setup_step4_custom">Own category</string>
     <string name="pool_goal_value">Savings goal %1$s</string>
     <string name="setup_add">Add</string>
@@ -352,12 +347,6 @@
     <string name="notif_fixed_body">%1$d open items, %2$s in total.</string>
     <string name="notif_daily_title">Record your expenses</string>
     <string name="notif_daily_body">Keep the entries up to date.</string>
-    <string name="settings_csv">CSV export</string>
-    <string name="settings_csv_desc">All entries as a table (semicolon, UTF-8).</string>
-    <string name="csv_done">%1$d entries exported.</string>
-    <string name="csv_empty">No entries to export.</string>
-    <string name="csv_failed">Export failed.</string>
-    <string name="csv_file_name">budgetpools-entries.csv</string>
     <string name="settings_start_setup">Start the setup wizard</string>
     <string name="status_exact">Exactly on budget</string>
     <string name="pool_left">%1$s left</string>
@@ -398,15 +387,6 @@
     <string name="notif_update_title">Update available</string>
     <string name="notif_update_body">Version %1$s is available. Tap to download and install it.</string>
     <string name="setup_intro_name">Hello %1$s, four steps and your month is planned.</string>
-    <string name="setup_how_title">HOW IT WORKS</string>
-    <string name="setup_how_1">Enter your income</string>
-    <string name="setup_how_2">Subtract fixed costs</string>
-    <string name="setup_how_3">Split the rest across pools</string>
-    <string name="home_help_title">HOW IT WORKS</string>
-    <string name="home_help_1">Each pool is an envelope with a monthly budget.</string>
-    <string name="home_help_2">You book expenses straight out of the pool.</string>
-    <string name="home_help_3">The colour shows how much is left.</string>
-    <string name="home_help_ok">Got it</string>
     <string name="home_tip_low">%1$s is running low: %2$s left.</string>
     <string name="action_expense_short">Expense</string>
     <string name="home_total_short">Available in total: %1$s</string>
@@ -429,7 +409,6 @@
     <string name="settings_custom_home_value">Widgets &amp; order</string>
     <string name="settings_cash_desc">Show the cash card, buttons and payment type.</string>
     <string name="settings_cash_off_hint">Cash hidden. Existing entries are kept.</string>
-    <string name="settings_backup">Backup &amp; export</string>
     <string name="settings_danger">Reset</string>
     <string name="widget_overview">Overview</string>
     <string name="widget_overview_desc">Daily budget, income and free amount.</string>
@@ -446,5 +425,4 @@
     <string name="widgets_hint">Toggle and reorder with the arrows.</string>
     <string name="widgets_preview">Preview</string>
     <string name="widgets_reset">Reset to default</string>
-    <string name="settings_data_export">Data</string>
 </resources>

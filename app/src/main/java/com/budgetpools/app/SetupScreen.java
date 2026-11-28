@@ -150,18 +150,22 @@ public class SetupScreen {
         LinearLayout col = Ui.column(a);
         col.setPadding(Ui.dp(a, 24), Ui.dp(a, 32), Ui.dp(a, 24), Ui.dp(a, 28));
 
-        col.addView(Ui.heading(a, a.getString(R.string.setup_title), 26));
-        if (!d.name.trim().isEmpty()) {
+        int titleRes = step == 0 ? R.string.setup_title
+                : step == 1 ? R.string.setup_step_income
+                : step == 2 ? R.string.setup_step_fixed
+                : R.string.setup_step_pools;
+        col.addView(Ui.heading(a, a.getString(titleRes), 28));
+        if (!d.name.trim().isEmpty() && step == 0) {
             TextView hello = Ui.muted(a,
                     a.getString(R.string.setup_intro_name, d.name.trim()), 13);
             hello.setPadding(0, Ui.dp(a, 6), 0, 0);
             col.addView(hello);
         }
-        TextView counter = Ui.muted(a, a.getString(R.string.setup_step_of, step + 1, STEPS), 12);
-        counter.setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 10));
+        TextView counter = Ui.muted(a, (step + 1) + " / " + STEPS, 11);
+        counter.setPadding(0, Ui.dp(a, 10), 0, Ui.dp(a, 8));
         col.addView(counter);
         col.addView(Ui.stepBarAnimated(a, step, STEPS));
-        col.addView(Ui.spacer(a, 18));
+        col.addView(Ui.spacer(a, 20));
 
         if (step == 0) {
             buildProfile(a, col, d);
@@ -175,21 +179,7 @@ public class SetupScreen {
 
         col.addView(Ui.spacer(a, 24));
 
-        LinearLayout actions = Ui.row(a);
-        if (step > 0) {
-            LinearLayout.LayoutParams backParams = new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            backParams.rightMargin = Ui.dp(a, 8);
-            actions.addView(Ui.buttonSecondary(a, a.getString(R.string.setup_back),
-                    new View.OnClickListener() {
-                        @Override
-                        public void onClick(View v) {
-                            capture(a, step);
-                            a.startSetup(step - 1);
-                        }
-                    }), backParams);
-        }
-        actions.addView(Ui.buttonPrimary(a,
+        col.addView(Ui.buttonPrimary(a,
                 a.getString(step == STEPS - 1 ? R.string.setup_finish : R.string.setup_next),
                 new View.OnClickListener() {
                     @Override
@@ -202,12 +192,22 @@ public class SetupScreen {
                             a.startSetup(step + 1);
                         }
                     }
-                }), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, step > 0 ? 1.4f : 1f));
-        col.addView(actions);
+                }), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout links = Ui.row(a);
         links.setGravity(Gravity.CENTER);
-        links.setPadding(0, Ui.dp(a, 14), 0, 0);
+        links.setPadding(0, Ui.dp(a, 12), 0, 0);
+        if (step > 0) {
+            links.addView(Ui.link(a, a.getString(R.string.setup_back), Ui.pal.muted,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            capture(a, step);
+                            a.startSetup(step - 1);
+                        }
+                    }));
+        }
         if (Prefs.onboarded(a)) {
             links.addView(Ui.link(a, a.getString(R.string.action_cancel), Ui.pal.muted,
                     new View.OnClickListener() {
@@ -262,37 +262,6 @@ public class SetupScreen {
         col.addView(langRow);
         col.addView(Ui.spacer(a, 8));
 
-        LinearLayout how = Ui.card(a);
-        how.addView(Ui.sectionLabel(a, a.getString(R.string.setup_how_title)));
-        String[] steps = {
-                a.getString(R.string.setup_how_1),
-                a.getString(R.string.setup_how_2),
-                a.getString(R.string.setup_how_3)
-        };
-        for (int i = 0; i < steps.length; i++) {
-            LinearLayout line = Ui.row(a);
-            line.setPadding(0, Ui.dp(a, 7), 0, 0);
-            TextView number = Ui.text(a, Integer.toString(i + 1), 12, Ui.pal.accent, true);
-            number.setGravity(Gravity.CENTER);
-            number.setBackground(Ui.shape(a, Ui.pal.surfaceAlt, 12, null));
-            line.addView(number, new LinearLayout.LayoutParams(
-                    Ui.dp(a, 22), Ui.dp(a, 22)));
-            TextView label = Ui.text(a, steps[i], 13, Ui.pal.text, false);
-            label.setPadding(Ui.dp(a, 10), 0, 0, 0);
-            line.addView(label, new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            how.addView(line);
-        }
-        LinearLayout.LayoutParams howParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        howParams.bottomMargin = Ui.dp(a, 18);
-        col.addView(how, howParams);
-
-        col.addView(Ui.sectionLabel(a, a.getString(R.string.setup_step_profile)));
-        TextView body = Ui.muted(a, a.getString(R.string.setup_step_profile_body), 12);
-        body.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 10));
-        col.addView(body);
-
         col.addView(Forms.label(a, a.getString(R.string.setup_name)));
         nameField = Forms.input(a, d.name, android.text.InputType.TYPE_CLASS_TEXT);
         nameField.setHint(a.getString(R.string.setup_name_hint));
@@ -330,10 +299,6 @@ public class SetupScreen {
     // ------------------------------------------------------------------ step 2
 
     private static void buildIncome(MainActivity a, LinearLayout col, Draft d) {
-        col.addView(Ui.sectionLabel(a, a.getString(R.string.setup_step_income)));
-        TextView body = Ui.muted(a, a.getString(R.string.setup_step_income_body), 12);
-        body.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 10));
-        col.addView(body);
 
         String[] modes = {
                 a.getString(R.string.settings_income_fixed),
@@ -354,10 +319,6 @@ public class SetupScreen {
     // ------------------------------------------------------------------ step 3
 
     private static void buildFixed(MainActivity a, LinearLayout col, final Draft d) {
-        col.addView(Ui.sectionLabel(a, a.getString(R.string.setup_step_fixed)));
-        TextView body = Ui.muted(a, a.getString(R.string.setup_step_fixed_body), 12);
-        body.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 10));
-        col.addView(body);
 
         if (d.fixed.isEmpty()) {
             TextView empty = Ui.muted(a, a.getString(R.string.setup_fixed_empty), 13);
@@ -500,10 +461,6 @@ public class SetupScreen {
     // ------------------------------------------------------------------ step 4
 
     private static void buildPools(MainActivity a, LinearLayout col, final Draft d) {
-        col.addView(Ui.sectionLabel(a, a.getString(R.string.setup_step_pools)));
-        TextView body = Ui.muted(a, a.getString(R.string.setup_step_pools_body), 12);
-        body.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 10));
-        col.addView(body);
 
         final TextView live = Ui.text(a, "", 12, Ui.pal.text, true);
         live.setPadding(0, Ui.dp(a, 4), 0, Ui.dp(a, 4));

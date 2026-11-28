@@ -245,12 +245,8 @@
     <string name="update_permission_open">Otwórz ustawienia</string>
     <string name="update_install_failed">Nie udało się otworzyć instalatora: %1$s</string>
     <string name="setup_step_of">Krok %1$d z %2$d</string>
-    <string name="setup_step_profile">Profil i okres</string>
-    <string name="setup_step_profile_body">Imię, waluta i dzień rozpoczęcia miesiąca finansowego.</string>
     <string name="setup_step_income">Dochód</string>
-    <string name="setup_step_income_body">Ile pieniędzy wpływa miesięcznie i czy ma być księgowane automatycznie?</string>
     <string name="setup_step_fixed">Koszty stałe</string>
-    <string name="setup_step_fixed_body">Stałe koszty, takie jak czynsz, prąd czy abonamenty. Pozycje ręczne odhaczasz na ekranie startowym.</string>
     <string name="setup_fixed_empty">Nie ma jeszcze kosztów stałych.</string>
     <string name="setup_fixed_add">Dodaj szybko</string>
     <string name="setup_preset_rent">Czynsz</string>
@@ -260,7 +256,6 @@
     <string name="setup_step3_auto">Odejmuj automatycznie</string>
     <string name="action_remove">Usuń</string>
     <string name="setup_step_pools">Kategorie i budżety</string>
-    <string name="setup_step_pools_body">Wpisz, ile chcesz wydać na daną kategorię. Puste pola zostaną pominięte.</string>
     <string name="setup_step4_custom">Własna kategoria</string>
     <string name="pool_goal_value">Cel oszczędności %1$s</string>
     <string name="setup_add">Dodaj</string>
@@ -306,12 +301,6 @@
     <string name="notif_fixed_body">%1$d otwartych pozycji, łącznie %2$s.</string>
     <string name="notif_daily_title">Wpisz wydatki</string>
     <string name="notif_daily_body">Utrzymuj transakcje na bieżąco.</string>
-    <string name="settings_csv">Eksport CSV</string>
-    <string name="settings_csv_desc">Wszystkie transakcje jako tabela (średnik, UTF-8).</string>
-    <string name="csv_done">Wyeksportowano transakcje: %1$d.</string>
-    <string name="csv_empty">Brak transakcji do eksportu.</string>
-    <string name="csv_failed">Eksport nie powiódł się.</string>
-    <string name="csv_file_name">budgetpools-transakcje.csv</string>
     <string name="settings_start_setup">Uruchom kreator konfiguracji</string>
     <string name="status_exact">Idealnie wyliczone</string>
     <string name="pool_left">pozostało %1$s</string>
@@ -351,15 +340,6 @@
     <string name="notif_update_title">Dostępna aktualizacja</string>
     <string name="notif_update_body">Wersja %1$s jest dostępna. Dotknij, aby pobrać i zainstalować.</string>
     <string name="setup_intro_name">Cześć %1$s, cztery kroki i twój miesiąc jest zaplanowany.</string>
-    <string name="setup_how_title">JAK TO DZIAŁA</string>
-    <string name="setup_how_1">Wpisz dochód</string>
-    <string name="setup_how_2">Odejmij koszty stałe</string>
-    <string name="setup_how_3">Rozdziel resztę na pule</string>
-    <string name="home_help_title">JAK TO DZIAŁA</string>
-    <string name="home_help_1">Każda pula to koperta z budżetem miesięcznym.</string>
-    <string name="home_help_2">Wydatki księgujesz bezpośrednio z puli.</string>
-    <string name="home_help_3">Kolor pokazuje, ile zostało.</string>
-    <string name="home_help_ok">Rozumiem</string>
     <string name="home_tip_low">%1$s się kończy: zostało %2$s.</string>
     <string name="action_expense_short">Wydatek</string>
     <string name="home_total_short">Łącznie dostępne: %1$s</string>
@@ -382,7 +362,6 @@
     <string name="settings_custom_home_value">Elementy i kolejność</string>
     <string name="settings_cash_desc">Pokaż kartę gotówki, przyciski i typ płatności.</string>
     <string name="settings_cash_off_hint">Gotówka ukryta. Istniejące wpisy pozostają.</string>
-    <string name="settings_backup">Kopia i eksport</string>
     <string name="settings_danger">Reset</string>
     <string name="widget_overview">Przegląd</string>
     <string name="widget_overview_desc">Budżet dzienny, przychód i wolna kwota.</string>
@@ -399,5 +378,4 @@
     <string name="widgets_hint">Włączaj i sortuj strzałkami.</string>
     <string name="widgets_preview">Podgląd</string>
     <string name="widgets_reset">Przywróć domyślne</string>
-    <string name="settings_data_export">Dane</string>
 </resources>

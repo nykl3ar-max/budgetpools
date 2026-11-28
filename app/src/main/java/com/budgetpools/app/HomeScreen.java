@@ -91,13 +91,6 @@ public class HomeScreen {
         final long free = available - reservedFixed - totalBudget;
         final boolean cashOn = Prefs.cashEnabled(a);
 
-        if (!Prefs.hintHome(a)) {
-            LinearLayout.LayoutParams helpParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            helpParams.bottomMargin = Ui.dp(a, 12);
-            col.addView(helpCard(a), helpParams);
-        }
-
         String context = contextLine(a, pools, open);
         if (!context.isEmpty()) {
             TextView line = Ui.muted(a, context, 13);
@@ -197,10 +190,13 @@ public class HomeScreen {
         LinearLayout card = Ui.card(a);
         card.addView(Ui.sectionLabel(a, a.getString(R.string.home_per_day)));
 
-        final TextView big = Ui.amount(a, Money.format(perDay), 32, Ui.pal.text, true);
+        final TextView big = Ui.amount(a, available > 0 ? Money.format(perDay) : "—",
+                32, Ui.pal.text, true);
         big.setPadding(0, Ui.dp(a, 6), 0, 0);
         card.addView(big);
-        Motion.count(big, 0, perDay);
+        if (available > 0) {
+            Motion.count(big, 0, perDay);
+        }
 
         TextView total = Ui.muted(a,
                 a.getString(R.string.home_total_short, Money.format(totalAvailable)), 12);
@@ -265,12 +261,18 @@ public class HomeScreen {
             block.addView(empty);
             return block;
         }
-        for (Pool p : pools) {
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            params.topMargin = Ui.dp(a, 8);
-            block.addView(PoolCard.build(a, p), params);
+        LinearLayout card = Ui.card(a);
+        card.setPadding(Ui.dp(a, 14), Ui.dp(a, 2), Ui.dp(a, 14), Ui.dp(a, 2));
+        for (int i = 0; i < pools.size(); i++) {
+            if (i > 0) {
+                card.addView(Ui.hline(a));
+            }
+            card.addView(PoolCard.row(a, pools.get(i)));
         }
+        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cardParams.topMargin = Ui.dp(a, 8);
+        block.addView(card, cardParams);
         return block;
     }
 
@@ -378,31 +380,4 @@ public class HomeScreen {
         return block;
     }
 
-    private static View helpCard(final MainActivity a) {
-        LinearLayout card = Ui.card(a);
-        card.addView(Ui.sectionLabel(a, a.getString(R.string.home_help_title)));
-        String[] lines = {
-                a.getString(R.string.home_help_1),
-                a.getString(R.string.home_help_2),
-                a.getString(R.string.home_help_3)
-        };
-        for (String line : lines) {
-            TextView text = Ui.text(a, line, 13, Ui.pal.text, false);
-            text.setPadding(0, Ui.dp(a, 7), 0, 0);
-            card.addView(text);
-        }
-        TextView ok = Ui.link(a, a.getString(R.string.home_help_ok), Ui.pal.accent,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        Prefs.setHintHome(a, true);
-                        a.render();
-                    }
-                });
-        LinearLayout.LayoutParams okParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        okParams.topMargin = Ui.dp(a, 10);
-        card.addView(ok, okParams);
-        return card;
-    }
 }
