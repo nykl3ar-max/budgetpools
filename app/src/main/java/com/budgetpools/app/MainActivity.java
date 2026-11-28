@@ -19,6 +19,9 @@ import java.util.Locale;
 
 public class MainActivity extends Activity {
 
+    /** Set by the update notification; opens the check right away. */
+    public static final String EXTRA_UPDATE_CHECK = "check_update";
+
     public static final int TAB_HOME = 0;
     public static final int TAB_RECORDS = 1;
     public static final int TAB_FIXED = 2;
@@ -124,6 +127,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        UpdateChecker.resumePendingInstall(this);
+        UpdateChecker.autoCheck(this);
+        if (getIntent() != null && getIntent().getBooleanExtra(EXTRA_UPDATE_CHECK, false)) {
+            getIntent().removeExtra(EXTRA_UPDATE_CHECK);
+            UpdateChecker.check(this);
+        }
         if (content == null || locked) {
             return;
         }
@@ -134,6 +143,16 @@ public class MainActivity extends Activity {
         Money.configure(this);
         MonthEngine.ensure(this);
         render();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && intent.getBooleanExtra(EXTRA_UPDATE_CHECK, false)) {
+            intent.removeExtra(EXTRA_UPDATE_CHECK);
+            UpdateChecker.check(this);
+        }
     }
 
     private void buildShell() {

@@ -1,8 +1,13 @@
 package com.budgetpools.app;
 
 import android.app.AlertDialog;
-import android.content.DialogInterface;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -21,13 +26,15 @@ import java.net.URL;
 
 /**
  * The only part of the app that uses the network. It reads the latest GitHub
- * release, downloads the APK and hands it to the system installer.
+ * release, downloads the newest APK and hands it to the system installer.
+ * The check never runs on its own: it is either started from the settings or by
+ * the interval the user picked there.
  */
 public class UpdateChecker {
 
     /**
      * The public repository carries release assets only, so the update check
-     * works without publishing the source. The private repository is used as a
+     * works without publishing the source. The main repository is used as a
      * fallback when it is readable.
      */
     private static final String[] REPOS = {
@@ -35,9 +42,13 @@ public class UpdateChecker {
             "nykl3ar-max/Budgetpools"
     };
 
+    static final String CHANNEL = "updates";
+    static final int NOTIFICATION_ID = 3201;
     private static final long MAX_DOWNLOAD_BYTES = 80L * 1024L * 1024L;
+    private static final long DAY = 24L * 60L * 60L * 1000L;
 
-    private static boolean startupChecked;
+    /** Set while the install permission is missing, resumed on the next resume. */
+    private static File pendingApk;
 
     private interface Progress {
         void onPercent(int percent);
@@ -50,6 +61,9 @@ public class UpdateChecker {
         String apkUrl;
     }
 
+    // ------------------------------------------------------------------ checks
+
+    /** Manual check: one tap searches, downloads the newest APK and installs it. */
     public static void check(final MainActivity a) {
         final AlertDialog progress = new AlertDialog.Builder(a)
                 .setMessage(a.getString(R.string.update_checking))
@@ -71,12 +85,23 @@ public class UpdateChecker {
         }).start();
     }
 
-    /** Runs once per app start and offers a newer release without extra taps. */
-    public static void checkOnStart(final MainActivity a) {
-        if (startupChecked) {
+    /**
+     * Runs at most once per chosen interval (daily, weekly, monthly) and posts a
+     * notification when a newer version exists. Never downloads by itself.
+     */
+    public static void autoCheck(final MainActivity a) {
+        final String interval = Prefs.updateInterval(a);
+        if ("never".equals(interval)) {
             return;
         }
-        startupChecked = true;
+        long period = "daily".equals(interval) ? DAY
+                : ("monthly".equals(interval) ? 30L * DAY : 7L * DAY);
+        long now = System.currentTimeMillis();
+        long last = Prefs.updateLastCheck(a);
+        if (last > 0 && now - last < period) {
+            return;
+        }
+        Prefs.setUpdateLastCheck(a, now);
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -88,13 +113,13 @@ public class UpdateChecker {
                         || !isNewer(result.tag, BuildConfig.VERSION_NAME)) {
                     return;
                 }
-                if (result.apkUrl == null || result.apkUrl.isEmpty()) {
-                    return;
-                }
                 a.runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        offerInstall(a, result);
+                        if (a.isFinishing()) {
+                            return;
+                        }
+                        notifyUpdate(a, result.tag);
                     }
                 });
             }
@@ -184,23 +209,69 @@ public class UpdateChecker {
             Dlg.message(a, title, a.getString(R.string.update_no_asset));
             return;
         }
-
-        offerInstall(a, result);
+        Prefs.setUpdateLastCheck(a, System.currentTimeMillis());
+        download(a, result.apkUrl, result.tag);
     }
 
-    private static void offerInstall(final MainActivity a, final Result result) {
-        AlertDialog.Builder b = new AlertDialog.Builder(a);
-        b.setTitle(a.getString(R.string.update_title));
-        b.setMessage(a.getString(R.string.update_available, result.tag, "v" + BuildConfig.VERSION_NAME));
-        b.setNegativeButton(a.getString(R.string.update_later), null);
-        b.setPositiveButton(a.getString(R.string.update_install), new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                download(a, result.apkUrl, result.tag);
-            }
-        });
-        b.show();
+    // ----------------------------------------------------------- notification
+
+    static void ensureChannel(Context c) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return;
+        }
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) {
+            return;
+        }
+        NotificationChannel channel = new NotificationChannel(CHANNEL,
+                c.getString(R.string.notif_update_channel),
+                NotificationManager.IMPORTANCE_DEFAULT);
+        channel.setDescription(c.getString(R.string.notif_update_channel_desc));
+        nm.createNotificationChannel(channel);
     }
+
+    /** Posts "a new version is available"; tapping opens the update flow. */
+    public static void notifyUpdate(Context c, String tag) {
+        if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(
+                "android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null || !nm.areNotificationsEnabled()) {
+            return;
+        }
+        ensureChannel(c);
+
+        Intent open = new Intent(c, MainActivity.class);
+        open.putExtra(MainActivity.EXTRA_UPDATE_CHECK, true);
+        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        PendingIntent content = PendingIntent.getActivity(c, NOTIFICATION_ID, open, flags);
+
+        String text = c.getString(R.string.notif_update_body, tag);
+        Notification.Builder b;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            b = new Notification.Builder(c, CHANNEL);
+        } else {
+            b = new Notification.Builder(c);
+        }
+        b.setSmallIcon(R.drawable.ic_notify)
+                .setContentTitle(c.getString(R.string.notif_update_title))
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setContentIntent(content)
+                .setAutoCancel(true);
+        try {
+            nm.notify(NOTIFICATION_ID, b.build());
+        } catch (Exception e) {
+            // Missing permission is checked above.
+        }
+    }
+
+    // --------------------------------------------------------------- download
 
     private static void download(final MainActivity a, final String url, final String tag) {
         final AlertDialog progress = new AlertDialog.Builder(a)
@@ -309,9 +380,16 @@ public class UpdateChecker {
         }
     }
 
+    // ---------------------------------------------------------------- install
+
+    private static boolean canInstall(MainActivity a) {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.O
+                || a.getPackageManager().canRequestPackageInstalls();
+    }
+
     private static void install(final MainActivity a, File file) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                && !a.getPackageManager().canRequestPackageInstalls()) {
+        if (!canInstall(a)) {
+            pendingApk = file;
             Dlg.confirm(a, a.getString(R.string.update_permission_title),
                     a.getString(R.string.update_permission_body),
                     a.getString(R.string.update_permission_open), new Dlg.Action() {
@@ -330,8 +408,24 @@ public class UpdateChecker {
                     });
             return;
         }
+        openInstaller(a, file);
+    }
+
+    /** Continues a download that waited for the install permission. */
+    public static void resumePendingInstall(MainActivity a) {
+        if (pendingApk == null || !canInstall(a)) {
+            return;
+        }
+        File file = pendingApk;
+        pendingApk = null;
+        if (file.exists()) {
+            openInstaller(a, file);
+        }
+    }
+
+    private static void openInstaller(final MainActivity a, File file) {
         try {
-            Uri uri = ApkProvider.uriFor(file.getName());
+            Uri uri = ApkProvider.uriFor(a, file.getName());
             Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setDataAndType(uri, "application/vnd.android.package-archive");
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -343,6 +437,8 @@ public class UpdateChecker {
                             e.getMessage() == null ? "" : e.getMessage()));
         }
     }
+
+    // ---------------------------------------------------------------- version
 
     static boolean isNewer(String remote, String local) {
         int[] r = parse(remote);

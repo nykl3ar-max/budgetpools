@@ -6,7 +6,7 @@ A trilingual, fully offline budgeting app for Android built on the envelope prin
 
 The app is written in Java directly against the Android framework. It has no third-party runtime dependencies, no tracking, no advertising and no background services.
 
-Current release: **v1.0.8** (Android 7.0 and newer)
+Current release: **v1.0.9** (Android 7.0 and newer)
 
 ## Languages
 
@@ -100,7 +100,7 @@ Income, expenses, savings, cash and transfers all use one form whose type chips 
 
 ## Installation
 
-1. Download `Budgetpools-v1.0.8.apk` from the releases page.
+1. Download `Budgetpools-v1.0.9.apk` from the releases page.
 2. Allow installation from unknown sources for the file manager or browser you use.
 3. Open the APK and install it.
 
@@ -141,11 +141,19 @@ Main components:
 
 ## Update check
 
-The check starts only from "Check for updates" in the settings. It reads the latest release from `nykl3ar-max/Budgetpools-releases`, with this repository as a fallback, compares the tag with the installed version and, if a newer version exists, downloads the APK.
+The settings let you choose whether the app looks for a new version daily, weekly, monthly or never (default: weekly). The check runs in the background without a dialog and announces a new version as a notification; tapping it opens the app and starts the update flow.
 
-- The file is downloaded into the app cache and passed to the system installer; the app never installs anything silently.
-- Android 8 and newer needs the "install unknown apps" permission for Budgetpools once. When it is missing, the app opens the matching settings screen.
-- The source code lives in `nykl3ar-max/Budgetpools`. The release repository `nykl3ar-max/Budgetpools-releases` only carries the release APKs.
+"Check for updates" downloads the newest version into the app and then opens the Android installer:
+
+- Always the newest release is downloaded, never an intermediate version.
+- When the "install unknown apps" permission is missing, the app asks for it and continues the installation automatically afterwards.
+- The file is stored in the app cache and handed to the installer through the app's own content provider; nothing is ever installed silently.
+
+Notifications need permission from Android 13 on; the app asks for it as soon as an interval is enabled.
+
+### Testing notifications (tool outside the app)
+
+`tools/notify-test.sh` builds and installs the debug variant `com.budgetpools.app.debug`, grants the notification permission and fires the real update notification. `--system` posts a plain system notification instead, `--status` shows channels and permissions. The test receiver exists only in the debug build; the release APK does not contain it.
 
 ## Privacy
 

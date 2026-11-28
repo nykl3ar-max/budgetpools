@@ -22,6 +22,8 @@ public class Prefs {
     public static final String LOCK = "lock";
     public static final String REMIND_FIXED = "remind_fixed";
     public static final String REMIND_DAILY = "remind_daily";
+    public static final String UPDATE_INTERVAL = "update_interval";
+    public static final String UPDATE_LAST_CHECK = "update_last_check";
 
     /** The app always starts in German, independent of the system language. */
     public static String lang(Context c) {
@@ -154,6 +156,23 @@ public class Prefs {
 
     public static void setRemindFixed(Context c, boolean value) {
         Db.get(c).putBool(REMIND_FIXED, value);
+    }
+
+    /** daily, weekly, monthly or never. */
+    public static String updateInterval(Context c) {
+        return Db.get(c).get(UPDATE_INTERVAL, "weekly");
+    }
+
+    public static void setUpdateInterval(Context c, String value) {
+        Db.get(c).put(UPDATE_INTERVAL, value);
+    }
+
+    public static long updateLastCheck(Context c) {
+        return Db.get(c).getLong(UPDATE_LAST_CHECK, 0);
+    }
+
+    public static void setUpdateLastCheck(Context c, long value) {
+        Db.get(c).putLong(UPDATE_LAST_CHECK, value);
     }
 
     public static boolean remindDaily(Context c) {

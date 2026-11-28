@@ -351,4 +351,13 @@
     <string name="entry_preview_hint">%1$s teraz: %2$s</string>
     <string name="setup_fixed_live">%1$s dochód - %2$s koszty stałe = %3$s wolne na pule</string>
     <string name="setup_pool_live">Dostępne %1$s · zaplanowane %2$s · bufor %3$s</string>
+    <string name="settings_update_interval">Sprawdzanie aktualizacji</string>
+    <string name="update_daily">Codziennie</string>
+    <string name="update_weekly">Co tydzień</string>
+    <string name="update_monthly">Co miesiąc</string>
+    <string name="update_never">Nigdy</string>
+    <string name="notif_update_channel">Aktualizacje</string>
+    <string name="notif_update_channel_desc">Informuje o nowych wersjach Budgetpools.</string>
+    <string name="notif_update_title">Dostępna aktualizacja</string>
+    <string name="notif_update_body">Wersja %1$s jest dostępna. Dotknij, aby pobrać i zainstalować.</string>
 </resources>

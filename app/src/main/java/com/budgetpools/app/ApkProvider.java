@@ -14,8 +14,8 @@ public class ApkProvider extends ContentProvider {
 
     public static final String AUTHORITY = "com.budgetpools.app.apk";
 
-    public static Uri uriFor(String fileName) {
-        return Uri.parse("content://" + AUTHORITY + "/" + fileName);
+    public static Uri uriFor(android.content.Context c, String fileName) {
+        return Uri.parse("content://" + c.getPackageName() + ".apk/" + fileName);
     }
 
     @Override

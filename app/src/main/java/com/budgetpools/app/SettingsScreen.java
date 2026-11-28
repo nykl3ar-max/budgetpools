@@ -304,6 +304,48 @@ public class SettingsScreen {
         LinearLayout about = group(a);
         addRow(about, row(a, a.getString(R.string.settings_version),
                 "v" + BuildConfig.VERSION_NAME, Ui.pal.muted, null));
+        final LinearLayout intervalRow = Ui.column(a);
+        intervalRow.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
+        intervalRow.addView(Ui.text(a, a.getString(R.string.settings_update_interval), 15,
+                Ui.pal.text, false));
+        final TextView intervalValue = Ui.muted(a,
+                intervalLabel(a, Prefs.updateInterval(a)), 12);
+        intervalValue.setPadding(0, Ui.dp(a, 4), 0, 0);
+        intervalRow.addView(intervalValue);
+        intervalRow.setClickable(true);
+        intervalRow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                final String[] codes = {"daily", "weekly", "monthly", "never"};
+                String[] labels = {
+                        a.getString(R.string.update_daily),
+                        a.getString(R.string.update_weekly),
+                        a.getString(R.string.update_monthly),
+                        a.getString(R.string.update_never)
+                };
+                String current = Prefs.updateInterval(a);
+                int selected = 1;
+                for (int i = 0; i < codes.length; i++) {
+                    if (codes[i].equals(current)) {
+                        selected = i;
+                    }
+                }
+                Dlg.choose(a, a.getString(R.string.settings_update_interval), labels, selected,
+                        new Dlg.IndexResult() {
+                            @Override
+                            public void onIndex(int index) {
+                                Prefs.setUpdateInterval(a, codes[index]);
+                                Prefs.setUpdateLastCheck(a, 0);
+                                intervalValue.setText(intervalLabel(a, codes[index]));
+                                if (!"never".equals(codes[index])) {
+                                    a.requestNotificationPermission();
+                                }
+                            }
+                        });
+            }
+        });
+        addRow(about, intervalRow);
+
         LinearLayout updateRow = Ui.column(a);
         updateRow.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
         updateRow.addView(Ui.text(a, a.getString(R.string.settings_check_update), 15,
@@ -323,6 +365,19 @@ public class SettingsScreen {
 
         scroll.addView(col);
         return scroll;
+    }
+
+    private static String intervalLabel(MainActivity a, String value) {
+        if ("daily".equals(value)) {
+            return a.getString(R.string.update_daily);
+        }
+        if ("monthly".equals(value)) {
+            return a.getString(R.string.update_monthly);
+        }
+        if ("never".equals(value)) {
+            return a.getString(R.string.update_never);
+        }
+        return a.getString(R.string.update_weekly);
     }
 
     private static void confirmReset(final MainActivity a) {

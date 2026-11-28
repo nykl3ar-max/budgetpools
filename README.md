@@ -6,7 +6,7 @@ Dreisprachiger, vollständig offline arbeitender Budgetplaner für Android nach 
 
 Die App ist in Java direkt gegen das Android-Framework geschrieben. Sie hat keine Laufzeit-Abhängigkeiten von Drittanbietern, kein Tracking, keine Werbung und keine Hintergrunddienste.
 
-Aktuelle Version: **v1.0.8** (Android 7.0 und neuer)
+Aktuelle Version: **v1.0.9** (Android 7.0 und neuer)
 
 ## Sprachen
 
@@ -100,7 +100,7 @@ Einkommen, Ausgaben, Sparen, Bargeld und Umbuchungen laufen durch ein Formular, 
 
 ## Installation
 
-1. `Budgetpools-v1.0.8.apk` von der Release-Seite laden.
+1. `Budgetpools-v1.0.9.apk` von der Release-Seite laden.
 2. Für den verwendeten Dateimanager oder Browser „Installation aus unbekannten Quellen“ erlauben.
 3. APK öffnen und installieren.
 
@@ -141,11 +141,19 @@ Wichtige Klassen:
 
 ## Update-Check
 
-Der Check startet ausschließlich über „Nach Updates suchen“ in den Einstellungen. Er liest das neueste Release aus `nykl3ar-max/Budgetpools-releases`, mit diesem Repository als Rückfall, vergleicht den Tag mit der installierten Version und lädt bei einer neueren Version die APK.
+In den Einstellungen lässt sich wählen, ob die App täglich, wöchentlich, monatlich oder nie automatisch nach einer neuen Version sucht (Standard: wöchentlich). Die Prüfung läuft im Hintergrund ohne Dialog und meldet eine neue Version als Benachrichtigung; Antippen öffnet die App und startet den Update-Ablauf.
 
-- Die Datei landet im App-Cache und wird an den Android-Installer übergeben; die App installiert nie still.
-- Ab Android 8 braucht Budgetpools einmalig die Berechtigung „Unbekannte Apps installieren“. Fehlt sie, öffnet die App die passende Einstellungsseite.
-- Der Quellcode liegt in `nykl3ar-max/Budgetpools`. Das Release-Repository `nykl3ar-max/Budgetpools-releases` enthält nur die APKs.
+„Nach Updates suchen“ lädt die neueste Version sofort in die App und öffnet danach den Android-Installer:
+
+- Es wird immer das neueste Release geladen, nie eine Zwischenversion.
+- Fehlt die Berechtigung „Unbekannte Apps installieren“, fragt die App danach und setzt die Installation nach der Freigabe automatisch fort.
+- Die Datei landet im App-Cache und wird über einen eigenen ContentProvider an den Installer übergeben; still installiert wird nie.
+
+Benachrichtigungen brauchen ab Android 13 die Freigabe; die App fragt danach, sobald ein Intervall aktiviert wird.
+
+### Benachrichtigungen testen (Werkzeug außerhalb der App)
+
+`tools/notify-test.sh` baut und installiert die Debug-Variante `com.budgetpools.app.debug`, erteilt die Benachrichtigungsfreigabe und löst die echte Update-Benachrichtigung aus. `--system` postet stattdessen eine Systembenachrichtigung, `--status` zeigt Kanäle und Freigaben. Der Test-Empfänger existiert nur im Debug-Build, die Release-APK enthält ihn nicht.
 
 ## Datenschutz
 
