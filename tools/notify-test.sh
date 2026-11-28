@@ -7,6 +7,7 @@
 #   ./tools/notify-test.sh --system     post a plain system notification instead
 #   ./tools/notify-test.sh --status     show whether notifications are allowed
 #
+# Pick a device with ADB_SERIAL=<serial> when several are attached.
 # The debug app runs as com.budgetpools.app.debug next to the release app and is
 # the only variant that contains the test receiver.
 set -euo pipefail
@@ -22,41 +23,55 @@ if ! command -v "$ADB" >/dev/null 2>&1 && [ ! -x "$ADB" ]; then
         fi
     done
 fi
+
 PKG_DEBUG="com.budgetpools.app.debug"
 PKG_RELEASE="com.budgetpools.app"
 ACTION="com.budgetpools.app.TEST_UPDATE_NOTIFICATION"
 RECEIVER="com.budgetpools.app.UpdateTestReceiver"
 TEST_TAG="${TEST_TAG:-v9.9.9}"
 
+adb_cmd() {
+    if [ -n "${ADB_SERIAL:-}" ]; then
+        "$ADB" -s "$ADB_SERIAL" "$@"
+    else
+        "$ADB" "$@"
+    fi
+}
+
 need_adb() {
     if ! command -v "$ADB" >/dev/null 2>&1 && [ ! -x "$ADB" ]; then
         echo "adb not found. Install platform-tools or set ADB=/path/to/adb." >&2
         exit 1
     fi
-    if ! "$ADB" get-state >/dev/null 2>&1; then
-        echo "No device or emulator connected. Start one and enable USB debugging." >&2
-        exit 1
+    if [ -z "${ADB_SERIAL:-}" ]; then
+        ADB_SERIAL="$("$ADB" devices | awk '$2 == "device" { print $1; exit }')"
+        if [ -z "$ADB_SERIAL" ]; then
+            echo "No ready device. Connect a phone with USB debugging on" >&2
+            echo "(offline or unauthorized entries do not count)." >&2
+            exit 1
+        fi
     fi
+    echo "Device: $ADB_SERIAL"
 }
 
 status() {
     echo "Packages:"
-    "$ADB" shell pm list packages | grep -E "com\.budgetpools\.app" || echo "  Budgetpools not installed"
+    adb_cmd shell pm list packages | grep -E "com\.budgetpools\.app" || echo "  Budgetpools not installed"
     echo
-    echo "Notification permission and channel:"
-    "$ADB" shell dumpsys notification --noredact 2>/dev/null \
+    echo "Update channel:"
+    adb_cmd shell dumpsys notification --noredact 2>/dev/null \
         | grep -E "com\.budgetpools\.app|updates" | head -20 || true
     echo
-    echo "Post notifications allowed:"
-    "$ADB" shell cmd appops get "$PKG_DEBUG" POST_NOTIFICATION 2>/dev/null || true
-    "$ADB" shell cmd appops get "$PKG_RELEASE" POST_NOTIFICATION 2>/dev/null || true
+    echo "Notification permission:"
+    adb_cmd shell cmd appops get "$PKG_DEBUG" POST_NOTIFICATION 2>/dev/null || true
+    adb_cmd shell cmd appops get "$PKG_RELEASE" POST_NOTIFICATION 2>/dev/null || true
 }
 
 system_post() {
     echo "Posting a system test notification..."
-    "$ADB" shell cmd notification post -t "Budgetpools" bp-test \
+    adb_cmd shell cmd notification post -t "Budgetpools" bp-test \
         "Update available: ${TEST_TAG} (system test)"
-    echo "If it appears, the device shows notifications; it does not prove the app channel."
+    echo "A visible notification proves the device shows them, not that the app channel works."
 }
 
 install_debug() {
@@ -64,14 +79,20 @@ install_debug() {
     (cd "$ROOT" && JAVA_HOME="${JAVA_HOME:-C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.20.101-hotspot}" \
         .tools/gradle-8.7/bin/gradle.bat --no-daemon assembleDebug >/dev/null)
     echo "Installing $PKG_DEBUG..."
-    "$ADB" install -r "$ROOT/app/build/outputs/apk/debug/app-debug.apk" >/dev/null
-    "$ADB" shell pm grant "$PKG_DEBUG" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+    adb_cmd install -r "$ROOT/app/build/outputs/apk/debug/app-debug.apk"
+    adb_cmd shell pm grant "$PKG_DEBUG" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
 }
 
 fire_app_notification() {
     echo "Triggering the real update notification in $PKG_DEBUG..."
-    "$ADB" shell am broadcast -a "$ACTION" -n "$PKG_DEBUG/$RECEIVER" --es tag "$TEST_TAG"
-    echo "Check the notification shade. Tapping it opens the update check."
+    adb_cmd shell am broadcast -a "$ACTION" -n "$PKG_DEBUG/$RECEIVER" --es tag "$TEST_TAG"
+    sleep 2
+    if adb_cmd shell dumpsys notification --noredact 2>/dev/null \
+            | grep -q "$PKG_DEBUG"; then
+        echo "OK: the notification is posted in the system."
+    else
+        echo "HINT: no notification found. Check --status and the channel settings."
+    fi
 }
 
 need_adb
