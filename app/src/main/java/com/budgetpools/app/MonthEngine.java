@@ -102,6 +102,11 @@ public class MonthEngine {
         if (last.equals(current)) {
             return;
         }
+        if (last.compareTo(current) > 0) {
+            // Stored month is ahead (clock or start-day change): adopt it without a reset.
+            Prefs.setLastMonth(c, current);
+            return;
+        }
         List<Pool> pools = db.pools();
         boolean globalRollover = Prefs.rolloverGlobal(c);
         for (Pool p : pools) {

@@ -29,7 +29,6 @@ public class MainActivity extends Activity {
 
     private static final int REQ_LOCK = 41;
     private static final int REQ_CREATE_FILE = 42;
-    private static final int REQ_OPEN_FILE = 43;
 
     public interface UriResult {
         void onUri(Uri uri);
@@ -104,6 +103,11 @@ public class MainActivity extends Activity {
         Ui.applyAccent(Prefs.accent(this));
         Ui.applyDensity(Prefs.compact(this));
         MonthEngine.ensure(this);
+        if (!Prefs.onboarded(this) && hasData()) {
+            // Settings can be missing after an update or a restore; the data still exists,
+            // so the app must never fall back to the setup wizard.
+            Prefs.setOnboarded(this, true);
+        }
         buildShell();
         if (!Prefs.onboarded(this) || SetupScreen.isActive()) {
             showSetup();
@@ -386,19 +390,6 @@ public class MainActivity extends Activity {
 
     // -------------------------------------------------------------- file i/o
 
-    public void createBackupFile(UriResult cb) {
-        pendingUri = cb;
-        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("application/json");
-        intent.putExtra(Intent.EXTRA_TITLE, getString(R.string.backup_file_name));
-        try {
-            startActivityForResult(intent, REQ_CREATE_FILE);
-        } catch (Exception e) {
-            toast(e.getMessage() == null ? "" : e.getMessage());
-        }
-    }
-
     public void createCsvFile(UriResult cb) {
         pendingUri = cb;
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
@@ -434,18 +425,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    public void openBackupFile(UriResult cb) {
-        pendingUri = cb;
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("*/*");
-        try {
-            startActivityForResult(intent, REQ_OPEN_FILE);
-        } catch (Exception e) {
-            toast(e.getMessage() == null ? "" : e.getMessage());
-        }
-    }
-
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -459,13 +438,17 @@ public class MainActivity extends Activity {
             }
             return;
         }
-        if (requestCode == REQ_CREATE_FILE || requestCode == REQ_OPEN_FILE) {
+        if (requestCode == REQ_CREATE_FILE) {
             UriResult cb = pendingUri;
             pendingUri = null;
             if (resultCode == RESULT_OK && data != null && data.getData() != null && cb != null) {
                 cb.onUri(data.getData());
             }
         }
+    }
+
+    private boolean hasData() {
+        return !db.pools().isEmpty() || !db.entries("all", 0, null, 1).isEmpty();
     }
 
     // --------------------------------------------------------------- helpers

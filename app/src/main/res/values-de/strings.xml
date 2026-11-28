@@ -182,10 +182,6 @@
     <string name="settings_categories">Kategorien verwalten</string>
 
     <string name="settings_data">Daten</string>
-    <string name="settings_export">Backup exportieren</string>
-    <string name="settings_export_desc">Alle Daten als eine JSON-Datei auf diesem Gerät speichern.</string>
-    <string name="settings_import">Backup importieren</string>
-    <string name="settings_import_desc">Pools, Buchungen, Fixkosten und Einstellungen aus einer Sicherungsdatei wiederherstellen.</string>
     <string name="settings_reset">Alle Daten zurücksetzen</string>
     <string name="settings_reset_desc">Löscht alle Finanzdaten nach zwei Bestätigungen.</string>
 
@@ -212,13 +208,6 @@
     <string name="uncategorized">Ohne Kategorie</string>
 
     <!-- Backup -->
-    <string name="backup_file_name">budgetpools-backup.json</string>
-    <string name="backup_saved">Backup gespeichert.</string>
-    <string name="backup_imported">Backup wiederhergestellt. Alle Daten wurden ersetzt.</string>
-    <string name="backup_import_confirm">Alle aktuellen Daten durch dieses Backup ersetzen?</string>
-    <string name="backup_import_failed">Import fehlgeschlagen: %1$s</string>
-    <string name="backup_export_failed">Export fehlgeschlagen: %1$s</string>
-    <string name="backup_invalid">Die Datei ist kein gültiges Budgetpools-Backup.</string>
 
     <!-- Updates -->
     <string name="update_checking">Suche nach Updates</string>
@@ -457,4 +446,5 @@
     <string name="widgets_hint">Ein- und ausschalten, mit den Pfeilen sortieren.</string>
     <string name="widgets_preview">Vorschau</string>
     <string name="widgets_reset">Auf Standard zurücksetzen</string>
+    <string name="settings_data_export">Daten</string>
 </resources>

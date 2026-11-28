@@ -153,10 +153,6 @@
     <string name="settings_total_color">Kolor budżetu całkowitego</string>
     <string name="settings_categories">Zarządzaj kategoriami</string>
     <string name="settings_data">Dane</string>
-    <string name="settings_export">Eksportuj kopię zapasową</string>
-    <string name="settings_export_desc">Zapisz wszystkie dane w jednym pliku JSON na tym urządzeniu.</string>
-    <string name="settings_import">Importuj kopię zapasową</string>
-    <string name="settings_import_desc">Przywróć pule, transakcje, koszty stałe i ustawienia z pliku.</string>
     <string name="settings_reset">Usuń wszystkie dane</string>
     <string name="settings_reset_desc">Usuwa wszystkie dane finansowe po dwóch potwierdzeniach.</string>
     <string name="settings_about">O aplikacji</string>
@@ -178,13 +174,6 @@
     <string name="preset_subscriptions">Abonamenty</string>
     <string name="preset_clothing">Odzież</string>
     <string name="uncategorized">Bez kategorii</string>
-    <string name="backup_file_name">budgetpools-backup.json</string>
-    <string name="backup_saved">Kopia zapasowa zapisana.</string>
-    <string name="backup_imported">Kopia zapasowa przywrócona. Wszystkie dane zostały zastąpione.</string>
-    <string name="backup_import_confirm">Zastąpić wszystkie dane tą kopią zapasową?</string>
-    <string name="backup_import_failed">Import nie powiódł się: %1$s</string>
-    <string name="backup_export_failed">Eksport nie powiódł się: %1$s</string>
-    <string name="backup_invalid">Ten plik nie jest prawidłową kopią zapasową Budgetpools.</string>
     <string name="update_checking">Sprawdzanie aktualizacji</string>
     <string name="update_available">Dostępna jest wersja %1$s. Używasz %2$s.</string>
     <string name="update_none">Używasz najnowszej wersji (%1$s).</string>
@@ -410,4 +399,5 @@
     <string name="widgets_hint">Włączaj i sortuj strzałkami.</string>
     <string name="widgets_preview">Podgląd</string>
     <string name="widgets_reset">Przywróć domyślne</string>
+    <string name="settings_data_export">Dane</string>
 </resources>

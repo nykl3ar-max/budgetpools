@@ -51,7 +51,7 @@ public class Sheet {
             root.addView(heading);
         }
 
-        final ScrollView scroll = new ScrollView(c);
+        final BodyScroll scroll = new BodyScroll(c);
         scroll.setFillViewport(false);
         scroll.addView(body);
         LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
@@ -141,19 +141,77 @@ public class Sheet {
             }
         });
 
-        dialog.show();
-        root.post(new Runnable() {
+        // Keep the actions above the keyboard: the body scrolls, the buttons do not.
+        final int[] lastCap = {0};
+        root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override
-            public void run() {
-                int max = (int) (c.getResources().getDisplayMetrics().heightPixels * 0.86f);
-                if (root.getHeight() > max && scroll.getHeight() > 0) {
-                    ViewGroup.LayoutParams params = scroll.getLayoutParams();
-                    params.height = Math.max(Ui.dp(c, 180),
-                            max - (root.getHeight() - scroll.getHeight()));
-                    scroll.setLayoutParams(params);
+            public void onLayoutChange(View v, int left, int top, int right, int bottom,
+                                       int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                int available = bottom - top;
+                if (available <= 0) {
+                    return;
+                }
+                int chrome = root.getPaddingTop() + root.getPaddingBottom();
+                for (int i = 0; i < root.getChildCount(); i++) {
+                    View child = root.getChildAt(i);
+                    if (child == scroll) {
+                        continue;
+                    }
+                    ViewGroup.LayoutParams params = child.getLayoutParams();
+                    int margins = 0;
+                    if (params instanceof ViewGroup.MarginLayoutParams) {
+                        ViewGroup.MarginLayoutParams m = (ViewGroup.MarginLayoutParams) params;
+                        margins = m.topMargin + m.bottomMargin;
+                    }
+                    chrome += child.getHeight() + margins;
+                }
+                final int cap = Math.max(Ui.dp(c, 140), available - chrome);
+                if (cap != lastCap[0]) {
+                    lastCap[0] = cap;
+                    scroll.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            scroll.setMaxHeight(cap);
+                        }
+                    });
                 }
             }
         });
+
+        dialog.show();
         return dialog;
+    }
+
+    /** A ScrollView that never grows past the space left between title and actions. */
+    static class BodyScroll extends ScrollView {
+        private int maxHeight = Integer.MAX_VALUE;
+
+        BodyScroll(Context c) {
+            super(c);
+            setFillViewport(false);
+        }
+
+        void setMaxHeight(int px) {
+            if (px == maxHeight) {
+                return;
+            }
+            maxHeight = px;
+            requestLayout();
+        }
+
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            int size = MeasureSpec.getSize(heightMeasureSpec);
+            int mode = MeasureSpec.getMode(heightMeasureSpec);
+            int cap = maxHeight;
+            if (mode == MeasureSpec.AT_MOST && size > 0) {
+                cap = Math.min(cap, size);
+            }
+            if (cap == Integer.MAX_VALUE) {
+                cap = size > 0 ? size : 0;
+            }
+            super.onMeasure(widthMeasureSpec,
+                    MeasureSpec.makeMeasureSpec(Math.max(0, cap), MeasureSpec.AT_MOST));
+        }
     }
 }

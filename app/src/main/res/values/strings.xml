@@ -182,10 +182,6 @@
     <string name="settings_categories">Manage categories</string>
 
     <string name="settings_data">Data</string>
-    <string name="settings_export">Export backup</string>
-    <string name="settings_export_desc">Save all data as a single JSON file on this device.</string>
-    <string name="settings_import">Import backup</string>
-    <string name="settings_import_desc">Restore pools, entries, fixed costs and settings from a backup file.</string>
     <string name="settings_reset">Delete all data</string>
     <string name="settings_reset_desc">Removes all financial data after two confirmations.</string>
 
@@ -212,13 +208,6 @@
     <string name="uncategorized">No category</string>
 
     <!-- Backup -->
-    <string name="backup_file_name">budgetpools-backup.json</string>
-    <string name="backup_saved">Backup saved.</string>
-    <string name="backup_imported">Backup restored. All data has been replaced.</string>
-    <string name="backup_import_confirm">Replace all current data with this backup?</string>
-    <string name="backup_import_failed">Import failed: %1$s</string>
-    <string name="backup_export_failed">Export failed: %1$s</string>
-    <string name="backup_invalid">The file is not a valid Budgetpools backup.</string>
 
     <!-- Updates -->
     <string name="update_checking">Checking for updates</string>
@@ -457,4 +446,5 @@
     <string name="widgets_hint">Toggle and reorder with the arrows.</string>
     <string name="widgets_preview">Preview</string>
     <string name="widgets_reset">Reset to default</string>
+    <string name="settings_data_export">Data</string>
 </resources>

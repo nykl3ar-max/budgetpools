@@ -411,25 +411,9 @@ public class SettingsScreen {
                 }));
         col.addView(reminders);
 
-        section(a, col, a.getString(R.string.settings_backup));
-        LinearLayout backup = group(a);
-        addRow(backup, blockRow(a, a.getString(R.string.settings_export),
-                a.getString(R.string.settings_export_desc), Ui.pal.text,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        Backup.export(a);
-                    }
-                }));
-        addRow(backup, blockRow(a, a.getString(R.string.settings_import),
-                a.getString(R.string.settings_import_desc), Ui.pal.text,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        Backup.importBackup(a);
-                    }
-                }));
-        addRow(backup, blockRow(a, a.getString(R.string.settings_csv),
+        section(a, col, a.getString(R.string.settings_data_export));
+        LinearLayout export = group(a);
+        addRow(export, blockRow(a, a.getString(R.string.settings_csv),
                 a.getString(R.string.settings_csv_desc), Ui.pal.text,
                 new View.OnClickListener() {
                     @Override
@@ -437,7 +421,7 @@ public class SettingsScreen {
                         Csv.export(a);
                     }
                 }));
-        col.addView(backup);
+        col.addView(export);
 
         section(a, col, a.getString(R.string.settings_about));
         LinearLayout about = group(a);
