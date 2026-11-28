@@ -192,7 +192,7 @@ public class Prefs {
 
     public static String startWidgets(Context c) {
         String value = Db.get(c).get(START_WIDGETS, DEFAULT_WIDGETS);
-        return value == null || value.trim().isEmpty() ? DEFAULT_WIDGETS : value;
+        return value == null ? DEFAULT_WIDGETS : value;
     }
 
     public static void setStartWidgets(Context c, String value) {

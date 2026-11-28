@@ -131,7 +131,19 @@ public class HomeScreen {
         }
 
         if (widgetKeys(a).isEmpty()) {
-            TextView empty = Ui.muted(a, a.getString(R.string.widgets_empty), 14);
+            LinearLayout empty = Ui.card(a);
+            empty.addView(Ui.text(a, a.getString(R.string.widgets_empty), 13, Ui.pal.muted, false));
+            TextView choose = Ui.buttonSecondary(a, a.getString(R.string.settings_custom_home),
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            a.openSettingsPage(SettingsScreen.PAGE_WIDGETS);
+                        }
+                    });
+            LinearLayout.LayoutParams chooseParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            chooseParams.topMargin = Ui.dp(a, 12);
+            empty.addView(choose, chooseParams);
             col.addView(empty);
         }
 

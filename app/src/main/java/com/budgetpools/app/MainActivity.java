@@ -238,6 +238,8 @@ public class MainActivity extends Activity {
     }
 
     public void openSettingsPage(int page) {
+        tab = TAB_SETTINGS;
+        categoriesOpen = false;
         settingsPage = page;
         render();
     }

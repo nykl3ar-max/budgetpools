@@ -34,10 +34,10 @@ public class Tokens {
 
     /** Four calm accents; never a rainbow. */
     public static final int[] ACCENTS_DARK = {
-            0xFF5B8CFF, 0xFF2FB5A0, 0xFF8A94A6, 0xFFC05C86
+            0xFF3F6FE0, 0xFF0E7568, 0xFF5B6675, 0xFFA84670
     };
     public static final int[] ACCENTS_LIGHT = {
-            0xFF3F6FE0, 0xFF16897A, 0xFF5B6675, 0xFFA84670
+            0xFF3358C4, 0xFF0B6357, 0xFF46505E, 0xFF8C3559
     };
     public static final String[] ACCENT_KEYS = {"blue", "teal", "graphite", "berry"};
 
