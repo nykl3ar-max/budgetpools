@@ -227,7 +227,7 @@ public class Sheets {
 
         final long[] ts = {System.currentTimeMillis()};
         final LinearLayout[] dateHolder = new LinearLayout[1];
-        dateHolder[0] = Comp.setting(a, a.getString(R.string.field_date),
+        dateHolder[0] = Comp.settingFlat(a, a.getString(R.string.field_date),
                 Text.date(a, ts[0]), new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
@@ -250,8 +250,7 @@ public class Sheets {
         content.addView(dateHolder[0]);
 
         content.addView(Comp.label(a, a.getString(R.string.field_note)));
-        final EditText note = Comp.field(a, "", a.getString(R.string.field_optional),
-                InputType.TYPE_CLASS_TEXT);
+        final EditText note = Comp.field(a, "", "", InputType.TYPE_CLASS_TEXT);
         content.addView(note);
 
         final LinearLayout payChips = Comp.row(a);
@@ -572,15 +571,16 @@ public class Sheets {
                     a.getString(R.string.rollover_carry),
                     a.getString(R.string.rollover_reset)
             };
+            final int[] rollValues = {-1, 1, 0};
             for (int i = 0; i < labels.length; i++) {
-                final int value = i - 1;
-                rollChips[i] = Comp.chip(a, labels[i], rollover[0] == value,
+                final int index = i;
+                rollChips[i] = Comp.chip(a, labels[i], rollover[0] == rollValues[i],
                         new View.OnClickListener() {
                             @Override
                             public void onClick(View v) {
-                                rollover[0] = value;
+                                rollover[0] = rollValues[index];
                                 for (int k = 0; k < rollChips.length; k++) {
-                                    stylePoolChip(a, rollChips[k], k - 1 == value);
+                                    stylePoolChip(a, rollChips[k], k == index);
                                 }
                             }
                         });
@@ -774,6 +774,7 @@ public class Sheets {
         content.addView(Comp.label(a, a.getString(R.string.field_automatic)));
         LinearLayout modeChips = Comp.row(a);
         final int[] mode = {f.auto};
+        final int[] modeValues = {-1, 1, 0};
         String[] modes = {
                 a.getString(R.string.rollover_global),
                 a.getString(R.string.fixed_auto),
@@ -781,14 +782,14 @@ public class Sheets {
         };
         final TextView[] modeViews = new TextView[modes.length];
         for (int i = 0; i < modes.length; i++) {
-            final int value = i - 1;
-            modeViews[i] = Comp.chip(a, modes[i], mode[0] == value,
+            final int index = i;
+            modeViews[i] = Comp.chip(a, modes[i], mode[0] == modeValues[i],
                     new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
-                            mode[0] = value;
+                            mode[0] = modeValues[index];
                             for (int k = 0; k < modeViews.length; k++) {
-                                stylePoolChip(a, modeViews[k], k - 1 == value);
+                                stylePoolChip(a, modeViews[k], k == index);
                             }
                         }
                     });

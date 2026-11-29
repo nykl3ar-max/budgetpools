@@ -405,4 +405,6 @@
     <string name="setup_pools_sum">%1$s von %2$s verteilt</string>
     <string name="setup_income_fixed_hint">Wird am %1$d. automatisch gebucht.</string>
     <string name="setup_income_manual_hint">Du buchst dein Einkommen jeden Monat selbst.</string>
+    <string name="fixed_total_label">Monatlich</string>
+    <string name="setup_income_mode">Eingang</string>
 </resources>

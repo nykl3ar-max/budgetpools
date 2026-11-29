@@ -50,9 +50,16 @@ public class CategoriesPage {
             if (i > 0) {
                 presetCard.addView(Comp.divider(a));
             }
-            presetCard.addView(Comp.setting(a, c.displayName(a),
-                    c.hidden ? a.getString(R.string.action_hide) : null,
-                    new View.OnClickListener() {
+            LinearLayout row = Comp.row(a);
+            row.setMinimumHeight(Theme.dp(a, 52));
+            row.setPadding(Theme.dp(a, 12), Theme.dp(a, 10), Theme.dp(a, 8), Theme.dp(a, 10));
+            TextView name = Comp.text(a, c.displayName(a), 15,
+                    c.hidden ? Theme.faint : Theme.text, false);
+            row.addView(name, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(Comp.link(a, a.getString(c.hidden
+                            ? R.string.action_show : R.string.action_hide),
+                    c.hidden ? Theme.accent : Theme.muted, new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
                             c.hidden = !c.hidden;
@@ -60,6 +67,7 @@ public class CategoriesPage {
                             a.render();
                         }
                     }));
+            presetCard.addView(row);
         }
         col.addView(presetCard);
 

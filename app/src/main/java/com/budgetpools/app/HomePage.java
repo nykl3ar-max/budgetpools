@@ -275,7 +275,7 @@ public class HomePage {
         LinearLayout sub = Comp.row(a);
         sub.setPadding(0, Theme.dp(a, 4), 0, 0);
         sub.addView(Comp.muted(a, a.getString(R.string.percent_spent,
-                        Theme.percent(pool.balance, pool.budget)), 11),
+                        Theme.percent(pool.balance, pool.budget) + " %"), 11),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         int status = Theme.statusRes(pool.balance, pool.budget);
         if (status != 0) {

@@ -405,4 +405,6 @@
     <string name="setup_pools_sum">%1$s of %2$s allocated</string>
     <string name="setup_income_fixed_hint">Booked automatically on day %1$d.</string>
     <string name="setup_income_manual_hint">You add your income yourself each month.</string>
+    <string name="fixed_total_label">Monthly</string>
+    <string name="setup_income_mode">Deposit</string>
 </resources>

@@ -38,7 +38,7 @@ public class FixedPage {
 
         LinearLayout summary = Comp.card(a);
         LinearLayout stats = Comp.row(a);
-        stats.addView(Comp.stat(a, a.getString(R.string.fixed_monthly_total),
+        stats.addView(Comp.stat(a, a.getString(R.string.fixed_total_label),
                         Money.format(total), Theme.text),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         stats.addView(Comp.stat(a, a.getString(R.string.fixed_paid),

@@ -212,7 +212,7 @@ public class Comp {
         e.setHintTextColor(Theme.faint);
         e.setBackground(shape(c, Theme.raised, 12, Theme.line));
         e.setPadding(Theme.dp(c, 14), Theme.dp(c, 12), Theme.dp(c, 14), Theme.dp(c, 12));
-        e.setSelectAllOnFocus(false);
+        e.setSelectAllOnFocus(true);
         return e;
     }
 
@@ -247,6 +247,14 @@ public class Comp {
         return r;
     }
 
+    /** Same as setting(), but aligned with sheet labels instead of page rows. */
+    public static LinearLayout settingFlat(Context c, String title, String value,
+                                           View.OnClickListener click) {
+        LinearLayout row = setting(c, title, value, click);
+        row.setPadding(0, Theme.dp(c, 12), 0, Theme.dp(c, 12));
+        return row;
+    }
+
     public static View settingsSwitch(Context c, String title, String description,
                                       boolean checked,
                                       CompoundButton.OnCheckedChangeListener listener) {
@@ -258,7 +266,8 @@ public class Comp {
         Switch toggle = new Switch(c);
         toggle.setChecked(checked);
         toggle.setThumbTintList(ColorStateList.valueOf(checked ? Theme.accent : Theme.muted));
-        toggle.setTrackTintList(ColorStateList.valueOf(Theme.raised));
+        int track = checked ? (Theme.accent & 0x00FFFFFF) | 0x66000000 : Theme.line;
+        toggle.setTrackTintList(ColorStateList.valueOf(track));
         toggle.setOnCheckedChangeListener(listener);
         top.addView(toggle);
         box.addView(top);

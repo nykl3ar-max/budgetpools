@@ -135,15 +135,17 @@ public class SetupFlow {
                     }));
         }
         if (Prefs.onboarded(a)) {
-            links.addView(Comp.link(a, a.getString(R.string.action_cancel), Theme.muted,
+            TextView cancelLink = Comp.link(a, a.getString(R.string.action_cancel), Theme.muted,
                     new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
                             a.finishSetup();
                         }
-                    }));
+                    });
+            cancelLink.setPadding(Theme.dp(a, 18), Theme.dp(a, 6), Theme.dp(a, 4), Theme.dp(a, 6));
+            links.addView(cancelLink);
         } else {
-            links.addView(Comp.link(a, a.getString(R.string.setup_skip), Theme.muted,
+            TextView skipLink = Comp.link(a, a.getString(R.string.setup_skip), Theme.muted,
                     new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
@@ -151,9 +153,13 @@ public class SetupFlow {
                             apply(a);
                             a.finishSetup();
                         }
-                    }));
+                    });
+            skipLink.setPadding(Theme.dp(a, 18), Theme.dp(a, 6), Theme.dp(a, 4), Theme.dp(a, 6));
+            links.addView(skipLink);
         }
-        footer.addView(links);
+        LinearLayout.LayoutParams linksParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        footer.addView(links, linksParams);
 
         LinearLayout screen = Comp.col(a);
         screen.setBackgroundColor(Theme.bg);
@@ -194,7 +200,8 @@ public class SetupFlow {
                 InputType.TYPE_CLASS_TEXT);
         col.addView(nameField);
 
-        final LinearLayout currencyRow = Comp.setting(a, a.getString(R.string.settings_currency),
+        final LinearLayout currencyRow = Comp.settingFlat(a,
+                a.getString(R.string.settings_currency),
                 Money.code() + "  " + Money.symbol(Money.code()), null);
         currencyRow.addView(Comp.text(a, "\u203A", 20, Theme.faint, false));
         currencyRow.setClickable(true);
@@ -224,7 +231,8 @@ public class SetupFlow {
         });
         col.addView(currencyRow);
 
-        final LinearLayout monthRow = Comp.setting(a, a.getString(R.string.settings_month_start),
+        final LinearLayout monthRow = Comp.settingFlat(a,
+                a.getString(R.string.settings_month_start),
                 a.getString(R.string.settings_month_start_value, Prefs.monthStart(a)), null);
         monthRow.addView(Comp.text(a, "\u203A", 20, Theme.faint, false));
         monthRow.setClickable(true);
@@ -257,7 +265,7 @@ public class SetupFlow {
         incomeField.setTextSize(26);
         col.addView(incomeField);
 
-        col.addView(Comp.label(a, a.getString(R.string.field_automatic)));
+        col.addView(Comp.label(a, a.getString(R.string.setup_income_mode)));
         LinearLayout chips = Comp.row(a);
         final TextView fixed = Comp.chip(a, a.getString(R.string.settings_income_fixed),
                 "fixed".equals(d.incomeMode), null);
@@ -339,8 +347,7 @@ public class SetupFlow {
                     Long value = Sheets.parse(r.amount);
                     total += value == null ? 0 : Math.max(0, value);
                 }
-                Long parsed = incomeField == null ? null : Sheets.parse(incomeField);
-                long income = parsed == null ? d.income : parsed;
+                long income = d.income;
                 if (income > 0) {
                     sum.setText(a.getString(R.string.setup_pools_sum,
                             Money.format(total), Money.format(income)));
