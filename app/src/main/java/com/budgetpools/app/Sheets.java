@@ -80,13 +80,19 @@ public class Sheets {
 
     public static void entry(final MainActivity a, long presetPoolId, String presetType) {
         final List<Pool> pools = a.db.pools();
-        if (pools.isEmpty()) {
+        boolean needsPool = "expense".equals(presetType)
+                || "saving".equals(presetType) || "transfer".equals(presetType);
+        if (pools.isEmpty() && needsPool) {
             a.toast(a.getString(R.string.pools_empty));
             return;
         }
         final boolean cashOn = Prefs.cashEnabled(a);
         final String[] types;
-        if (pools.size() >= 2) {
+        if (pools.isEmpty()) {
+            types = cashOn
+                    ? new String[]{"income", "cash_in", "cash_out"}
+                    : new String[]{"income"};
+        } else if (pools.size() >= 2) {
             types = cashOn
                     ? new String[]{"expense", "income", "saving", "transfer", "cash_in", "cash_out"}
                     : new String[]{"expense", "income", "saving", "transfer"};
@@ -95,7 +101,7 @@ public class Sheets {
                     ? new String[]{"expense", "income", "saving", "cash_in", "cash_out"}
                     : new String[]{"expense", "income", "saving"};
         }
-        final String[] current = {presetType == null ? "expense" : presetType};
+        final String[] current = {presetType == null ? types[0] : presetType};
         boolean known = false;
         for (String t : types) {
             if (t.equals(current[0])) {
@@ -103,12 +109,13 @@ public class Sheets {
             }
         }
         if (!known) {
-            current[0] = "expense";
+            current[0] = types[0];
         }
 
         final LinearLayout content = body(a);
         final View[] typeBlocks = new View[5];
         final Runnable[] refreshPreview0 = new Runnable[1];
+        final Runnable[] refreshCats0 = new Runnable[1];
 
         LinearLayout typeWrap = Comp.col(a);
         LinearLayout typeRow = null;
@@ -129,6 +136,9 @@ public class Sheets {
                             current[0] = type;
                             refreshTypes(a, types, typeChips, current[0]);
                             entrySync(a, current[0], typeBlocks, cashOn);
+                            if (refreshCats0[0] != null) {
+                                refreshCats0[0].run();
+                            }
                             refreshPreview0[0].run();
                         }
                     });
@@ -141,9 +151,9 @@ public class Sheets {
         amount.setTextSize(24);
         content.addView(amount);
 
-        final List<Category> categories = a.db.categories(false);
-        final long[] poolId = {pools.get(indexOfPool(pools, presetPoolId)).id};
-        final long[] dstId = {pools.get((indexOfPool(pools, presetPoolId) + 1) % pools.size()).id};
+        final long[] poolId = {pools.isEmpty() ? 0 : pools.get(indexOfPool(pools, presetPoolId)).id};
+        final long[] dstId = {pools.size() < 2 ? 0
+                : pools.get((indexOfPool(pools, presetPoolId) + 1) % pools.size()).id};
         final long[] categoryId = {0};
 
         final LinearLayout poolChips = Comp.row(a);
@@ -188,43 +198,60 @@ public class Sheets {
         content.addView(toBlock);
 
         final LinearLayout catChips = Comp.row(a);
-        final TextView[] catChipViews = new TextView[categories.size() + 1];
-        catChipViews[0] = Comp.chip(a, a.getString(R.string.field_none), true,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        categoryId[0] = 0;
-                        for (int k = 0; k < catChipViews.length; k++) {
-                            stylePoolChip(a, catChipViews[k], k == 0);
-                        }
-                    }
-                });
-        addChip(catChips, catChipViews[0]);
-        for (int i = 0; i < categories.size(); i++) {
-            final Category cat = categories.get(i);
-            final int index = i + 1;
-            catChipViews[index] = Comp.chip(a, cat.displayName(a), false,
-                    new View.OnClickListener() {
-                        @Override
-                        public void onClick(View v) {
-                            categoryId[0] = cat.id;
-                            for (int k = 0; k < catChipViews.length; k++) {
-                                stylePoolChip(a, catChipViews[k], k == index);
-                            }
-                            for (int k = 0; k < pools.size(); k++) {
-                                if (pools.get(k).categoryId == cat.id) {
-                                    poolId[0] = pools.get(k).id;
-                                    for (int j = 0; j < pools.size(); j++) {
-                                        stylePoolChip(a, poolChipViews[j],
-                                                pools.get(j).id == poolId[0]);
-                                    }
+        final String[] lastCatKind = {""};
+        refreshCats0[0] = new Runnable() {
+            @Override
+            public void run() {
+                String kind = "income".equals(current[0]) ? "income" : "expense";
+                if (kind.equals(lastCatKind[0])) {
+                    return;
+                }
+                lastCatKind[0] = kind;
+                categoryId[0] = 0;
+                catChips.removeAllViews();
+                final List<Category> list = a.db.categories(kind, false);
+                final TextView[] catChipViews = new TextView[list.size() + 1];
+                catChipViews[0] = Comp.chip(a, a.getString(R.string.field_none), true,
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                categoryId[0] = 0;
+                                for (int k = 0; k < catChipViews.length; k++) {
+                                    stylePoolChip(a, catChipViews[k], k == 0);
                                 }
                             }
-                            refreshPreview0[0].run();
-                        }
-                    });
-            addChip(catChips, catChipViews[index]);
-        }
+                        });
+                addChip(catChips, catChipViews[0]);
+                for (int i = 0; i < list.size(); i++) {
+                    final Category cat = list.get(i);
+                    final int index = i + 1;
+                    catChipViews[index] = Comp.chip(a, cat.displayName(a), false,
+                            new View.OnClickListener() {
+                                @Override
+                                public void onClick(View v) {
+                                    categoryId[0] = cat.id;
+                                    for (int k = 0; k < catChipViews.length; k++) {
+                                        stylePoolChip(a, catChipViews[k], k == index);
+                                    }
+                                    if ("expense".equals(current[0])) {
+                                        for (int k = 0; k < pools.size(); k++) {
+                                            if (pools.get(k).categoryId == cat.id) {
+                                                poolId[0] = pools.get(k).id;
+                                                for (int j = 0; j < pools.size(); j++) {
+                                                    stylePoolChip(a, poolChipViews[j],
+                                                            pools.get(j).id == poolId[0]);
+                                                }
+                                            }
+                                        }
+                                    }
+                                    refreshPreview0[0].run();
+                                }
+                            });
+                    addChip(catChips, catChipViews[index]);
+                }
+            }
+        };
+        refreshCats0[0].run();
         final LinearLayout catBlock = labelled(a, a.getString(R.string.field_category),
                 chipScroll(a, catChips));
         content.addView(catBlock);
@@ -351,10 +378,10 @@ public class Sheets {
                             return false;
                         }
                         boolean cash = "cash_in".equals(current[0]) || "cash_out".equals(current[0]);
+                        boolean income = "income".equals(current[0]);
                         boolean transfer = "transfer".equals(current[0]);
-                        boolean withCategory = "expense".equals(current[0])
-                                || "income".equals(current[0]);
-                        long sourceId = cash ? 0 : poolId[0];
+                        boolean withCategory = "expense".equals(current[0]) || income;
+                        long sourceId = (cash || income) ? 0 : poolId[0];
                         long destId = transfer ? dstId[0] : 0;
                         if (transfer && sourceId == destId) {
                             a.toast(a.getString(R.string.err_same_pool));
@@ -381,9 +408,10 @@ public class Sheets {
 
     private static void entrySync(Context c, String type, View[] blocks, boolean cashOn) {
         boolean cash = "cash_in".equals(type) || "cash_out".equals(type);
+        boolean income = "income".equals(type);
         boolean transfer = "transfer".equals(type);
-        boolean withCategory = "expense".equals(type) || "income".equals(type);
-        blocks[0].setVisibility(cash ? View.GONE : View.VISIBLE);
+        boolean withCategory = "expense".equals(type) || income;
+        blocks[0].setVisibility((cash || income) ? View.GONE : View.VISIBLE);
         blocks[1].setVisibility(transfer ? View.VISIBLE : View.GONE);
         blocks[2].setVisibility(withCategory ? View.VISIBLE : View.GONE);
         blocks[3].setVisibility("expense".equals(type) && cashOn ? View.VISIBLE : View.GONE);
@@ -410,6 +438,7 @@ public class Sheets {
     }
 
     public static void entryDetail(final MainActivity a, final Tx tx) {
+        final android.app.Dialog[] holder = new android.app.Dialog[1];
         LinearLayout content = body(a);
         detail(a, content, a.getString(R.string.field_type), Text.typeLabel(a, tx.type));
         detail(a, content, a.getString(R.string.field_amount),
@@ -446,6 +475,9 @@ public class Sheets {
                                 a.getString(R.string.action_delete), new Dlg.Action() {
                                     @Override
                                     public void run() {
+                                        if (holder[0] != null) {
+                                            holder[0].dismiss();
+                                        }
                                         a.db.deleteEntry(tx.id);
                                         a.render();
                                     }
@@ -453,7 +485,7 @@ public class Sheets {
                     }
                 }));
         content.addView(deleteRow);
-        Sheet.show(a, a.getString(R.string.tx_detail_title), content,
+        holder[0] = Sheet.show(a, a.getString(R.string.tx_detail_title), content,
                 a.getString(R.string.action_close), new Dlg.Check() {
                     @Override
                     public boolean ok() {
@@ -479,7 +511,7 @@ public class Sheets {
         if (!edit) {
             p.color = Theme.poolColors(a.db.poolCount());
         }
-        final List<Category> categories = a.db.categories(false);
+        final List<Category> categories = a.db.categories("expense", false);
         final long[] categoryId = {p.categoryId};
         final int[] color = {p.color};
 
@@ -654,6 +686,9 @@ public class Sheets {
                             balanceValue = budgetValue - Math.max(0, spentValue);
                         }
                         p.name = value;
+                        if (edit) {
+                            balanceValue = p.balance + (budgetValue - p.budget);
+                        }
                         p.budget = budgetValue;
                         p.balance = balanceValue;
                         if (goal != null) {
@@ -693,6 +728,7 @@ public class Sheets {
     }
 
     public static void poolDetail(final MainActivity a, final Pool pool) {
+        final android.app.Dialog[] holder = new android.app.Dialog[1];
         LinearLayout content = body(a);
         TextView value = Comp.money(a, Money.format(pool.balance), 28,
                 Theme.spentColor(pool.balance, pool.budget), true);
@@ -725,6 +761,9 @@ public class Sheets {
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
+                        if (holder[0] != null) {
+                            holder[0].dismiss();
+                        }
                         entry(a, pool.id, "transfer");
                     }
                 }), half);
@@ -732,13 +771,39 @@ public class Sheets {
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
+                        if (holder[0] != null) {
+                            holder[0].dismiss();
+                        }
                         pool(a, pool);
                     }
                 }), new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         content.addView(actions);
 
-        Sheet.show(a, pool.name, content, a.getString(R.string.action_add_expense),
+        LinearLayout deleteRow = Comp.row(a);
+        deleteRow.setPadding(0, Theme.dp(a, 14), 0, 0);
+        deleteRow.addView(Comp.link(a, a.getString(R.string.pool_delete), Theme.danger,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        Dlg.confirm(a, a.getString(R.string.action_delete),
+                                a.getString(R.string.confirm_delete_pool),
+                                a.getString(R.string.action_delete), new Dlg.Action() {
+                                    @Override
+                                    public void run() {
+                                        if (holder[0] != null) {
+                                            holder[0].dismiss();
+                                        }
+                                        a.db.deletePool(pool.id);
+                                        a.render();
+                                    }
+                                });
+                    }
+                }));
+        content.addView(deleteRow);
+
+        holder[0] = Sheet.show(a, pool.name, content,
+                a.getString(R.string.action_add_expense),
                 new Dlg.Check() {
                     @Override
                     public boolean ok() {
@@ -877,10 +942,45 @@ public class Sheets {
     // -------------------------------------------------------------- categories
 
     public static void category(final MainActivity a, final Category existing) {
+        category(a, existing, a.categoriesKind);
+    }
+
+    public static void category(final MainActivity a, final Category existing, String defaultKind) {
         final boolean edit = existing != null;
         final Category cat = edit ? existing : new Category();
+        if (!edit && defaultKind != null) {
+            cat.kind = defaultKind;
+        }
+        final String[] kind = {cat.kind == null ? "expense" : cat.kind};
 
         LinearLayout content = body(a);
+        if (!edit) {
+            content.addView(Comp.label(a, a.getString(R.string.field_type)));
+            LinearLayout kindChips = Comp.row(a);
+            final TextView expChip = Comp.chip(a, a.getString(R.string.type_expense),
+                    "expense".equals(kind[0]), null);
+            final TextView incChip = Comp.chip(a, a.getString(R.string.type_income),
+                    "income".equals(kind[0]), null);
+            expChip.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    kind[0] = "expense";
+                    stylePoolChip(a, expChip, true);
+                    stylePoolChip(a, incChip, false);
+                }
+            });
+            incChip.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    kind[0] = "income";
+                    stylePoolChip(a, expChip, false);
+                    stylePoolChip(a, incChip, true);
+                }
+            });
+            addChip(kindChips, expChip);
+            addChip(kindChips, incChip);
+            content.addView(kindChips);
+        }
         content.addView(Comp.label(a, a.getString(R.string.field_german_name)));
         final EditText de = Comp.field(a, cat.nameDe, "", InputType.TYPE_CLASS_TEXT);
         content.addView(de);
@@ -923,6 +1023,7 @@ public class Sheets {
                         }
                         cat.nameDe = german;
                         cat.nameEn = english;
+                        cat.kind = kind[0];
                         if (edit) {
                             a.db.updateCategory(cat);
                         } else {
@@ -1024,7 +1125,7 @@ public class Sheets {
                     @Override
                     public void onIndex(int index) {
                         Prefs.setLang(a, codes[index]);
-                        a.applyLookAndFeel();
+                        a.applyLanguage();
                     }
                 });
     }

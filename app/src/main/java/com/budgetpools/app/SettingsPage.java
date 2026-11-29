@@ -229,12 +229,7 @@ public class SettingsPage {
         data.addView(resetRow(a));
         col.addView(data);
 
-        TextView foot = Comp.muted(a, "Budgetpools \u00B7 offline", 11);
-        foot.setPadding(Theme.dp(a, 4), Theme.dp(a, 22), 0, 0);
-        col.addView(foot);
-
         ScrollView scroll = Comp.page(a, col);
-        Comp.fadeIn(col);
         return scroll;
     }
 

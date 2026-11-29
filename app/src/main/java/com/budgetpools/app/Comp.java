@@ -86,8 +86,8 @@ public class Comp {
     }
 
     public static TextView section(Context c, String value) {
-        TextView t = text(c, value.toUpperCase(), 11, Theme.muted, true);
-        t.setLetterSpacing(0.08f);
+        TextView t = text(c, value, 11.5f, Theme.muted, true);
+        t.setLetterSpacing(0.03f);
         return t;
     }
 
@@ -104,12 +104,17 @@ public class Comp {
     /** Label above a value, used in the overview card. */
     public static LinearLayout stat(Context c, String label, String value, int color) {
         LinearLayout box = col(c);
-        TextView l = text(c, label, 11, Theme.muted, false);
+        TextView l = text(c, label, 11.5f, Theme.muted, false);
         box.addView(l);
         TextView v = money(c, value, 17, color, true);
-        v.setPadding(0, Theme.dp(c, 5), 0, 0);
-        v.setSingleLine(true);
-        v.setEllipsize(TextUtils.TruncateAt.END);
+        v.setPadding(0, Theme.dp(c, 5), Theme.dp(c, 4), 0);
+        v.setMaxLines(1);
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            v.setAutoSizeTextTypeUniformWithConfiguration(11, 17, 1,
+                    TypedValue.COMPLEX_UNIT_SP);
+        } else {
+            v.setEllipsize(TextUtils.TruncateAt.END);
+        }
         box.addView(v);
         return box;
     }
@@ -124,8 +129,8 @@ public class Comp {
 
     public static LinearLayout card(Context c) {
         LinearLayout l = col(c);
-        l.setBackground(shape(c, Theme.surface, 16, Theme.line));
-        l.setPadding(Theme.dp(c, 16), Theme.dp(c, 14), Theme.dp(c, 16), Theme.dp(c, 14));
+        l.setBackground(shape(c, Theme.surface, 20, null));
+        l.setPadding(Theme.dp(c, 18), Theme.dp(c, 16), Theme.dp(c, 18), Theme.dp(c, 16));
         return l;
     }
 
@@ -153,11 +158,11 @@ public class Comp {
     // ----------------------------------------------------------------- buttons
 
     public static TextView primary(Context c, String value, View.OnClickListener click) {
-        TextView t = text(c, value, 15, Theme.onAccent, true);
+        TextView t = text(c, value, 15.5f, Theme.onAccent, true);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(shape(c, Theme.accent, 12, null));
-        t.setMinHeight(Theme.dp(c, 50));
-        t.setPadding(Theme.dp(c, 16), Theme.dp(c, 14), Theme.dp(c, 16), Theme.dp(c, 14));
+        t.setBackground(shape(c, Theme.accent, 16, null));
+        t.setMinHeight(Theme.dp(c, 52));
+        t.setPadding(Theme.dp(c, 20), Theme.dp(c, 14), Theme.dp(c, 20), Theme.dp(c, 14));
         t.setClickable(true);
         t.setOnClickListener(click);
         press(t);
@@ -165,17 +170,16 @@ public class Comp {
     }
 
     public static TextView secondary(Context c, String value, View.OnClickListener click) {
-        TextView t = text(c, value, 15, Theme.text, true);
+        TextView t = text(c, value, 15.5f, Theme.text, false);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(shape(c, Theme.raised, 12, null));
-        t.setMinHeight(Theme.dp(c, 50));
-        t.setPadding(Theme.dp(c, 16), Theme.dp(c, 14), Theme.dp(c, 16), Theme.dp(c, 14));
+        t.setBackground(shape(c, Theme.raised, 16, null));
+        t.setMinHeight(Theme.dp(c, 52));
+        t.setPadding(Theme.dp(c, 20), Theme.dp(c, 14), Theme.dp(c, 20), Theme.dp(c, 14));
         t.setClickable(true);
         t.setOnClickListener(click);
         press(t);
         return t;
     }
-
     public static TextView link(Context c, String value, int color, View.OnClickListener click) {
         TextView t = text(c, value, 13, color, true);
         t.setPadding(Theme.dp(c, 4), Theme.dp(c, 6), Theme.dp(c, 4), Theme.dp(c, 6));
@@ -210,7 +214,7 @@ public class Comp {
         e.setSingleLine(true);
         e.setTextColor(Theme.text);
         e.setHintTextColor(Theme.faint);
-        e.setBackground(shape(c, Theme.raised, 12, Theme.line));
+        e.setBackground(shape(c, Theme.raised, 14, null));
         e.setPadding(Theme.dp(c, 14), Theme.dp(c, 12), Theme.dp(c, 14), Theme.dp(c, 12));
         e.setSelectAllOnFocus(true);
         return e;
@@ -319,8 +323,14 @@ public class Comp {
 
     public static void fadeIn(View v) {
         v.setAlpha(0f);
-        v.setTranslationY(Theme.dp(v.getContext(), 8));
-        v.animate().alpha(1f).translationY(0f).setDuration(180).start();
+        v.setTranslationY(Theme.dp(v.getContext(), 6));
+        v.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(260)
+                .setInterpolator(new android.view.animation.PathInterpolator(0.22f, 1f, 0.36f, 1f))
+                .withLayer()
+                .start();
     }
 
     // -------------------------------------------------------------- progress bar

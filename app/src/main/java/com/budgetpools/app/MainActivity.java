@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
     Db db;
     int tab = TAB_HOME;
     boolean categoriesOpen;
+    String categoriesKind = "expense";
     boolean locked;
     boolean unlocked;
 
@@ -47,7 +48,10 @@ public class MainActivity extends Activity {
     private int lastSetupStep = -1;
     private int pendingPermission = 0;
 
+    private LinearLayout root;
     private FrameLayout content;
+    private LinearLayout navWrap;
+    private View navDivider;
     private LinearLayout nav;
     private final TextView[] navLabels = new TextView[4];
     private final ImageView[] navIcons = new ImageView[4];
@@ -95,17 +99,7 @@ public class MainActivity extends Activity {
         db = Db.get(this);
         Money.configure(this);
         Theme.init(isDarkMode(this), Prefs.accent(this));
-        getWindow().setStatusBarColor(Theme.bg);
-        getWindow().setNavigationBarColor(Theme.surface);
-        int flags = getWindow().getDecorView().getSystemUiVisibility();
-        if (Theme.dark) {
-            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-        } else {
-            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-        }
-        getWindow().getDecorView().setSystemUiVisibility(flags);
+        applySystemBars();
         MonthEngine.ensure(this);
         if (!Prefs.onboarded(this) && hasData()) {
             Prefs.setOnboarded(this, true);
@@ -175,8 +169,22 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------------- shell
 
+    private void applySystemBars() {
+        getWindow().setStatusBarColor(Theme.bg);
+        getWindow().setNavigationBarColor(Theme.bg);
+        int flags = getWindow().getDecorView().getSystemUiVisibility();
+        if (Theme.dark) {
+            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        } else {
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        }
+        getWindow().getDecorView().setSystemUiVisibility(flags);
+    }
+
     private void buildShell() {
-        LinearLayout root = new LinearLayout(this);
+        root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Theme.bg);
 
@@ -184,10 +192,11 @@ public class MainActivity extends Activity {
         root.addView(content, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        LinearLayout navWrap = new LinearLayout(this);
+        navWrap = new LinearLayout(this);
         navWrap.setOrientation(LinearLayout.VERTICAL);
-        navWrap.setBackgroundColor(Theme.surface);
-        navWrap.addView(Comp.divider(this), new LinearLayout.LayoutParams(
+        navWrap.setBackgroundColor(Theme.bg);
+        navDivider = Comp.divider(this);
+        navWrap.addView(navDivider, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Theme.dp(this, 1))));
 
         nav = new LinearLayout(this);
@@ -213,6 +222,23 @@ public class MainActivity extends Activity {
             label.setGravity(Gravity.CENTER);
             label.setPadding(0, Theme.dp(this, 4), 0, 0);
             item.addView(label);
+
+            // Aktiver Dot-Indicator
+            View activeDot = new View(this);
+            activeDot.setTag("active_dot_" + i);
+            android.graphics.drawable.GradientDrawable dotShape =
+                    new android.graphics.drawable.GradientDrawable();
+            dotShape.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            dotShape.setColor(Theme.accent);
+            activeDot.setBackground(dotShape);
+            LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(
+                    Theme.dp(this, 5), Theme.dp(this, 5));
+            dotParams.gravity = Gravity.CENTER_HORIZONTAL;
+            dotParams.topMargin = Theme.dp(this, 3);
+            activeDot.setLayoutParams(dotParams);
+            activeDot.setVisibility(View.INVISIBLE);
+            item.addView(activeDot);
+
             item.setPadding(0, Theme.dp(this, 6), 0, Theme.dp(this, 2));
             item.setClickable(true);
             item.setOnClickListener(new View.OnClickListener() {
@@ -254,6 +280,16 @@ public class MainActivity extends Activity {
                     ? android.graphics.Typeface.DEFAULT_BOLD
                     : android.graphics.Typeface.DEFAULT);
             navIcons[i].setColorFilter(active ? Theme.accent : Theme.muted);
+            // Dot-Indicator sichtbar/unsichtbar schalten und Farbe aktualisieren
+            LinearLayout item = (LinearLayout) navIcons[i].getParent();
+            if (item != null && item.getChildCount() > 2) {
+                View dotView = item.getChildAt(2);
+                if (dotView.getBackground() instanceof android.graphics.drawable.GradientDrawable) {
+                    ((android.graphics.drawable.GradientDrawable) dotView.getBackground())
+                            .setColor(Theme.accent);
+                }
+                dotView.setVisibility(active ? View.VISIBLE : View.INVISIBLE);
+            }
         }
     }
 
@@ -276,6 +312,12 @@ public class MainActivity extends Activity {
             renderSetup();
             return;
         }
+        boolean sameScreen = lastRenderedTab == tab && lastCategoriesOpen == categoriesOpen;
+        int savedScrollY = 0;
+        if (sameScreen && content.getChildCount() > 0
+                && content.getChildAt(0) instanceof android.widget.ScrollView) {
+            savedScrollY = content.getChildAt(0).getScrollY();
+        }
         content.removeAllViews();
         nav.setVisibility(View.VISIBLE);
         View view;
@@ -292,8 +334,17 @@ public class MainActivity extends Activity {
         }
         content.addView(view, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        if (lastRenderedTab != tab || lastCategoriesOpen != categoriesOpen) {
+        if (!sameScreen) {
             Comp.fadeIn(view);
+        } else if (savedScrollY > 0 && view instanceof android.widget.ScrollView) {
+            final android.widget.ScrollView sv = (android.widget.ScrollView) view;
+            final int y = savedScrollY;
+            sv.post(new Runnable() {
+                @Override
+                public void run() {
+                    sv.scrollTo(0, y);
+                }
+            });
         }
         lastRenderedTab = tab;
         lastCategoriesOpen = categoriesOpen;
@@ -332,12 +383,28 @@ public class MainActivity extends Activity {
         content.addView(stepView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         if (lastSetupStep != setupStep) {
-            Comp.fadeIn(stepView);
             lastSetupStep = setupStep;
         }
     }
 
     public void applyLookAndFeel() {
+        Money.configure(this);
+        Theme.init(isDarkMode(this), Prefs.accent(this));
+        applySystemBars();
+        if (root != null) {
+            root.setBackgroundColor(Theme.bg);
+        }
+        if (navWrap != null) {
+            navWrap.setBackgroundColor(Theme.bg);
+        }
+        if (navDivider != null) {
+            navDivider.setBackgroundColor(Theme.line);
+        }
+        lastSetupStep = -1;
+        render();
+    }
+
+    public void applyLanguage() {
         Money.configure(this);
         recreate();
     }

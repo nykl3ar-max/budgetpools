@@ -6,8 +6,9 @@
     <string name="nav_records">Transakcje</string>
     <string name="nav_fixed">Koszty stałe</string>
     <string name="nav_settings">Ustawienia</string>
-    <string name="setup_title">Witaj w Budgetpools</string>
+    <string name="setup_title">Konfiguracja</string>
     <string name="setup_subtitle">Wybierz język i walutę. Wszystko inne zmienisz później w ustawieniach.</string>
+    <string name="setup_intro_text">Trzy krótkie kroki i gotowe.</string>
     <string name="setup_language">Język</string>
     <string name="setup_currency">Waluta</string>
     <string name="setup_name">Twoje imię (opcjonalnie)</string>
@@ -63,6 +64,7 @@
     <string name="type_transfer">Przelew</string>
     <string name="pool_new_title">Nowa pula</string>
     <string name="pool_edit_title">Edytuj pulę</string>
+    <string name="pool_delete">Usuń pulę</string>
     <string name="field_name">Nazwa</string>
     <string name="field_budget">Budżet miesięczny</string>
     <string name="field_balance">Saldo bieżące</string>
@@ -340,9 +342,7 @@
     <string name="notif_update_body">Wersja %1$s jest dostępna. Dotknij, aby pobrać i zainstalować.</string>
     <string name="setup_intro_name">Cześć %1$s, cztery kroki i twój miesiąc jest zaplanowany.</string>
     <string name="home_tip_low">%1$s się kończy: zostało %2$s.</string>
-    <string name="action_expense_short">Wydatek</string>
     <string name="home_total_short">Łącznie dostępne: %1$s</string>
-    <string name="action_income_short">Przychód</string>
     <string name="home_context_low">%1$s się kończy – zostało %2$s.</string>
     <string name="home_context_open">%1$d kosztów stałych otwartych, razem %2$s.</string>
     <string name="home_context_ok">Wszystko zgodnie z planem.</string>
@@ -360,4 +360,9 @@
     <string name="setup_income_manual_hint">Przychód dodajesz sam co miesiąc.</string>
     <string name="fixed_total_label">Miesięcznie</string>
     <string name="setup_income_mode">Wpływ</string>
+    <string name="preset_salary">Pensja</string>
+    <string name="preset_side_job">Praca dodatkowa</string>
+    <string name="preset_deposit_return">Kaucja</string>
+    <string name="preset_refund">Zwrot</string>
+    <string name="preset_gift">Prezent</string>
 </resources>

@@ -76,6 +76,21 @@ public class Text {
         if ("reserve".equals(key)) {
             return R.string.preset_reserve;
         }
+        if ("salary".equals(key)) {
+            return R.string.preset_salary;
+        }
+        if ("side_job".equals(key)) {
+            return R.string.preset_side_job;
+        }
+        if ("deposit_return".equals(key)) {
+            return R.string.preset_deposit_return;
+        }
+        if ("refund".equals(key)) {
+            return R.string.preset_refund;
+        }
+        if ("gift".equals(key)) {
+            return R.string.preset_gift;
+        }
         return 0;
     }
 

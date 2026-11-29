@@ -16,7 +16,7 @@ import java.util.List;
 public class Db extends SQLiteOpenHelper {
 
     private static final String NAME = "budgetpools.db";
-    private static final int VERSION = 5;
+    private static final int VERSION = 6;
     private static Db instance;
 
     private final Context ctx;
@@ -51,7 +51,8 @@ public class Db extends SQLiteOpenHelper {
                 + " paid_entry_id INTEGER NOT NULL DEFAULT 0)");
         db.execSQL("CREATE TABLE categories ("
                 + "_id INTEGER PRIMARY KEY AUTOINCREMENT, name_de TEXT NOT NULL, name_en TEXT NOT NULL,"
-                + " preset_key TEXT, hidden INTEGER NOT NULL DEFAULT 0, pos INTEGER NOT NULL DEFAULT 0)");
+                + " preset_key TEXT, kind TEXT NOT NULL DEFAULT 'expense',"
+                + " hidden INTEGER NOT NULL DEFAULT 0, pos INTEGER NOT NULL DEFAULT 0)");
         seedCategories(db);
     }
 
@@ -77,6 +78,10 @@ public class Db extends SQLiteOpenHelper {
                     + " SELECT 'Rücklagen', 'Reserve', 'reserve', 0, 7"
                     + " WHERE NOT EXISTS (SELECT 1 FROM categories WHERE preset_key='reserve')");
         }
+        if (oldVersion < 6) {
+            db.execSQL("ALTER TABLE categories ADD COLUMN kind TEXT NOT NULL DEFAULT 'expense'");
+            seedIncomeCategories(db);
+        }
     }
 
     private static void seedCategories(SQLiteDatabase db) {
@@ -95,9 +100,28 @@ public class Db extends SQLiteOpenHelper {
             v.put("name_de", presets[i][1]);
             v.put("name_en", presets[i][2]);
             v.put("preset_key", presets[i][0]);
+            v.put("kind", "expense");
             v.put("hidden", 0);
             v.put("pos", i);
             db.insert("categories", null, v);
+        }
+        seedIncomeCategories(db);
+    }
+
+    private static void seedIncomeCategories(SQLiteDatabase db) {
+        String[][] incomePresets = {
+                {"salary", "Gehalt", "Salary"},
+                {"side_job", "Nebenjob", "Side job"},
+                {"deposit_return", "Pfand", "Bottle deposit"},
+                {"refund", "Rückzahlung", "Refund"},
+                {"gift", "Geschenk", "Gift"}
+        };
+        for (int i = 0; i < incomePresets.length; i++) {
+            db.execSQL("INSERT INTO categories (name_de, name_en, preset_key, kind, hidden, pos)"
+                    + " SELECT ?, ?, ?, 'income', 0, ?"
+                    + " WHERE NOT EXISTS (SELECT 1 FROM categories WHERE preset_key=?)",
+                    new Object[]{incomePresets[i][1], incomePresets[i][2], incomePresets[i][0],
+                            20 + i, incomePresets[i][0]});
         }
     }
 
@@ -217,8 +241,18 @@ public class Db extends SQLiteOpenHelper {
 
     public void deletePool(long id) {
         SQLiteDatabase db = getWritableDatabase();
-        db.delete("entries", "pool_id=? OR dst_pool_id=?", new String[]{Long.toString(id), Long.toString(id)});
-        db.delete("pools", "_id=?", new String[]{Long.toString(id)});
+        db.beginTransaction();
+        try {
+            ContentValues v = new ContentValues();
+            v.put("pool_id", 0);
+            db.update("fixed_costs", v, "pool_id=?", new String[]{Long.toString(id)});
+            db.delete("entries", "pool_id=? OR dst_pool_id=?",
+                    new String[]{Long.toString(id), Long.toString(id)});
+            db.delete("pools", "_id=?", new String[]{Long.toString(id)});
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
     }
 
     public void setPoolBalance(long id, long balance) {
@@ -276,15 +310,13 @@ public class Db extends SQLiteOpenHelper {
     }
 
     private void applyEffect(SQLiteDatabase db, String type, long amount, long poolId, long dstPoolId) {
-        if ("income".equals(type)) {
-            addBalance(db, poolId, amount);
-        } else if ("expense".equals(type) || "saving".equals(type)) {
+        if ("expense".equals(type) || "saving".equals(type)) {
             addBalance(db, poolId, -amount);
         } else if ("transfer".equals(type)) {
             addBalance(db, poolId, -amount);
             addBalance(db, dstPoolId, amount);
         }
-        // cash_in and cash_out only move the separate cash balance.
+        // income adds to total income only; cash_in/cash_out move the separate cash balance.
     }
 
     private void addBalance(SQLiteDatabase db, long poolId, long delta) {
@@ -303,9 +335,7 @@ public class Db extends SQLiteOpenHelper {
         db.beginTransaction();
         try {
             db.delete("entries", "_id=?", new String[]{Long.toString(id)});
-            if ("income".equals(t.type)) {
-                addBalance(db, t.poolId, -t.amount);
-            } else if ("expense".equals(t.type) || "saving".equals(t.type)) {
+            if ("expense".equals(t.type) || "saving".equals(t.type)) {
                 addBalance(db, t.poolId, t.amount);
             } else if ("transfer".equals(t.type)) {
                 addBalance(db, t.poolId, t.amount);
@@ -431,6 +461,30 @@ public class Db extends SQLiteOpenHelper {
         return 0;
     }
 
+    /**
+     * Total income for a financial month: sums all booked income entries and adds the
+     * planned fixed income if it has not been auto-booked for the current month yet.
+     */
+    public long monthIncome(Context context, String monthKey) {
+        long booked = sumFor("income", monthKey);
+        long planned = Prefs.incomeAmount(context);
+        if (planned <= 0 || !"fixed".equals(Prefs.incomeMode(context))) {
+            return booked;
+        }
+        if (monthKey == null || !monthKey.equals(MonthEngine.currentKey(context))) {
+            return booked;
+        }
+        String autoNote = context.getString(R.string.auto_income_note);
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT 1 FROM entries WHERE type='income' AND month_key=? AND note=? LIMIT 1",
+                new String[]{monthKey, autoNote})) {
+            if (c.moveToFirst()) {
+                return booked;
+            }
+        }
+        return booked + planned;
+    }
+
     /** Expenses per pool for one financial month, largest first. */
     public java.util.LinkedHashMap<Long, Long> expensesByPool(String monthKey) {
         java.util.LinkedHashMap<Long, Long> out = new java.util.LinkedHashMap<>();
@@ -529,18 +583,33 @@ public class Db extends SQLiteOpenHelper {
     // -------------------------------------------------------------- categories
 
     public List<Category> categories(boolean includeHidden) {
+        return categories(null, includeHidden);
+    }
+
+    public List<Category> categories(String kind, boolean includeHidden) {
         List<Category> out = new ArrayList<>();
-        String sql = "SELECT _id, name_de, name_en, preset_key, hidden, pos FROM categories"
-                + (includeHidden ? "" : " WHERE hidden=0") + " ORDER BY pos, _id";
-        try (Cursor c = getReadableDatabase().rawQuery(sql, null)) {
+        StringBuilder sql = new StringBuilder(
+                "SELECT _id, name_de, name_en, preset_key, kind, hidden, pos FROM categories WHERE 1=1");
+        List<String> args = new ArrayList<>();
+        if (kind != null) {
+            sql.append(" AND kind=?");
+            args.add(kind);
+        }
+        if (!includeHidden) {
+            sql.append(" AND hidden=0");
+        }
+        sql.append(" ORDER BY pos, _id");
+        try (Cursor c = getReadableDatabase().rawQuery(sql.toString(),
+                args.isEmpty() ? null : args.toArray(new String[0]))) {
             while (c.moveToNext()) {
                 Category cat = new Category();
                 cat.id = c.getLong(0);
                 cat.nameDe = c.getString(1);
                 cat.nameEn = c.getString(2);
                 cat.presetKey = c.getString(3);
-                cat.hidden = c.getInt(4) == 1;
-                cat.pos = c.getInt(5);
+                cat.kind = c.getString(4) == null ? "expense" : c.getString(4);
+                cat.hidden = c.getInt(5) == 1;
+                cat.pos = c.getInt(6);
                 out.add(cat);
             }
         }
@@ -561,6 +630,7 @@ public class Db extends SQLiteOpenHelper {
         v.put("name_de", cat.nameDe);
         v.put("name_en", cat.nameEn);
         v.put("preset_key", cat.presetKey);
+        v.put("kind", cat.kind == null ? "expense" : cat.kind);
         v.put("hidden", cat.hidden ? 1 : 0);
         v.put("pos", 100 + count("categories"));
         return getWritableDatabase().insert("categories", null, v);
@@ -570,6 +640,7 @@ public class Db extends SQLiteOpenHelper {
         ContentValues v = new ContentValues();
         v.put("name_de", cat.nameDe);
         v.put("name_en", cat.nameEn);
+        v.put("kind", cat.kind == null ? "expense" : cat.kind);
         v.put("hidden", cat.hidden ? 1 : 0);
         getWritableDatabase().update("categories", v, "_id=?", new String[]{Long.toString(cat.id)});
     }

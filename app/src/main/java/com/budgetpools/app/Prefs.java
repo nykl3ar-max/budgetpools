@@ -93,7 +93,7 @@ public class Prefs {
     }
 
     public static String incomeMode(Context c) {
-        return Db.get(c).get(INCOME_MODE, "manual");
+        return Db.get(c).get(INCOME_MODE, "fixed");
     }
 
     public static void setIncomeMode(Context c, String mode) {

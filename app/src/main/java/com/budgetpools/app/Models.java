@@ -43,6 +43,7 @@ class Category {
     String nameDe = "";
     String nameEn = "";
     String presetKey;
+    String kind = "expense";
     boolean hidden;
     int pos;
 

@@ -37,9 +37,7 @@ public class HomePage {
             totalBalance += p.balance;
         }
         final String monthKey = MonthEngine.currentKey(a);
-        long bookedIncome = a.db.sumFor("income", monthKey);
-        long plannedIncome = Prefs.incomeAmount(a);
-        long available = bookedIncome > 0 ? bookedIncome : plannedIncome;
+        long available = a.db.monthIncome(a, monthKey);
 
         List<FixedCost> fixed = a.db.fixedCosts();
         boolean globalAuto = Prefs.autoFixed(a);
@@ -63,7 +61,7 @@ public class HomePage {
         LinearLayout col = Comp.col(a);
 
         // ------------------------------------------------------------- header
-        TextView hello = Comp.heading(a, greeting(a));
+        TextView hello = Comp.text(a, greeting(a), 26, Theme.text, true);
         col.addView(hello);
         TextView month = Comp.muted(a, MonthEngine.label(a) + " \u00B7 "
                 + a.getString(R.string.days_left, days), 12);
@@ -72,10 +70,17 @@ public class HomePage {
 
         // ------------------------------------------------------------- hero
         LinearLayout hero = Comp.card(a);
-        hero.addView(Comp.section(a, a.getString(R.string.home_per_day)));
+        TextView heroLabel = Comp.muted(a, a.getString(R.string.home_per_day), 12);
+        heroLabel.setPadding(0, 0, 0, Theme.dp(a, 4));
+        hero.addView(heroLabel);
         TextView big = Comp.money(a, Money.format(Math.max(0, totalAvailable) / days),
-                34, Theme.text, true);
-        big.setPadding(0, Theme.dp(a, 8), 0, 0);
+                36, Theme.text, true);
+        big.setMaxLines(1);
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            big.setAutoSizeTextTypeUniformWithConfiguration(24, 36, 1,
+                    android.util.TypedValue.COMPLEX_UNIT_SP);
+        }
+        big.setPadding(0, Theme.dp(a, 6), 0, 0);
         hero.addView(big);
         TextView sub = Comp.muted(a, available > 0
                 ? a.getString(R.string.home_total_short, Money.format(totalAvailable))
@@ -114,24 +119,14 @@ public class HomePage {
         LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         actionsParams.topMargin = Theme.dp(a, 12);
-        LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        left.rightMargin = Theme.dp(a, 8);
-        actions.addView(Comp.primary(a, a.getString(R.string.action_expense_short),
+        actions.addView(Comp.primary(a, a.getString(R.string.action_add_entry),
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        Sheets.entry(a, 0, "expense");
+                        Sheets.entry(a, 0, null);
                     }
-                }), left);
-        actions.addView(Comp.secondary(a, a.getString(R.string.action_income_short),
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        Sheets.entry(a, 0, "income");
-                    }
-                }), new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                }), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         col.addView(actions, actionsParams);
 
         // ------------------------------------------------------------ pools
@@ -261,35 +256,42 @@ public class HomePage {
 
     private static View poolRow(final MainActivity a, final Pool pool) {
         LinearLayout box = Comp.col(a);
-        box.setPadding(0, Theme.dp(a, 12), 0, Theme.dp(a, 10));
+        box.setPadding(0, Theme.dp(a, 12), 0, Theme.dp(a, 12));
 
+        int poolColor = pool.color == 0 ? Theme.accent : pool.color;
         LinearLayout top = Comp.row(a);
+        View dot = Comp.dot(a, poolColor, 9);
+        LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(
+                Theme.dp(a, 9), Theme.dp(a, 9));
+        dotParams.rightMargin = Theme.dp(a, 9);
+        top.addView(dot, dotParams);
+
         TextView name = Comp.text(a, pool.name, 15, Theme.text, true);
         name.setSingleLine(true);
         top.addView(name, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        top.addView(Comp.money(a, Money.format(pool.balance), 16,
+        top.addView(Comp.money(a, Money.format(pool.balance), 15,
                 Theme.spentColor(pool.balance, pool.budget), true));
         box.addView(top);
 
         LinearLayout sub = Comp.row(a);
         sub.setPadding(0, Theme.dp(a, 4), 0, 0);
+        int pct = Theme.percent(pool.balance, pool.budget);
         sub.addView(Comp.muted(a, a.getString(R.string.percent_spent,
-                        Theme.percent(pool.balance, pool.budget) + " %"), 11),
+                        pct + " %"), 11.5f),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         int status = Theme.statusRes(pool.balance, pool.budget);
         if (status != 0) {
-            sub.addView(Comp.text(a, a.getString(status), 11,
+            sub.addView(Comp.text(a, a.getString(status), 11.5f,
                     Theme.spentColor(pool.balance, pool.budget), true));
         }
         box.addView(sub);
 
-        View bar = Comp.progress(a, pool.balance, pool.budget,
-                pool.color == 0 ? Theme.accent : pool.color, 4);
-        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
+        View bar = Comp.progress(a, pool.balance, pool.budget, poolColor, 4);
+        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(a, 4));
-        barParams.topMargin = Theme.dp(a, 8);
-        box.addView(bar, barParams);
+        progressParams.topMargin = Theme.dp(a, 8);
+        box.addView(bar, progressParams);
 
         box.setClickable(true);
         box.setOnClickListener(new View.OnClickListener() {

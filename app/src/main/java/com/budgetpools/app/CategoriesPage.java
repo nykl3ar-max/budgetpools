@@ -32,9 +32,32 @@ public class CategoriesPage {
         hint.setPadding(0, Theme.dp(a, 8), 0, 0);
         col.addView(hint);
 
+        LinearLayout kindRow = Comp.row(a);
+        kindRow.setPadding(0, Theme.dp(a, 14), 0, 0);
+        LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        chipParams.rightMargin = Theme.dp(a, 8);
+        kindRow.addView(Comp.chip(a, a.getString(R.string.records_filter_expenses),
+                "expense".equals(a.categoriesKind), new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        a.categoriesKind = "expense";
+                        a.render();
+                    }
+                }), chipParams);
+        kindRow.addView(Comp.chip(a, a.getString(R.string.records_filter_income),
+                "income".equals(a.categoriesKind), new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        a.categoriesKind = "income";
+                        a.render();
+                    }
+                }));
+        col.addView(kindRow);
+
         List<Category> presets = new ArrayList<Category>();
         List<Category> own = new ArrayList<Category>();
-        for (Category c : a.db.categories(true)) {
+        for (Category c : a.db.categories(a.categoriesKind, true)) {
             if (c.presetKey != null) {
                 presets.add(c);
             } else {
@@ -98,7 +121,7 @@ public class CategoriesPage {
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        Sheets.category(a, null);
+                        Sheets.category(a, null, a.categoriesKind);
                     }
                 });
         LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(
@@ -106,8 +129,6 @@ public class CategoriesPage {
         addParams.topMargin = Theme.dp(a, 18);
         col.addView(add, addParams);
 
-        ScrollView scroll = Comp.page(a, col);
-        Comp.fadeIn(col);
-        return scroll;
+        return Comp.page(a, col);
     }
 }

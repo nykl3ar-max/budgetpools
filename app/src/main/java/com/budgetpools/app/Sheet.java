@@ -93,15 +93,15 @@ public class Sheet {
         container.addView(root, rootParams);
 
         View handle = new View(c);
-        handle.setBackground(Comp.shape(c, Theme.line, 2, null));
+        handle.setBackground(Comp.shape(c, Theme.line, 3, null));
         LinearLayout.LayoutParams handleParams = new LinearLayout.LayoutParams(
-                Theme.dp(c, 36), Theme.dp(c, 4));
+                Theme.dp(c, 44), Theme.dp(c, 4));
         handleParams.gravity = Gravity.CENTER_HORIZONTAL;
-        handleParams.topMargin = Theme.dp(c, 4);
+        handleParams.topMargin = Theme.dp(c, 6);
         root.addView(handle, handleParams);
 
         if (title != null && !title.isEmpty()) {
-            TextView heading = Comp.text(c, title, 20, Theme.text, true);
+            TextView heading = Comp.text(c, title, 22, Theme.text, true);
             heading.setPadding(0, Theme.dp(c, 14), 0, 0);
             root.addView(heading);
         }

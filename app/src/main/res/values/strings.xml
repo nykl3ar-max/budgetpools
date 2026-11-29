@@ -11,8 +11,9 @@
     <string name="nav_settings">Settings</string>
 
     <!-- Setup -->
-    <string name="setup_title">Welcome to Budgetpools</string>
-    <string name="setup_subtitle">Choose your language and currency. Everything else can be changed later in settings.</string>
+    <string name="setup_title">Setup</string>
+    <string name="setup_subtitle">Language, currency and name can be changed anytime in settings.</string>
+    <string name="setup_intro_text">Three quick steps to get started.</string>
     <string name="setup_language">Language</string>
     <string name="setup_currency">Currency</string>
     <string name="setup_name">Your name (optional)</string>
@@ -78,6 +79,7 @@
     <!-- Pool dialogs -->
     <string name="pool_new_title">New pool</string>
     <string name="pool_edit_title">Edit pool</string>
+    <string name="pool_delete">Delete pool</string>
     <string name="field_name">Name</string>
     <string name="field_budget">Monthly budget</string>
     <string name="field_balance">Current balance</string>
@@ -387,9 +389,7 @@
     <string name="notif_update_body">Version %1$s is available. Tap to download and install it.</string>
     <string name="setup_intro_name">Hello %1$s, four steps and your month is planned.</string>
     <string name="home_tip_low">%1$s is running low: %2$s left.</string>
-    <string name="action_expense_short">Expense</string>
     <string name="home_total_short">Available in total: %1$s</string>
-    <string name="action_income_short">Income</string>
     <string name="home_context_low">%1$s is running low – %2$s left.</string>
     <string name="home_context_open">%1$d fixed costs open, %2$s in total.</string>
     <string name="home_context_ok">Everything on track.</string>
@@ -407,4 +407,9 @@
     <string name="setup_income_manual_hint">You add your income yourself each month.</string>
     <string name="fixed_total_label">Monthly</string>
     <string name="setup_income_mode">Deposit</string>
+    <string name="preset_salary">Salary</string>
+    <string name="preset_side_job">Side job</string>
+    <string name="preset_deposit_return">Bottle deposit</string>
+    <string name="preset_refund">Refund</string>
+    <string name="preset_gift">Gift</string>
 </resources>

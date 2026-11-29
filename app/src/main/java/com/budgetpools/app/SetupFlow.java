@@ -1,12 +1,21 @@
 package com.budgetpools.app;
 
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.LinearInterpolator;
+import android.view.animation.PathInterpolator;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -21,7 +30,7 @@ public class SetupFlow {
 
     static class Draft {
         String name = "";
-        String incomeMode = "manual";
+        String incomeMode = "fixed";
         long income;
         List<Pool> pools = new ArrayList<Pool>();
     }
@@ -64,28 +73,32 @@ public class SetupFlow {
         lastStep = step;
 
         LinearLayout content = Comp.col(a);
-        content.setPadding(Theme.dp(a, 22), Theme.dp(a, 24), Theme.dp(a, 22), Theme.dp(a, 16));
+        content.setPadding(Theme.dp(a, 24), Theme.dp(a, 28), Theme.dp(a, 24), Theme.dp(a, 16));
+
+        // Schritt-Dots oben
+        LinearLayout dotsRow = Comp.row(a);
+        dotsRow.setPadding(0, 0, 0, Theme.dp(a, 20));
+        for (int i = 0; i < STEPS; i++) {
+            View dot = new View(a);
+            boolean done = i <= step;
+            android.graphics.drawable.GradientDrawable dShape =
+                    new android.graphics.drawable.GradientDrawable();
+            dShape.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            dShape.setColor(done ? Theme.accent : Theme.raised);
+            int dotSize = i == step ? Theme.dp(a, 10) : Theme.dp(a, 7);
+            LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dotSize, dotSize);
+            dotParams.rightMargin = Theme.dp(a, 7);
+            dotParams.gravity = android.view.Gravity.CENTER_VERTICAL;
+            dot.setBackground(dShape);
+            dot.setLayoutParams(dotParams);
+            dotsRow.addView(dot);
+        }
+        content.addView(dotsRow);
 
         int titleRes = step == 0 ? R.string.setup_title
                 : step == 1 ? R.string.setup_step_income
                 : R.string.setup_step_pools;
         content.addView(Comp.title(a, a.getString(titleRes)));
-
-        TextView counter = Comp.muted(a, (step + 1) + " / " + STEPS, 11);
-        counter.setPadding(0, Theme.dp(a, 10), 0, Theme.dp(a, 10));
-        content.addView(counter);
-
-        LinearLayout segments = Comp.row(a);
-        for (int i = 0; i < STEPS; i++) {
-            View segment = new View(a);
-            segment.setBackground(Comp.shape(a, i <= step ? Theme.accent : Theme.raised, 2,
-                    null));
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    0, Theme.dp(a, 4), 1f);
-            params.rightMargin = i == STEPS - 1 ? 0 : Theme.dp(a, 6);
-            segments.addView(segment, params);
-        }
-        content.addView(segments);
         content.addView(Comp.spacer(a, 22));
 
         if (step == 0) {
@@ -102,8 +115,8 @@ public class SetupFlow {
         scroll.addView(content);
 
         LinearLayout footer = Comp.col(a);
-        footer.setBackgroundColor(Theme.bg);
-        footer.setPadding(Theme.dp(a, 22), Theme.dp(a, 8), Theme.dp(a, 22), Theme.dp(a, 20));
+        footer.setBackgroundColor(Color.TRANSPARENT);
+        footer.setPadding(Theme.dp(a, 24), Theme.dp(a, 10), Theme.dp(a, 24), Theme.dp(a, 24));
 
         TextView primary = Comp.primary(a, a.getString(step == STEPS - 1
                 ? R.string.setup_finish : R.string.setup_next), new View.OnClickListener() {
@@ -161,13 +174,128 @@ public class SetupFlow {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         footer.addView(links, linksParams);
 
-        LinearLayout screen = Comp.col(a);
-        screen.setBackgroundColor(Theme.bg);
-        screen.addView(scroll, new LinearLayout.LayoutParams(
+        LinearLayout foreground = Comp.col(a);
+        foreground.setBackgroundColor(Color.TRANSPARENT);
+        foreground.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        screen.addView(footer, new LinearLayout.LayoutParams(
+        foreground.addView(footer, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return screen;
+
+        FrameLayout root = new FrameLayout(a);
+        root.setBackgroundColor(Theme.bg);
+        root.addView(new WaveBackgroundView(a), new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(foreground, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        animateEntrance(a, content, footer);
+        return root;
+    }
+
+    private static void animateEntrance(Context c, LinearLayout content, LinearLayout footer) {
+        PathInterpolator ease = new PathInterpolator(0.22f, 1f, 0.36f, 1f);
+        int delay = 0;
+        for (int i = 0; i < content.getChildCount(); i++) {
+            View child = content.getChildAt(i);
+            if (child.getLayoutParams() != null && child.getLayoutParams().height > 0
+                    && child.getClass() == View.class) {
+                continue;
+            }
+            child.setAlpha(0f);
+            child.setTranslationY(Theme.dp(c, 16));
+            child.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(500)
+                    .setStartDelay(delay)
+                    .setInterpolator(ease)
+                    .withLayer()
+                    .start();
+            delay = Math.min(delay + 35, 180);
+        }
+        footer.setAlpha(0f);
+        footer.setTranslationY(Theme.dp(c, 16));
+        footer.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(500)
+                .setStartDelay(Math.min(delay, 180))
+                .setInterpolator(ease)
+                .withLayer()
+                .start();
+    }
+
+    /** Subtle slow dark-blue wave background for the setup flow. */
+    private static class WaveBackgroundView extends View {
+        private final Paint paint1 = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint paint2 = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path1 = new Path();
+        private final Path path2 = new Path();
+        private float phase = 0f;
+        private ValueAnimator animator;
+
+        WaveBackgroundView(Context c) {
+            super(c);
+            paint1.setStyle(Paint.Style.FILL);
+            paint1.setColor(Theme.dark ? 0x240B2554 : 0x120D2D66);
+            paint2.setStyle(Paint.Style.FILL);
+            paint2.setColor(Theme.dark ? 0x1A071838 : 0x0B081F4A);
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            if (animator == null) {
+                animator = ValueAnimator.ofFloat(0f, (float) (Math.PI * 2.0));
+                animator.setDuration(24000L);
+                animator.setRepeatCount(ValueAnimator.INFINITE);
+                animator.setRepeatMode(ValueAnimator.RESTART);
+                animator.setInterpolator(new LinearInterpolator());
+                animator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                    @Override
+                    public void onAnimationUpdate(ValueAnimator animation) {
+                        phase = (float) animation.getAnimatedValue();
+                        invalidate();
+                    }
+                });
+            }
+            animator.start();
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            if (animator != null) {
+                animator.cancel();
+            }
+            super.onDetachedFromWindow();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 0 || h <= 0) {
+                return;
+            }
+            drawWave(canvas, path1, paint1, w, h, h * 0.78f, Theme.dp(getContext(), 13), 1.2f, phase);
+            drawWave(canvas, path2, paint2, w, h, h * 0.85f, Theme.dp(getContext(), 9), 1.6f, -phase * 0.75f + 1.4f);
+        }
+
+        private void drawWave(Canvas canvas, Path path, Paint paint, int w, int h,
+                              float baseY, float amp, float cycles, float offset) {
+            path.reset();
+            path.moveTo(0f, h);
+            int step = Math.max(8, w / 48);
+            for (int x = 0; x <= w + step; x += step) {
+                float norm = Math.min(1f, x / (float) w);
+                double angle = norm * Math.PI * 2.0 * cycles + offset;
+                float y = baseY + (float) Math.sin(angle) * amp;
+                path.lineTo(Math.min(x, w), y);
+            }
+            path.lineTo(w, h);
+            path.close();
+            canvas.drawPath(path, paint);
+        }
     }
 
     // ------------------------------------------------------------------ step 1
@@ -185,7 +313,7 @@ public class SetupFlow {
                         public void onClick(View v) {
                             capture(a, 0);
                             Prefs.setLang(a, code);
-                            a.applyLookAndFeel();
+                            a.applyLanguage();
                         }
                     });
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
@@ -198,6 +326,7 @@ public class SetupFlow {
         col.addView(Comp.label(a, a.getString(R.string.setup_name_hint)));
         nameField = Comp.field(a, d.name, a.getString(R.string.setup_name_hint),
                 InputType.TYPE_CLASS_TEXT);
+        nameField.setTextSize(20);
         col.addView(nameField);
 
         final LinearLayout currencyRow = Comp.settingFlat(a,

@@ -180,11 +180,7 @@ public class TxPage {
                 fixedPaid += f.amount;
             }
         }
-        long incomeValue = a.db.sumFor("income", monthKey);
-        if (incomeValue <= 0 && monthKey != null
-                && monthKey.equals(MonthEngine.currentKey(a))) {
-            incomeValue = Prefs.incomeAmount(a);
-        }
+        long incomeValue = a.db.monthIncome(a, monthKey);
         LinearLayout summary = Comp.card(a);
         LinearLayout stats = Comp.row(a);
         stats.addView(Comp.stat(a, a.getString(R.string.records_filter_income),
