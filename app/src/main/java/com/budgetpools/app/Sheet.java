@@ -18,7 +18,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-/** Bottom sheet that replaces the platform dialog for forms and details. */
+/** Full-width bottom sheet with a fixed action row above the keyboard. */
 public class Sheet {
 
     public static Dialog show(Context c, String title, View body, String primary,
@@ -26,13 +26,45 @@ public class Sheet {
         return show(c, title, body, primary, null, null, check);
     }
 
+    public static Dialog info(final Context c, String title, String text, String primary,
+                              final Dlg.Action ok) {
+        LinearLayout body = Comp.col(c);
+        if (text != null && !text.isEmpty()) {
+            TextView t = Comp.text(c, text, 15, Theme.muted, false);
+            t.setLineSpacing(Theme.dp(c, 3), 1f);
+            body.addView(t);
+        }
+        final Dialog[] holder = new Dialog[1];
+        holder[0] = show(c, title, body, primary, new Dlg.Check() {
+            @Override
+            public boolean ok() {
+                if (ok != null) {
+                    ok.run();
+                }
+                return true;
+            }
+        });
+        return holder[0];
+    }
+
     public static Dialog show(final Context c, final String title, View body,
                               String primary, String neutral, final Dlg.Action neutralAction,
                               final Dlg.Check check) {
+        return show(c, title, body, primary, neutral, neutralAction, check, true);
+    }
+
+    /** A sheet with a single primary action and no cancel button. */
+    public static Dialog only(Context c, String title, View body, String primary,
+                              Dlg.Check check) {
+        return show(c, title, body, primary, null, null, check, false);
+    }
+
+    public static Dialog show(final Context c, final String title, View body,
+                              String primary, String neutral, final Dlg.Action neutralAction,
+                              final Dlg.Check check, boolean withCancel) {
         final Dialog dialog = new Dialog(c);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
-        // Full-screen, transparent host so the sheet can lift itself above the keyboard.
         final FrameLayout container = new FrameLayout(c);
         container.setBackgroundColor(Color.TRANSPARENT);
         container.setOnClickListener(new View.OnClickListener() {
@@ -42,17 +74,17 @@ public class Sheet {
             }
         });
 
-        final LinearLayout root = Ui.column(c);
+        final LinearLayout root = Comp.col(c);
         root.setClickable(true);
         GradientDrawable background = new GradientDrawable();
-        background.setColor(Ui.pal.surface);
-        float radius = Ui.dp(c, 22);
+        background.setColor(Theme.surface);
+        float radius = Theme.dp(c, 22);
         background.setCornerRadii(new float[]{radius, radius, radius, radius, 0, 0, 0, 0});
         root.setBackground(background);
-        final int paddingLeft = Ui.dp(c, 20);
-        final int paddingTop = Ui.dp(c, 8);
-        final int paddingRight = Ui.dp(c, 20);
-        final int paddingBottom = Ui.dp(c, 20);
+        final int paddingLeft = Theme.dp(c, 20);
+        final int paddingTop = Theme.dp(c, 8);
+        final int paddingRight = Theme.dp(c, 20);
+        final int paddingBottom = Theme.dp(c, 20);
         root.setPadding(paddingLeft, paddingTop, paddingRight, paddingBottom);
 
         FrameLayout.LayoutParams rootParams = new FrameLayout.LayoutParams(
@@ -60,61 +92,64 @@ public class Sheet {
         rootParams.gravity = Gravity.BOTTOM;
         container.addView(root, rootParams);
 
-        final View handle = new View(c);
-        handle.setBackground(Ui.shape(c, Ui.pal.line, 2, null));
+        View handle = new View(c);
+        handle.setBackground(Comp.shape(c, Theme.line, 2, null));
         LinearLayout.LayoutParams handleParams = new LinearLayout.LayoutParams(
-                Ui.dp(c, 36), Ui.dp(c, 4));
+                Theme.dp(c, 36), Theme.dp(c, 4));
         handleParams.gravity = Gravity.CENTER_HORIZONTAL;
-        handleParams.topMargin = Ui.dp(c, 4);
+        handleParams.topMargin = Theme.dp(c, 4);
         root.addView(handle, handleParams);
 
         if (title != null && !title.isEmpty()) {
-            TextView heading = Ui.heading(c, title, 19);
-            heading.setPadding(0, Ui.dp(c, 14), 0, 0);
+            TextView heading = Comp.text(c, title, 20, Theme.text, true);
+            heading.setPadding(0, Theme.dp(c, 14), 0, 0);
             root.addView(heading);
         }
 
         final BodyScroll scroll = new BodyScroll(c);
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.addView(body);
         LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        scrollParams.topMargin = Ui.dp(c, 12);
+        scrollParams.topMargin = Theme.dp(c, 10);
         root.addView(scroll, scrollParams);
 
-        LinearLayout actions = Ui.row(c);
-        actions.setPadding(0, Ui.dp(c, 14), 0, 0);
-        LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        cancelParams.rightMargin = Ui.dp(c, 8);
-        actions.addView(Ui.buttonSecondary(c, c.getString(R.string.action_cancel),
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        dialog.dismiss();
-                    }
-                }), cancelParams);
+        LinearLayout actions = Comp.row(c);
+        actions.setPadding(0, Theme.dp(c, 14), 0, 0);
+        if (withCancel) {
+            LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            cancelParams.rightMargin = Theme.dp(c, 8);
+            actions.addView(Comp.secondary(c, c.getString(R.string.action_cancel),
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            dialog.dismiss();
+                        }
+                    }), cancelParams);
+        }
         if (neutral != null) {
-            TextView neutralView = Ui.link(c, neutral, Ui.pal.muted,
+            TextView neutralView = Comp.link(c, neutral, Theme.muted,
                     new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
                             if (neutralAction != null) {
                                 neutralAction.run();
-                                dialog.dismiss();
                             }
+                            dialog.dismiss();
                         }
                     });
-            neutralView.setPadding(Ui.dp(c, 8), Ui.dp(c, 10), Ui.dp(c, 8), Ui.dp(c, 10));
+            neutralView.setPadding(Theme.dp(c, 8), Theme.dp(c, 10), Theme.dp(c, 8), Theme.dp(c, 10));
             actions.addView(neutralView);
         }
-        actions.addView(Ui.buttonPrimary(c, primary, new View.OnClickListener() {
+        actions.addView(Comp.primary(c, primary, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 if (check == null || check.ok()) {
                     dialog.dismiss();
                 }
             }
-        }), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f));
+        }), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.25f));
         root.addView(actions);
 
         dialog.setContentView(container);
@@ -126,11 +161,10 @@ public class Sheet {
             window.setGravity(Gravity.BOTTOM);
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             WindowManager.LayoutParams attributes = window.getAttributes();
-            attributes.dimAmount = 0.55f;
+            attributes.dimAmount = 0.6f;
             window.setAttributes(attributes);
             window.setWindowAnimations(R.style.SheetAnimation);
             if (Build.VERSION.SDK_INT >= 30) {
-                // The sheet handles the keyboard itself, so the window never gets resized.
                 window.setDecorFitsSystemWindows(false);
                 window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
             } else {
@@ -158,7 +192,6 @@ public class Sheet {
             }
         });
 
-        // Keep the actions above the keyboard: the body scrolls, the buttons do not.
         root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override
             public void onLayoutChange(View v, int left, int top, int right, int bottom,
@@ -181,7 +214,7 @@ public class Sheet {
                     }
                     chrome += child.getHeight() + margins;
                 }
-                final int cap = Math.max(Ui.dp(c, 140), available - chrome - Ui.dp(c, 16));
+                final int cap = Math.max(Theme.dp(c, 140), available - chrome - Theme.dp(c, 16));
                 if (cap != lastCap[0]) {
                     lastCap[0] = cap;
                     scroll.post(new Runnable() {
@@ -214,7 +247,7 @@ public class Sheet {
                         || event.getAction() == MotionEvent.ACTION_CANCEL) {
                     dragging = false;
                     float dy = Math.max(0f, event.getRawY() - startY);
-                    if (dy > Ui.dp(c, 110)) {
+                    if (dy > Theme.dp(c, 110)) {
                         dialog.dismiss();
                     } else {
                         root.animate().translationY(-imeHeight[0]).setDuration(160).start();

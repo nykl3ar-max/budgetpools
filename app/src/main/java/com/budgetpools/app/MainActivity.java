@@ -11,15 +11,16 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.Locale;
 
+/** App shell: four tabs, the setup flow and the lock screen. */
 public class MainActivity extends Activity {
 
-    /** Set by the update notification; opens the check right away. */
     public static final String EXTRA_UPDATE_CHECK = "check_update";
 
     public static final int TAB_HOME = 0;
@@ -34,11 +35,13 @@ public class MainActivity extends Activity {
     boolean categoriesOpen;
     boolean locked;
     boolean unlocked;
+
     int recordsFilter = 0;
     boolean recordsAllTime;
-    int recordsMonthOffset = 0;
-    long recordsCategory;
+    boolean recordsAnalysisOpen;
+    int recordsMonthOffset;
     String recordsQuery = "";
+
     boolean setupActive;
     int setupStep;
     private int lastSetupStep = -1;
@@ -46,12 +49,10 @@ public class MainActivity extends Activity {
 
     private FrameLayout content;
     private LinearLayout nav;
-    private TextView[] navLabels = new TextView[4];
-    private View[] navIcons = new View[4];
+    private final TextView[] navLabels = new TextView[4];
+    private final ImageView[] navIcons = new ImageView[4];
     private int lastRenderedTab = -1;
     private boolean lastCategoriesOpen;
-    boolean homeIntro = true;
-    int settingsPage;
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -93,19 +94,24 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         db = Db.get(this);
         Money.configure(this);
-        Ui.init(isDarkMode(this));
-        Ui.applyAccent(Prefs.accent(this));
-        Ui.applyDensity(Prefs.compact(this));
-        getWindow().setStatusBarColor(Ui.pal.bg);
-        getWindow().setNavigationBarColor(Ui.pal.surface);
+        Theme.init(isDarkMode(this), Prefs.accent(this));
+        getWindow().setStatusBarColor(Theme.bg);
+        getWindow().setNavigationBarColor(Theme.surface);
+        int flags = getWindow().getDecorView().getSystemUiVisibility();
+        if (Theme.dark) {
+            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        } else {
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        }
+        getWindow().getDecorView().setSystemUiVisibility(flags);
         MonthEngine.ensure(this);
         if (!Prefs.onboarded(this) && hasData()) {
-            // Settings can be missing after an update or a restore; the data still exists,
-            // so the app must never fall back to the setup wizard.
             Prefs.setOnboarded(this, true);
         }
         buildShell();
-        if (!Prefs.onboarded(this) || SetupScreen.isActive()) {
+        if (!Prefs.onboarded(this) || SetupFlowActive()) {
             showSetup();
             return;
         }
@@ -114,6 +120,10 @@ public class MainActivity extends Activity {
             return;
         }
         render();
+    }
+
+    private boolean SetupFlowActive() {
+        return setupActive;
     }
 
     @Override
@@ -163,23 +173,27 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ------------------------------------------------------------------- shell
+
     private void buildShell() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Ui.pal.bg);
+        root.setBackgroundColor(Theme.bg);
 
-        FrameLayout body = new FrameLayout(this);
         content = new FrameLayout(this);
-        body.addView(content, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        root.addView(body, new LinearLayout.LayoutParams(
+        root.addView(content, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        LinearLayout navWrap = new LinearLayout(this);
+        navWrap.setOrientation(LinearLayout.VERTICAL);
+        navWrap.setBackgroundColor(Theme.surface);
+        navWrap.addView(Comp.divider(this), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Theme.dp(this, 1))));
 
         nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
-        nav.setBackgroundColor(Ui.pal.surface);
-        nav.setPadding(Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 10));
+        nav.setPadding(Theme.dp(this, 4), Theme.dp(this, 8), Theme.dp(this, 4),
+                Theme.dp(this, 10));
 
         String[] labels = {
                 getString(R.string.nav_home),
@@ -187,18 +201,19 @@ public class MainActivity extends Activity {
                 getString(R.string.nav_fixed),
                 getString(R.string.nav_settings)
         };
-        int[] icons = {Ui.Glyph.HOME, Ui.Glyph.LIST, Ui.Glyph.CLOCK, Ui.Glyph.SLIDERS};
+        int[] icons = {R.drawable.ic_home, R.drawable.ic_list, R.drawable.ic_clock,
+                R.drawable.ic_sliders};
         for (int i = 0; i < labels.length; i++) {
             final int index = i;
-            LinearLayout item = Ui.column(this);
+            LinearLayout item = Comp.col(this);
             item.setGravity(Gravity.CENTER);
-            item.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 4));
-            View icon = Ui.glyph(this, icons[i], 22, Ui.pal.muted);
+            ImageView icon = Comp.icon(this, icons[i], Theme.muted, 22);
             item.addView(icon);
-            TextView label = Ui.text(this, labels[i], 10.5f, Ui.pal.muted, false);
+            TextView label = Comp.text(this, labels[i], 10.5f, Theme.muted, false);
             label.setGravity(Gravity.CENTER);
-            label.setPadding(0, Ui.dp(this, 4), 0, 0);
+            label.setPadding(0, Theme.dp(this, 4), 0, 0);
             item.addView(label);
+            item.setPadding(0, Theme.dp(this, 6), 0, Theme.dp(this, 2));
             item.setClickable(true);
             item.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -206,30 +221,24 @@ public class MainActivity extends Activity {
                     setTab(index);
                 }
             });
-            Motion.press(item);
+            Comp.press(item);
             navLabels[i] = label;
             navIcons[i] = icon;
-            LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            nav.addView(item, itemParams);
+            nav.addView(item, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
-
-        LinearLayout navWrap = new LinearLayout(this);
-        navWrap.setOrientation(LinearLayout.VERTICAL);
-        navWrap.setBackgroundColor(Ui.pal.surface);
-        navWrap.addView(Ui.hline(this), new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 1)));
         navWrap.addView(nav);
         root.addView(navWrap, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        // Keep the labels above the gesture bar on edge-to-edge devices.
+
         root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override
             public android.view.WindowInsets onApplyWindowInsets(View v,
                                                                 android.view.WindowInsets insets) {
                 int bottom = insets.getSystemWindowInsetBottom();
-                nav.setPadding(Ui.dp(MainActivity.this, 4), Ui.dp(MainActivity.this, 8),
-                        Ui.dp(MainActivity.this, 4), Ui.dp(MainActivity.this, 10) + bottom);
+                nav.setPadding(Theme.dp(MainActivity.this, 4), Theme.dp(MainActivity.this, 8),
+                        Theme.dp(MainActivity.this, 4),
+                        Theme.dp(MainActivity.this, 10) + bottom);
                 return insets;
             }
         });
@@ -239,29 +248,18 @@ public class MainActivity extends Activity {
 
     private void styleNav() {
         for (int i = 0; i < navLabels.length; i++) {
-            boolean active = !categoriesOpen && settingsPage == 0 && tab == i;
-            navLabels[i].setTextColor(active ? Ui.pal.accent : Ui.pal.muted);
+            boolean active = !categoriesOpen && tab == i;
+            navLabels[i].setTextColor(active ? Theme.accent : Theme.muted);
             navLabels[i].setTypeface(active
                     ? android.graphics.Typeface.DEFAULT_BOLD
                     : android.graphics.Typeface.DEFAULT);
-            if (navIcons[i] instanceof Ui.Glyph) {
-                ((Ui.Glyph) navIcons[i]).setColor(active ? Ui.pal.accent : Ui.pal.muted);
-            }
+            navIcons[i].setColorFilter(active ? Theme.accent : Theme.muted);
         }
-    }
-
-    public void openSettingsPage(int page) {
-        tab = TAB_SETTINGS;
-        categoriesOpen = false;
-        settingsPage = page;
-        render();
     }
 
     public void setTab(int index) {
         tab = index;
         categoriesOpen = false;
-        settingsPage = 0;
-        homeIntro = index == TAB_HOME;
         render();
     }
 
@@ -282,36 +280,37 @@ public class MainActivity extends Activity {
         nav.setVisibility(View.VISIBLE);
         View view;
         if (categoriesOpen) {
-            view = CategoriesScreen.build(this);
+            view = CategoriesPage.build(this);
         } else if (tab == TAB_RECORDS) {
-            view = RecordsScreen.build(this);
+            view = TxPage.build(this);
         } else if (tab == TAB_FIXED) {
-            view = FixedScreen.build(this);
+            view = FixedPage.build(this);
         } else if (tab == TAB_SETTINGS) {
-            view = SettingsScreen.build(this, settingsPage);
+            view = SettingsPage.build(this);
         } else {
-            view = HomeScreen.build(this);
+            view = HomePage.build(this);
         }
         content.addView(view, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         if (lastRenderedTab != tab || lastCategoriesOpen != categoriesOpen) {
-            Motion.fadeUp(view);
+            Comp.fadeIn(view);
         }
         lastRenderedTab = tab;
         lastCategoriesOpen = categoriesOpen;
         styleNav();
     }
 
+    // ------------------------------------------------------------------- setup
+
     private void showSetup() {
         setupActive = true;
-        setupStep = SetupScreen.resumeStep();
+        setupStep = SetupFlow.resumeStep();
         renderSetup();
     }
 
-    /** Opens the setup wizard, for example from the remaining steps card. */
     public void startSetup(int step) {
         setupActive = true;
-        setupStep = Math.max(0, Math.min(3, step));
+        setupStep = Math.max(0, Math.min(SetupFlow.STEPS - 1, step));
         render();
     }
 
@@ -319,7 +318,7 @@ public class MainActivity extends Activity {
         setupActive = false;
         setupStep = 0;
         lastSetupStep = -1;
-        SetupScreen.reset();
+        SetupFlow.reset();
         render();
     }
 
@@ -329,12 +328,11 @@ public class MainActivity extends Activity {
         }
         nav.setVisibility(View.GONE);
         content.removeAllViews();
-        View stepView = SetupScreen.build(this, setupStep);
+        View stepView = SetupFlow.build(this, setupStep);
         content.addView(stepView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        // Only a real step change slides in, so tapping a chip does not flicker.
         if (lastSetupStep != setupStep) {
-            Ui.animateIn(stepView, lastSetupStep < setupStep ? 1 : -1);
+            Comp.fadeIn(stepView);
             lastSetupStep = setupStep;
         }
     }
@@ -344,7 +342,7 @@ public class MainActivity extends Activity {
         recreate();
     }
 
-    // ------------------------------------------------------------------ lock
+    // -------------------------------------------------------------------- lock
 
     private void showLock() {
         locked = true;
@@ -354,28 +352,27 @@ public class MainActivity extends Activity {
         nav.setVisibility(View.GONE);
         content.removeAllViews();
 
-        LinearLayout col = Ui.column(this);
+        LinearLayout col = Comp.col(this);
         col.setGravity(Gravity.CENTER);
-        col.setPadding(Ui.dp(this, 28), 0, Ui.dp(this, 28), 0);
-        col.setBackgroundColor(Ui.pal.bg);
+        col.setPadding(Theme.dp(this, 28), 0, Theme.dp(this, 28), 0);
+        col.setBackgroundColor(Theme.bg);
 
-        TextView title = Ui.heading(this, getString(R.string.lock_title), 22);
+        TextView title = Comp.heading(this, getString(R.string.lock_title));
         title.setGravity(Gravity.CENTER);
         col.addView(title);
 
-        TextView body = Ui.muted(this, getString(R.string.lock_body), 14);
+        TextView body = Comp.muted(this, getString(R.string.lock_body), 14);
         body.setGravity(Gravity.CENTER);
-        body.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 22));
+        body.setPadding(0, Theme.dp(this, 10), 0, Theme.dp(this, 22));
         col.addView(body);
 
-        TextView button = Ui.buttonPrimary(this, getString(R.string.lock_unlock),
+        col.addView(Comp.primary(this, getString(R.string.lock_unlock),
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
                         requestCredentials();
                     }
-                });
-        col.addView(button);
+                }));
 
         content.addView(col, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -398,7 +395,6 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------- permissions
 
-    /** Asks for the notification permission once, for the optional reminders. */
     public void requestNotificationPermission() {
         if (android.os.Build.VERSION.SDK_INT < 33 || pendingPermission != 0) {
             return;
@@ -412,7 +408,8 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+    public void onRequestPermissionsResult(int requestCode, String[] permissions,
+                                           int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == 44) {
             pendingPermission = 0;
@@ -431,7 +428,6 @@ public class MainActivity extends Activity {
             } else {
                 showLock();
             }
-            return;
         }
     }
 
@@ -449,7 +445,7 @@ public class MainActivity extends Activity {
         return !db.pools().isEmpty() || !db.entries("all", 0, null, 1).isEmpty();
     }
 
-    // --------------------------------------------------------------- helpers
+    // ----------------------------------------------------------------- helpers
 
     public String s(int res) {
         return getString(res);
@@ -473,11 +469,6 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (!setupActive && settingsPage != 0) {
-            settingsPage = 0;
-            render();
-            return;
-        }
         if (setupActive) {
             if (setupStep > 0) {
                 startSetup(setupStep - 1);

@@ -1,0 +1,438 @@
+package com.budgetpools.app;
+
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Three-step start: language and name, income, pools. */
+public class SetupFlow {
+
+    static final int STEPS = 3;
+
+    static class Draft {
+        String name = "";
+        String incomeMode = "manual";
+        long income;
+        List<Pool> pools = new ArrayList<Pool>();
+    }
+
+    private static class Row {
+        EditText name;
+        EditText amount;
+    }
+
+    private static Draft draft;
+    private static int lastStep;
+    private static EditText nameField;
+    private static EditText incomeField;
+    private static final List<Row> rows = new ArrayList<Row>();
+
+    static void reset() {
+        draft = null;
+        lastStep = 0;
+        nameField = null;
+        incomeField = null;
+        rows.clear();
+    }
+
+    static int resumeStep() {
+        return lastStep;
+    }
+
+    private static Draft draft(MainActivity a) {
+        if (draft == null) {
+            draft = new Draft();
+            draft.name = Prefs.name(a);
+            draft.income = Prefs.incomeAmount(a);
+            draft.incomeMode = Prefs.incomeMode(a);
+        }
+        return draft;
+    }
+
+    static View build(final MainActivity a, final int step) {
+        final Draft d = draft(a);
+        lastStep = step;
+
+        LinearLayout content = Comp.col(a);
+        content.setPadding(Theme.dp(a, 22), Theme.dp(a, 24), Theme.dp(a, 22), Theme.dp(a, 16));
+
+        int titleRes = step == 0 ? R.string.setup_title
+                : step == 1 ? R.string.setup_step_income
+                : R.string.setup_step_pools;
+        content.addView(Comp.title(a, a.getString(titleRes)));
+
+        TextView counter = Comp.muted(a, (step + 1) + " / " + STEPS, 11);
+        counter.setPadding(0, Theme.dp(a, 10), 0, Theme.dp(a, 10));
+        content.addView(counter);
+
+        LinearLayout segments = Comp.row(a);
+        for (int i = 0; i < STEPS; i++) {
+            View segment = new View(a);
+            segment.setBackground(Comp.shape(a, i <= step ? Theme.accent : Theme.raised, 2,
+                    null));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    0, Theme.dp(a, 4), 1f);
+            params.rightMargin = i == STEPS - 1 ? 0 : Theme.dp(a, 6);
+            segments.addView(segment, params);
+        }
+        content.addView(segments);
+        content.addView(Comp.spacer(a, 22));
+
+        if (step == 0) {
+            buildProfile(a, content, d);
+        } else if (step == 1) {
+            buildIncome(a, content, d);
+        } else {
+            buildPools(a, content, d);
+        }
+
+        ScrollView scroll = new ScrollView(a);
+        scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
+        scroll.addView(content);
+
+        LinearLayout footer = Comp.col(a);
+        footer.setBackgroundColor(Theme.bg);
+        footer.setPadding(Theme.dp(a, 22), Theme.dp(a, 8), Theme.dp(a, 22), Theme.dp(a, 20));
+
+        TextView primary = Comp.primary(a, a.getString(step == STEPS - 1
+                ? R.string.setup_finish : R.string.setup_next), new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                capture(a, step);
+                if (step == STEPS - 1) {
+                    apply(a);
+                    a.finishSetup();
+                } else {
+                    a.startSetup(step + 1);
+                }
+            }
+        });
+        footer.addView(primary, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout links = Comp.row(a);
+        links.setGravity(Gravity.CENTER);
+        links.setPadding(0, Theme.dp(a, 10), 0, 0);
+        if (step > 0) {
+            links.addView(Comp.link(a, a.getString(R.string.setup_back), Theme.muted,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            capture(a, step);
+                            a.startSetup(step - 1);
+                        }
+                    }));
+        }
+        if (Prefs.onboarded(a)) {
+            links.addView(Comp.link(a, a.getString(R.string.action_cancel), Theme.muted,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            a.finishSetup();
+                        }
+                    }));
+        } else {
+            links.addView(Comp.link(a, a.getString(R.string.setup_skip), Theme.muted,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            capture(a, step);
+                            apply(a);
+                            a.finishSetup();
+                        }
+                    }));
+        }
+        footer.addView(links);
+
+        LinearLayout screen = Comp.col(a);
+        screen.setBackgroundColor(Theme.bg);
+        screen.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        screen.addView(footer, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return screen;
+    }
+
+    // ------------------------------------------------------------------ step 1
+
+    private static void buildProfile(final MainActivity a, LinearLayout col, final Draft d) {
+        col.addView(Comp.label(a, a.getString(R.string.settings_language)));
+        LinearLayout langs = Comp.row(a);
+        final String[] codes = {"de", "en", "pl"};
+        final String[] names = {"Deutsch", "English", "Polski"};
+        for (int i = 0; i < codes.length; i++) {
+            final String code = codes[i];
+            TextView chip = Comp.chip(a, names[i], code.equals(Prefs.lang(a)),
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            capture(a, 0);
+                            Prefs.setLang(a, code);
+                            a.applyLookAndFeel();
+                        }
+                    });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            params.rightMargin = Theme.dp(a, 6);
+            langs.addView(chip, params);
+        }
+        col.addView(langs);
+
+        col.addView(Comp.label(a, a.getString(R.string.setup_name_hint)));
+        nameField = Comp.field(a, d.name, a.getString(R.string.setup_name_hint),
+                InputType.TYPE_CLASS_TEXT);
+        col.addView(nameField);
+
+        final LinearLayout currencyRow = Comp.setting(a, a.getString(R.string.settings_currency),
+                Money.code() + "  " + Money.symbol(Money.code()), null);
+        currencyRow.addView(Comp.text(a, "\u203A", 20, Theme.faint, false));
+        currencyRow.setClickable(true);
+        currencyRow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                final String[] codes = Money.CODES;
+                String[] items = new String[codes.length];
+                int selected = 0;
+                for (int i = 0; i < codes.length; i++) {
+                    items[i] = codes[i] + "   " + Money.symbol(codes[i]);
+                    if (codes[i].equals(Prefs.currency(a))) {
+                        selected = i;
+                    }
+                }
+                Dlg.choose(a, a.getString(R.string.currency_dialog_title), items, selected,
+                        new Dlg.IndexResult() {
+                            @Override
+                            public void onIndex(int index) {
+                                capture(a, 0);
+                                Prefs.setCurrency(a, codes[index]);
+                                Money.configure(a);
+                                a.applyLookAndFeel();
+                            }
+                        });
+            }
+        });
+        col.addView(currencyRow);
+
+        final LinearLayout monthRow = Comp.setting(a, a.getString(R.string.settings_month_start),
+                a.getString(R.string.settings_month_start_value, Prefs.monthStart(a)), null);
+        monthRow.addView(Comp.text(a, "\u203A", 20, Theme.faint, false));
+        monthRow.setClickable(true);
+        monthRow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String[] items = new String[31];
+                for (int i = 1; i <= 31; i++) {
+                    items[i - 1] = a.getString(R.string.settings_month_start_value, i);
+                }
+                Dlg.choose(a, a.getString(R.string.month_day_title), items,
+                        Prefs.monthStart(a) - 1, new Dlg.IndexResult() {
+                            @Override
+                            public void onIndex(int index) {
+                                capture(a, 0);
+                                Prefs.setMonthStart(a, index + 1);
+                                a.startSetup(0);
+                            }
+                        });
+            }
+        });
+        col.addView(monthRow);
+    }
+
+    // ------------------------------------------------------------------ step 2
+
+    private static void buildIncome(final MainActivity a, LinearLayout col, final Draft d) {
+        col.addView(Comp.label(a, a.getString(R.string.settings_income_amount)));
+        incomeField = Comp.amount(a, d.income > 0 ? Money.plain(d.income) : "");
+        incomeField.setTextSize(26);
+        col.addView(incomeField);
+
+        col.addView(Comp.label(a, a.getString(R.string.field_automatic)));
+        LinearLayout chips = Comp.row(a);
+        final TextView fixed = Comp.chip(a, a.getString(R.string.settings_income_fixed),
+                "fixed".equals(d.incomeMode), null);
+        final TextView manual = Comp.chip(a, a.getString(R.string.settings_income_manual),
+                !"fixed".equals(d.incomeMode), null);
+        fixed.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                d.incomeMode = "fixed";
+                style(a, fixed, true);
+                style(a, manual, false);
+            }
+        });
+        manual.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                d.incomeMode = "manual";
+                style(a, fixed, false);
+                style(a, manual, true);
+            }
+        });
+        LinearLayout.LayoutParams fixedParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        fixedParams.rightMargin = Theme.dp(a, 6);
+        chips.addView(fixed, fixedParams);
+        chips.addView(manual);
+        col.addView(chips);
+
+        TextView hint = Comp.muted(a, a.getString("fixed".equals(d.incomeMode)
+                ? R.string.setup_income_fixed_hint : R.string.setup_income_manual_hint, 
+                Prefs.monthStart(a)), 12);
+        hint.setPadding(0, Theme.dp(a, 14), 0, 0);
+        col.addView(hint);
+    }
+
+    private static void style(MainActivity a, TextView chip, boolean active) {
+        chip.setTextColor(active ? Theme.onAccent : Theme.text);
+        chip.setBackground(Comp.shape(a, active ? Theme.accent : Theme.raised, 20,
+                active ? null : Theme.line));
+        chip.setTypeface(active ? android.graphics.Typeface.DEFAULT_BOLD
+                : android.graphics.Typeface.DEFAULT);
+    }
+
+    // ------------------------------------------------------------------ step 3
+
+    private static void buildPools(final MainActivity a, LinearLayout col, final Draft d) {
+        rows.clear();
+        if (d.pools.isEmpty()) {
+            d.pools.add(new Pool());
+            d.pools.add(new Pool());
+        }
+        final List<Pool> models = d.pools;
+        for (int i = 0; i < models.size(); i++) {
+            final Pool model = models.get(i);
+            Row row = new Row();
+            row.name = Comp.field(a, model.name, a.getString(R.string.field_name),
+                    InputType.TYPE_CLASS_TEXT);
+            row.amount = Comp.amount(a, model.budget > 0 ? Money.plain(model.budget) : "");
+            LinearLayout line = Comp.row(a);
+            line.setPadding(0, Theme.dp(a, 6), 0, 0);
+            LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.6f);
+            nameParams.rightMargin = Theme.dp(a, 8);
+            line.addView(row.name, nameParams);
+            line.addView(row.amount, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            col.addView(line);
+            rows.add(row);
+        }
+
+        final TextView sum = Comp.muted(a, "", 12);
+        sum.setPadding(0, Theme.dp(a, 12), 0, 0);
+        col.addView(sum);
+        final Runnable update = new Runnable() {
+            @Override
+            public void run() {
+                long total = 0;
+                for (Row r : rows) {
+                    Long value = Sheets.parse(r.amount);
+                    total += value == null ? 0 : Math.max(0, value);
+                }
+                Long parsed = incomeField == null ? null : Sheets.parse(incomeField);
+                long income = parsed == null ? d.income : parsed;
+                if (income > 0) {
+                    sum.setText(a.getString(R.string.setup_pools_sum,
+                            Money.format(total), Money.format(income)));
+                } else {
+                    sum.setText(Money.format(total));
+                }
+            }
+        };
+        for (Row r : rows) {
+            r.amount.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    update.run();
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                }
+            });
+        }
+        update.run();
+
+        TextView add = Comp.secondary(a, a.getString(R.string.setup_add_pool),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        capture(a, 2);
+                        d.pools.add(new Pool());
+                        a.startSetup(2);
+                    }
+                });
+        LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        addParams.topMargin = Theme.dp(a, 14);
+        col.addView(add, addParams);
+    }
+
+    // ---------------------------------------------------------------- capture
+
+    private static void capture(MainActivity a, int step) {
+        Draft d = draft(a);
+        if (step == 0) {
+            if (nameField != null) {
+                d.name = nameField.getText().toString().trim();
+            }
+        } else if (step == 1) {
+            if (incomeField != null) {
+                Long cents = Sheets.parse(incomeField);
+                d.income = cents == null ? 0 : cents;
+            }
+        } else if (step == 2) {
+            d.pools.clear();
+            for (Row row : rows) {
+                Pool pool = new Pool();
+                pool.name = row.name.getText().toString().trim();
+                Long cents = Sheets.parse(row.amount);
+                pool.budget = cents == null ? 0 : Math.max(0, cents);
+                d.pools.add(pool);
+            }
+        }
+        lastStep = step;
+    }
+
+    // ------------------------------------------------------------------ apply
+
+    private static void apply(MainActivity a) {
+        Draft d = draft(a);
+        Prefs.setName(a, d.name);
+        Prefs.setIncomeMode(a, d.incomeMode);
+        Prefs.setIncomeAmount(a, d.income);
+
+        boolean first = a.db.poolCount() == 0;
+        int index = 0;
+        for (Pool p : d.pools) {
+            if (p.name.isEmpty() || p.budget <= 0) {
+                continue;
+            }
+            p.balance = p.budget;
+            p.rollover = -1;
+            p.color = Theme.poolColors(index++);
+            a.db.insertPool(p);
+        }
+
+        Prefs.setOnboarded(a, true);
+        if (first) {
+            Prefs.setLastMonth(a, MonthEngine.currentKey(a));
+        }
+        Reminders.schedule(a);
+        reset();
+    }
+}

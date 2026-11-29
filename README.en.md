@@ -6,6 +6,15 @@ A budgeting app for Android that works without an account and without an interne
 
 **Download:** [latest version](https://github.com/nykl3ar-max/Budgetpools/releases/latest)
 
+## Version 2.0.0
+
+- A new interface from scratch: one accent colour, six type sizes, hairline cards instead of shadows, a single primary action per page.
+- Three-step setup: language and name, income, pools with a live total. Fixed costs are added later inside the app.
+- Fixed start screen order: daily budget, pools, open fixed costs, cash and the latest entries.
+- Entries with a month bar, search, filters and a collapsible per-pool breakdown.
+- Settings on a single page in three groups; the start-page configurator and density switch are gone.
+- Every form is a clean sheet, still without an account or an internet connection.
+
 ## Version 1.1.3
 
 - Setup cleaned up: no explainer cards, four progress segments, a fixed continue button at the bottom, language and name up front.

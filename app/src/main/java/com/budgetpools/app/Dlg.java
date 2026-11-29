@@ -1,12 +1,13 @@
 package com.budgetpools.app;
 
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.view.View;
-import android.widget.ScrollView;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
-/** Thin wrappers around the platform AlertDialog. */
+/** Small dialogs built from the app's own sheet, so they match the theme. */
 public class Dlg {
 
     public interface Action {
@@ -25,40 +26,70 @@ public class Dlg {
         void onColor(int color);
     }
 
+    private static View textBody(Context c, String text) {
+        LinearLayout body = Comp.col(c);
+        TextView t = Comp.text(c, text, 15, Theme.muted, false);
+        t.setLineSpacing(Theme.dp(c, 3), 1f);
+        body.addView(t);
+        return body;
+    }
+
     public static void message(Context c, String title, String text) {
-        new AlertDialog.Builder(c)
-                .setTitle(title)
-                .setMessage(text)
-                .setPositiveButton(c.getString(R.string.action_ok), null)
-                .show();
+        Sheet.only(c, title, textBody(c, text), c.getString(R.string.action_ok), null);
     }
 
-    public static void confirm(Context c, String title, String text, String positive, final Action ok) {
-        new AlertDialog.Builder(c)
-                .setTitle(title)
-                .setMessage(text)
-                .setNegativeButton(c.getString(R.string.action_cancel), null)
-                .setPositiveButton(positive, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        ok.run();
-                    }
-                })
-                .show();
+    public static void confirm(Context c, String title, String text, String positive,
+                               final Action ok) {
+        LinearLayout body = Comp.col(c);
+        TextView t = Comp.text(c, text, 15, Theme.muted, false);
+        t.setLineSpacing(Theme.dp(c, 3), 1f);
+        body.addView(t);
+        Sheet.show(c, title, body, positive, new Check() {
+            @Override
+            public boolean ok() {
+                ok.run();
+                return true;
+            }
+        });
     }
 
-    public static void choose(Context c, String title, String[] items, int selected, final IndexResult cb) {
-        new AlertDialog.Builder(c)
-                .setTitle(title)
-                .setSingleChoiceItems(items, selected, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        dialog.dismiss();
-                        cb.onIndex(which);
+    public static void choose(Context c, String title, String[] items, int selected,
+                              final IndexResult cb) {
+        LinearLayout body = Comp.col(c);
+        final Dialog[] holder = new Dialog[1];
+        for (int i = 0; i < items.length; i++) {
+            final int index = i;
+            LinearLayout row = Comp.row(c);
+            row.setMinimumHeight(Theme.dp(c, 48));
+            row.setPadding(Theme.dp(c, 8), Theme.dp(c, 10), Theme.dp(c, 8), Theme.dp(c, 10));
+            row.addView(Comp.text(c, items[i], 15, Theme.text, index == selected),
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            if (index == selected) {
+                row.addView(Comp.text(c, "\u2713", 16, Theme.accent, true));
+            }
+            row.setClickable(true);
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (holder[0] != null) {
+                        holder[0].dismiss();
                     }
-                })
-                .setNegativeButton(c.getString(R.string.action_cancel), null)
-                .show();
+                    cb.onIndex(index);
+                }
+            });
+            Comp.press(row);
+            body.addView(row);
+            if (i < items.length - 1) {
+                body.addView(Comp.divider(c));
+            }
+        }
+        holder[0] = Sheet.only(c, title, body, c.getString(R.string.action_close),
+                new Check() {
+                    @Override
+                    public boolean ok() {
+                        return true;
+                    }
+                });
     }
 
     public static void form(Context c, String title, View body, String positive,
