@@ -110,10 +110,18 @@ public class Sheets {
         final View[] typeBlocks = new View[5];
         final Runnable[] refreshPreview0 = new Runnable[1];
 
-        final LinearLayout typeRow = Comp.row(a);
+        LinearLayout typeWrap = Comp.col(a);
+        LinearLayout typeRow = null;
         final TextView[] typeChips = new TextView[types.length];
         for (int i = 0; i < types.length; i++) {
             final String type = types[i];
+            if (i % 3 == 0) {
+                typeRow = Comp.row(a);
+                if (i > 0) {
+                    typeRow.setPadding(0, Theme.dp(a, 6), 0, 0);
+                }
+                typeWrap.addView(typeRow);
+            }
             typeChips[i] = Comp.chip(a, Text.typeLabel(a, type), false,
                     new View.OnClickListener() {
                         @Override
@@ -126,7 +134,7 @@ public class Sheets {
                     });
             addChip(typeRow, typeChips[i]);
         }
-        content.addView(chipScroll(a, typeRow));
+        content.addView(typeWrap);
 
         content.addView(Comp.label(a, a.getString(R.string.field_amount)));
         final EditText amount = Comp.amount(a, "");
