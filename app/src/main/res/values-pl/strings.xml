@@ -197,7 +197,7 @@
     <string name="auto_fixed_note">Koszt stały: %1$s</string>
     <string name="auto_reset_note">Pula przywrócona do budżetu</string>
     <string name="saved_label">Zaoszczędzono</string>
-    <string name="confirm_delete_pool">Usunąć tę pulę razem ze wszystkimi jej transakcjami?</string>
+    <string name="confirm_delete_pool">Usunąć tę pulę razem ze wszystkimi jej transakcjami? Powiązane koszty stałe pozostaną i zostaną odłączone od puli.</string>
     <string name="confirm_delete_category">Usunąć tę kategorię? Kwoty transakcji pozostaną.</string>
     <string name="confirm_delete_fixed">Usunąć ten koszt stały?</string>
     <string name="currency_dialog_title">Waluta</string>
@@ -328,6 +328,9 @@
     <string name="payment_cash">Gotówka</string>
     <string name="entry_preview">%1$s po wydatku: %2$s</string>
     <string name="entry_preview_hint">%1$s teraz: %2$s</string>
+    <string name="entry_edit_title">Edytuj wpis</string>
+    <string name="tx_delete_confirm_nopool">Usunąć ten wpis?</string>
+    <string name="records_no_pool">Bez puli</string>
     <string name="setup_fixed_exists">„%1$s” jest już dodane.</string>
     <string name="setup_fixed_live">%1$s dochód - %2$s koszty stałe = %3$s wolne na pule</string>
     <string name="setup_pool_live">Dostępne %1$s · zaplanowane %2$s · bufor %3$s</string>

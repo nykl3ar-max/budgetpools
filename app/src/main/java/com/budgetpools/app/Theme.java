@@ -4,7 +4,7 @@ import android.content.Context;
 import android.util.TypedValue;
 import android.widget.TextView;
 
-/** Single source of colour, type and spacing for the 2.0 interface. */
+/** Single source of colour, type and spacing for the interface. */
 public class Theme {
 
     public static boolean dark = true;
@@ -17,54 +17,49 @@ public class Theme {
     public static int muted;
     public static int faint;
     public static int accent;
-    public static int onAccent;
+    public static int onAccent = 0xFFFFFFFF;
     public static int good;
     public static int warn;
     public static int danger;
     public static int exact;
 
-    /** Six rich pool colours; the accent stays reserved for actions. */
+    /** Pool colours are identity marks, not decoration: six quiet tones. */
     public static final int[] POOL_COLORS_DARK = {
-            0xFF4F8EF7, 0xFF34D399, 0xFFFBBF24, 0xFFFC8181, 0xFFA78BFA, 0xFF38BDF8
+            0xFF6C93D6, 0xFF5FAF8C, 0xFFD2A45C, 0xFFCB7F7F, 0xFF9C8CCB, 0xFF6FAEBF
     };
     public static final int[] POOL_COLORS_LIGHT = {
-            0xFF3B70E0, 0xFF10925E, 0xFFD97706, 0xFFE53E3E, 0xFF7C3AED, 0xFF0369A1
+            0xFF3B6BB5, 0xFF2E7D5B, 0xFF9A6B1F, 0xFFA84949, 0xFF6B5AA8, 0xFF2C6C7C
     };
-
-    private static final int[] ACCENTS_DARK = {0xFF4F8EF7, 0xFF2DD4BF, 0xFF9F7AEA, 0xFFF472B6};
-    private static final int[] ACCENTS_LIGHT = {0xFF3358C4, 0xFF0E7490, 0xFF7C3AED, 0xFFDB2777};
 
     public static void init(boolean isDark, int accentIndex) {
         dark = isDark;
         if (dark) {
-            bg = 0xFF000000;
-            surface = 0xFF101013;
-            raised = 0xFF1A1A1F;
-            line = 0xFF222228;
-            text = 0xFFF5F5F7;
-            muted = 0xFF8E8E95;
-            faint = 0xFF5A5A62;
-            good = 0xFF4ADE80;
-            warn = 0xFFFBBF24;
-            danger = 0xFFF87171;
-            exact = 0xFF38BDF8;
-            onAccent = 0xFFFFFFFF;
+            bg = 0xFF0B0C0D;
+            surface = 0xFF141517;
+            raised = 0xFF1C1E21;
+            line = 0xFF27292D;
+            text = 0xFFF3F4F6;
+            muted = 0xFF9BA1A9;
+            faint = 0xFF696F76;
+            good = 0xFF57B981;
+            warn = 0xFFD9A04A;
+            danger = 0xFFD97171;
+            exact = 0xFF6AA6CC;
         } else {
-            bg = 0xFFFFFFFF;
-            surface = 0xFFF5F5F7;
-            raised = 0xFFEAECEF;
-            line = 0xFFE0E2E7;
-            text = 0xFF111114;
-            muted = 0xFF63636B;
-            faint = 0xFF9A9AA3;
-            good = 0xFF138A4B;
-            warn = 0xFFB45309;
-            danger = 0xFFD92D20;
-            exact = 0xFF0369A1;
-            onAccent = 0xFFFFFFFF;
+            bg = 0xFFFAFAF8;
+            surface = 0xFFFFFFFF;
+            raised = 0xFFF1F1EE;
+            line = 0xFFE2E2DE;
+            text = 0xFF141518;
+            muted = 0xFF61656B;
+            faint = 0xFF95999F;
+            good = 0xFF2F8A5B;
+            warn = 0xFF9A6A20;
+            danger = 0xFFB34444;
+            exact = 0xFF2C6C88;
         }
         accent = accentAt(accentIndex, dark);
-        onAccent = dark ? 0xFF0B0D0F : 0xFFFFFFFF;
+        onAccent = 0xFFFFFFFF;
     }
 
     public static void accentAt(int index) {
@@ -72,9 +67,7 @@ public class Theme {
     }
 
     public static int accentAt(int index, boolean isDark) {
-        int[] palette = isDark ? ACCENTS_DARK : ACCENTS_LIGHT;
-        int i = Math.max(0, Math.min(palette.length - 1, index));
-        return palette[i];
+        return Tokens.accent(index, isDark);
     }
 
     public static int poolColors(int index) {

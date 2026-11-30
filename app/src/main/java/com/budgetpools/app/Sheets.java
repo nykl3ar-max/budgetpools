@@ -79,19 +79,32 @@ public class Sheets {
     // ------------------------------------------------------------------- entry
 
     public static void entry(final MainActivity a, long presetPoolId, String presetType) {
+        entry(a, presetPoolId, presetType, null);
+    }
+
+    /** Opens the same sheet with an existing booking filled in; its type is fixed. */
+    public static void editEntry(final MainActivity a, Tx tx) {
+        entry(a, tx.poolId, tx.type, tx);
+    }
+
+    static void entry(final MainActivity a, long presetPoolId, String presetType,
+                      final Tx editTx) {
+        final boolean edit = editTx != null;
         final List<Pool> pools = a.db.pools();
-        boolean needsPool = "expense".equals(presetType)
-                || "saving".equals(presetType) || "transfer".equals(presetType);
-        if (pools.isEmpty() && needsPool) {
+        if (!edit && pools.isEmpty()
+                && ("saving".equals(presetType) || "transfer".equals(presetType))) {
             a.toast(a.getString(R.string.pools_empty));
             return;
         }
         final boolean cashOn = Prefs.cashEnabled(a);
         final String[] types;
-        if (pools.isEmpty()) {
+        if (edit) {
+            types = new String[]{editTx.type};
+        } else if (pools.isEmpty()) {
+            // Without a pool an expense is still everyday life: it comes from the free money.
             types = cashOn
-                    ? new String[]{"income", "cash_in", "cash_out"}
-                    : new String[]{"income"};
+                    ? new String[]{"expense", "income", "cash_in", "cash_out"}
+                    : new String[]{"expense", "income"};
         } else if (pools.size() >= 2) {
             types = cashOn
                     ? new String[]{"expense", "income", "saving", "transfer", "cash_in", "cash_out"}
@@ -101,7 +114,8 @@ public class Sheets {
                     ? new String[]{"expense", "income", "saving", "cash_in", "cash_out"}
                     : new String[]{"expense", "income", "saving"};
         }
-        final String[] current = {presetType == null ? types[0] : presetType};
+        final String[] current = {edit ? editTx.type
+                : (presetType == null ? types[0] : presetType)};
         boolean known = false;
         for (String t : types) {
             if (t.equals(current[0])) {
@@ -120,9 +134,10 @@ public class Sheets {
         LinearLayout typeWrap = Comp.col(a);
         LinearLayout typeRow = null;
         final TextView[] typeChips = new TextView[types.length];
+        final int perRow = types.length == 4 ? 2 : 3;
         for (int i = 0; i < types.length; i++) {
             final String type = types[i];
-            if (i % 3 == 0) {
+            if (i % perRow == 0) {
                 typeRow = Comp.row(a);
                 if (i > 0) {
                     typeRow.setPadding(0, Theme.dp(a, 6), 0, 0);
@@ -130,12 +145,12 @@ public class Sheets {
                 typeWrap.addView(typeRow);
             }
             typeChips[i] = Comp.chip(a, Text.typeLabel(a, type), false,
-                    new View.OnClickListener() {
+                    edit ? null : new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
                             current[0] = type;
                             refreshTypes(a, types, typeChips, current[0]);
-                            entrySync(a, current[0], typeBlocks, cashOn);
+                            entrySync(a, current[0], typeBlocks, cashOn, !pools.isEmpty());
                             if (refreshCats0[0] != null) {
                                 refreshCats0[0].run();
                             }
@@ -147,14 +162,26 @@ public class Sheets {
         content.addView(typeWrap);
 
         content.addView(Comp.label(a, a.getString(R.string.field_amount)));
-        final EditText amount = Comp.amount(a, "");
-        amount.setTextSize(24);
+        final EditText amount = Comp.amount(a, edit ? Money.plain(editTx.amount) : "");
+        amount.setTextSize(26);
         content.addView(amount);
 
-        final long[] poolId = {pools.isEmpty() ? 0 : pools.get(indexOfPool(pools, presetPoolId)).id};
-        final long[] dstId = {pools.size() < 2 ? 0
-                : pools.get((indexOfPool(pools, presetPoolId) + 1) % pools.size()).id};
-        final long[] categoryId = {0};
+        long startPool = edit ? editTx.poolId
+                : (presetPoolId > 0 ? presetPoolId : (pools.isEmpty() ? 0 : pools.get(0).id));
+        final long[] poolId = {pools.isEmpty() ? 0
+                : (startPool > 0 ? pools.get(indexOfPool(pools, startPool)).id : 0)};
+        long initialDst = 0;
+        if (edit) {
+            for (Pool p : pools) {
+                if (p.id == editTx.dstPoolId) {
+                    initialDst = editTx.dstPoolId;
+                }
+            }
+        } else if (pools.size() >= 2) {
+            initialDst = pools.get((indexOfPool(pools, startPool) + 1) % pools.size()).id;
+        }
+        final long[] dstId = {initialDst};
+        final long[] categoryId = {edit ? editTx.categoryId : 0};
 
         final LinearLayout poolChips = Comp.row(a);
         final TextView[] poolChipViews = new TextView[pools.size()];
@@ -206,8 +233,12 @@ public class Sheets {
                 if (kind.equals(lastCatKind[0])) {
                     return;
                 }
+                // On the first build the preset category of an edited entry is kept;
+                // switching the type on purpose still starts from "none".
+                if (!lastCatKind[0].isEmpty()) {
+                    categoryId[0] = 0;
+                }
                 lastCatKind[0] = kind;
-                categoryId[0] = 0;
                 catChips.removeAllViews();
                 final List<Category> list = a.db.categories(kind, false);
                 final TextView[] catChipViews = new TextView[list.size() + 1];
@@ -249,6 +280,15 @@ public class Sheets {
                             });
                     addChip(catChips, catChipViews[index]);
                 }
+                if (categoryId[0] > 0) {
+                    for (int i = 0; i < list.size(); i++) {
+                        if (list.get(i).id == categoryId[0]) {
+                            stylePoolChip(a, catChipViews[0], false);
+                            stylePoolChip(a, catChipViews[i + 1], true);
+                            break;
+                        }
+                    }
+                }
             }
         };
         refreshCats0[0].run();
@@ -260,7 +300,7 @@ public class Sheets {
         preview.setPadding(0, Theme.dp(a, 10), 0, 0);
         content.addView(preview);
 
-        final long[] ts = {System.currentTimeMillis()};
+        final long[] ts = {edit ? editTx.ts : System.currentTimeMillis()};
         final LinearLayout[] dateHolder = new LinearLayout[1];
         dateHolder[0] = Comp.settingFlat(a, a.getString(R.string.field_date),
                 Text.date(a, ts[0]), new View.OnClickListener() {
@@ -285,13 +325,13 @@ public class Sheets {
         content.addView(dateHolder[0]);
 
         content.addView(Comp.label(a, a.getString(R.string.field_note)));
-        final EditText note = Comp.field(a, "", "", InputType.TYPE_CLASS_TEXT);
+        final EditText note = Comp.field(a, edit ? editTx.note : "", "", InputType.TYPE_CLASS_TEXT);
         content.addView(note);
 
         final LinearLayout payChips = Comp.row(a);
-        final boolean[] useCash = {false};
+        final boolean[] useCash = {edit && a.db.cashChildId(editTx.id) > 0};
         final TextView[] payViews = new TextView[2];
-        payViews[0] = Comp.chip(a, a.getString(R.string.payment_account), true,
+        payViews[0] = Comp.chip(a, a.getString(R.string.payment_account), !useCash[0],
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
@@ -300,7 +340,7 @@ public class Sheets {
                         stylePoolChip(a, payViews[1], false);
                     }
                 });
-        payViews[1] = Comp.chip(a, a.getString(R.string.payment_cash), false,
+        payViews[1] = Comp.chip(a, a.getString(R.string.payment_cash), useCash[0],
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
@@ -365,11 +405,11 @@ public class Sheets {
         });
 
         refreshTypes(a, types, typeChips, current[0]);
-        entrySync(a, current[0], typeBlocks, cashOn);
+        entrySync(a, current[0], typeBlocks, cashOn, !pools.isEmpty());
         refreshPreview0[0].run();
 
-        Sheet.show(a, a.getString(R.string.action_add_entry), content,
-                a.getString(R.string.action_save), new Dlg.Check() {
+        Sheet.show(a, a.getString(edit ? R.string.entry_edit_title : R.string.action_add_entry),
+                content, a.getString(R.string.action_save), new Dlg.Check() {
                     @Override
                     public boolean ok() {
                         Long value = parse(amount);
@@ -389,9 +429,26 @@ public class Sheets {
                         }
                         long catId = withCategory ? categoryId[0] : 0;
                         String noteText = note.getText().toString().trim();
-                        a.db.addEntry(current[0], value, sourceId, destId, catId, noteText, ts[0]);
-                        if ("expense".equals(current[0]) && useCash[0]) {
-                            a.db.addEntry("cash_out", value, 0, 0, 0, noteText, ts[0]);
+                        if (edit) {
+                            a.db.replaceEntry(editTx.id, current[0], value, sourceId, destId,
+                                    catId, noteText, ts[0]);
+                            long cashChild = a.db.cashChildId(editTx.id);
+                            boolean wantsCash = "expense".equals(current[0]) && useCash[0];
+                            if (wantsCash && cashChild > 0) {
+                                a.db.replaceEntry(cashChild, "cash_out", value, 0, 0, 0,
+                                        noteText, ts[0]);
+                            } else if (wantsCash) {
+                                a.db.addEntry("cash_out", value, 0, 0, 0, noteText, ts[0],
+                                        editTx.id);
+                            } else if (cashChild > 0) {
+                                a.db.deleteEntry(cashChild);
+                            }
+                        } else {
+                            long id = a.db.addEntry(current[0], value, sourceId, destId, catId,
+                                    noteText, ts[0]);
+                            if ("expense".equals(current[0]) && useCash[0]) {
+                                a.db.addEntry("cash_out", value, 0, 0, 0, noteText, ts[0], id);
+                            }
                         }
                         a.render();
                         return true;
@@ -406,16 +463,17 @@ public class Sheets {
         return block;
     }
 
-    private static void entrySync(Context c, String type, View[] blocks, boolean cashOn) {
+    private static void entrySync(Context c, String type, View[] blocks, boolean cashOn,
+                                  boolean hasPools) {
         boolean cash = "cash_in".equals(type) || "cash_out".equals(type);
         boolean income = "income".equals(type);
         boolean transfer = "transfer".equals(type);
         boolean withCategory = "expense".equals(type) || income;
-        blocks[0].setVisibility((cash || income) ? View.GONE : View.VISIBLE);
+        blocks[0].setVisibility((cash || income || !hasPools) ? View.GONE : View.VISIBLE);
         blocks[1].setVisibility(transfer ? View.VISIBLE : View.GONE);
         blocks[2].setVisibility(withCategory ? View.VISIBLE : View.GONE);
         blocks[3].setVisibility("expense".equals(type) && cashOn ? View.VISIBLE : View.GONE);
-        blocks[4].setVisibility("expense".equals(type) ? View.VISIBLE : View.GONE);
+        blocks[4].setVisibility("expense".equals(type) && hasPools ? View.VISIBLE : View.GONE);
     }
 
     private static void refreshTypes(Context c, String[] types, TextView[] chips, String active) {
@@ -459,6 +517,20 @@ public class Sheets {
         if (!tx.note.isEmpty()) {
             detail(a, content, a.getString(R.string.field_note), tx.note);
         }
+        TextView editButton = Comp.secondary(a, a.getString(R.string.action_edit),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (holder[0] != null) {
+                            holder[0].dismiss();
+                        }
+                        editEntry(a, tx);
+                    }
+                });
+        LinearLayout.LayoutParams editParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        editParams.topMargin = Theme.dp(a, 18);
+        content.addView(editButton, editParams);
         if ("cash_in".equals(tx.type) || "cash_out".equals(tx.type)) {
             TextView hint = Comp.muted(a, a.getString(R.string.tx_cash_note), 12);
             hint.setPadding(0, Theme.dp(a, 12), 0, 0);
@@ -470,8 +542,10 @@ public class Sheets {
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        Dlg.confirm(a, a.getString(R.string.action_delete),
-                                a.getString(R.string.tx_delete_confirm),
+                        String text = tx.poolId > 0 || tx.dstPoolId > 0
+                                ? a.getString(R.string.tx_delete_confirm)
+                                : a.getString(R.string.tx_delete_confirm_nopool);
+                        Dlg.confirm(a, a.getString(R.string.action_delete), text,
                                 a.getString(R.string.action_delete), new Dlg.Action() {
                                     @Override
                                     public void run() {
@@ -924,12 +998,20 @@ public class Sheets {
                             a.toast(a.getString(R.string.err_amount_invalid));
                             return false;
                         }
+                        boolean bookingChanged = edit && (f.amount != cents
+                                || f.poolId != poolId[0] || f.auto != mode[0]);
                         f.name = value;
                         f.amount = cents;
                         f.poolId = poolId[0];
                         f.auto = mode[0];
                         if (edit) {
                             a.db.updateFixed(f);
+                            if (bookingChanged && f.paidEntryId > 0) {
+                                // The old booking no longer matches: remove it and leave the
+                                // item open instead of keeping two different truths.
+                                a.db.deleteEntry(f.paidEntryId);
+                                a.db.clearFixedPaid(f.id);
+                            }
                         } else {
                             a.db.insertFixed(f);
                         }

@@ -240,7 +240,7 @@
     <string name="auto_reset_note">Pool reset to standard budget</string>
 
     <string name="saved_label">Saved</string>
-    <string name="confirm_delete_pool">Delete this pool and all of its entries?</string>
+    <string name="confirm_delete_pool">Delete this pool and all of its entries? Linked fixed costs stay and are unlinked from the pool.</string>
     <string name="confirm_delete_category">Delete this category? Existing entries keep their amounts.</string>
     <string name="confirm_delete_fixed">Delete this fixed cost?</string>
     <string name="currency_dialog_title">Currency</string>
@@ -374,6 +374,9 @@
     <string name="payment_cash">Cash</string>
     <string name="entry_preview">%1$s afterwards: %2$s left</string>
     <string name="entry_preview_hint">%1$s currently: %2$s</string>
+    <string name="entry_edit_title">Edit entry</string>
+    <string name="tx_delete_confirm_nopool">Delete this entry?</string>
+    <string name="records_no_pool">No pool</string>
     <string name="setup_fixed_exists">"%1$s" is already added.</string>
     <string name="setup_fixed_live">%1$s income - %2$s fixed costs = %3$s free for pools</string>
     <string name="setup_pool_live">Available %1$s · planned %2$s · buffer %3$s</string>

@@ -240,7 +240,7 @@
     <string name="auto_reset_note">Pool auf Standardbudget zurückgesetzt</string>
 
     <string name="saved_label">Gespart</string>
-    <string name="confirm_delete_pool">Diesen Pool mit allen Buchungen löschen?</string>
+    <string name="confirm_delete_pool">Diesen Pool mit allen Buchungen löschen? Verknüpfte Fixkosten bleiben erhalten und werden vom Pool getrennt.</string>
     <string name="confirm_delete_category">Diese Kategorie löschen? Beträge bestehender Buchungen bleiben erhalten.</string>
     <string name="confirm_delete_fixed">Diese Fixkosten löschen?</string>
     <string name="currency_dialog_title">Währung</string>
@@ -374,6 +374,9 @@
     <string name="payment_cash">Bargeld</string>
     <string name="entry_preview">%1$s danach: %2$s übrig</string>
     <string name="entry_preview_hint">%1$s aktuell: %2$s</string>
+    <string name="entry_edit_title">Buchung bearbeiten</string>
+    <string name="tx_delete_confirm_nopool">Diese Buchung löschen?</string>
+    <string name="records_no_pool">Ohne Pool</string>
     <string name="setup_fixed_exists">„%1$s“ ist bereits angelegt.</string>
     <string name="setup_fixed_live">%1$s Einkommen - %2$s Fixkosten = %3$s frei für Pools</string>
     <string name="setup_pool_live">Verfügbar %1$s · verplant %2$s · Puffer %3$s</string>

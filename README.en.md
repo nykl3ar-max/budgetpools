@@ -6,6 +6,16 @@ A budgeting app for Android that works without an account and without an interne
 
 **Download:** [latest version](https://github.com/nykl3ar-max/Budgetpools/releases/latest)
 
+## Version 2.1.0
+
+- “New entry” is the single entry point: expense, income, saving, transfer and cash in one sheet.
+- Entries can be edited; deleting one also removes its cash counterpart.
+- Expenses without a pool come straight from the free money: the start screen subtracts them, the list marks them “No pool”.
+- Deleting a pool keeps linked fixed costs and makes them open again; transfers are unwound on the surviving side.
+- Editing a fixed cost that was already booked removes the old booking instead of letting the two drift apart.
+- Calmer interface: neutral greys, one accent colour with white text, hairlines instead of stacked cards, slimmer sheets, no animated setup background.
+- A double tap on save no longer books twice. Existing data is kept (database v7).
+
 ## Version 2.0.0
 
 - A new interface from scratch: one accent colour, six type sizes, hairline cards instead of shadows, a single primary action per page.

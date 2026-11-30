@@ -223,22 +223,6 @@ public class MainActivity extends Activity {
             label.setPadding(0, Theme.dp(this, 4), 0, 0);
             item.addView(label);
 
-            // Aktiver Dot-Indicator
-            View activeDot = new View(this);
-            activeDot.setTag("active_dot_" + i);
-            android.graphics.drawable.GradientDrawable dotShape =
-                    new android.graphics.drawable.GradientDrawable();
-            dotShape.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-            dotShape.setColor(Theme.accent);
-            activeDot.setBackground(dotShape);
-            LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(
-                    Theme.dp(this, 5), Theme.dp(this, 5));
-            dotParams.gravity = Gravity.CENTER_HORIZONTAL;
-            dotParams.topMargin = Theme.dp(this, 3);
-            activeDot.setLayoutParams(dotParams);
-            activeDot.setVisibility(View.INVISIBLE);
-            item.addView(activeDot);
-
             item.setPadding(0, Theme.dp(this, 6), 0, Theme.dp(this, 2));
             item.setClickable(true);
             item.setOnClickListener(new View.OnClickListener() {
@@ -277,19 +261,10 @@ public class MainActivity extends Activity {
             boolean active = !categoriesOpen && tab == i;
             navLabels[i].setTextColor(active ? Theme.accent : Theme.muted);
             navLabels[i].setTypeface(active
-                    ? android.graphics.Typeface.DEFAULT_BOLD
+                    ? android.graphics.Typeface.create("sans-serif-medium",
+                            android.graphics.Typeface.NORMAL)
                     : android.graphics.Typeface.DEFAULT);
             navIcons[i].setColorFilter(active ? Theme.accent : Theme.muted);
-            // Dot-Indicator sichtbar/unsichtbar schalten und Farbe aktualisieren
-            LinearLayout item = (LinearLayout) navIcons[i].getParent();
-            if (item != null && item.getChildCount() > 2) {
-                View dotView = item.getChildAt(2);
-                if (dotView.getBackground() instanceof android.graphics.drawable.GradientDrawable) {
-                    ((android.graphics.drawable.GradientDrawable) dotView.getBackground())
-                            .setColor(Theme.accent);
-                }
-                dotView.setVisibility(active ? View.VISIBLE : View.INVISIBLE);
-            }
         }
     }
 

@@ -16,7 +16,7 @@ import java.util.List;
 public class Db extends SQLiteOpenHelper {
 
     private static final String NAME = "budgetpools.db";
-    private static final int VERSION = 6;
+    private static final int VERSION = 7;
     private static Db instance;
 
     private final Context ctx;
@@ -44,7 +44,8 @@ public class Db extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE entries ("
                 + "_id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, amount INTEGER NOT NULL,"
                 + " pool_id INTEGER NOT NULL DEFAULT 0, dst_pool_id INTEGER NOT NULL DEFAULT 0,"
-                + " category_id INTEGER NOT NULL DEFAULT 0, note TEXT, ts INTEGER NOT NULL, month_key TEXT)");
+                + " category_id INTEGER NOT NULL DEFAULT 0, note TEXT, ts INTEGER NOT NULL, month_key TEXT,"
+                + " parent_id INTEGER NOT NULL DEFAULT 0)");
         db.execSQL("CREATE TABLE fixed_costs ("
                 + "_id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, amount INTEGER NOT NULL,"
                 + " pool_id INTEGER NOT NULL DEFAULT 0, auto INTEGER NOT NULL DEFAULT -1, paid_month TEXT,"
@@ -81,6 +82,9 @@ public class Db extends SQLiteOpenHelper {
         if (oldVersion < 6) {
             db.execSQL("ALTER TABLE categories ADD COLUMN kind TEXT NOT NULL DEFAULT 'expense'");
             seedIncomeCategories(db);
+        }
+        if (oldVersion < 7) {
+            db.execSQL("ALTER TABLE entries ADD COLUMN parent_id INTEGER NOT NULL DEFAULT 0");
         }
     }
 
@@ -243,11 +247,36 @@ public class Db extends SQLiteOpenHelper {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {
-            ContentValues v = new ContentValues();
-            v.put("pool_id", 0);
-            db.update("fixed_costs", v, "pool_id=?", new String[]{Long.toString(id)});
+            // Transfers involving this pool must be unwound on the surviving side,
+            // otherwise the other pool would keep or lose money without a record.
+            try (Cursor c = db.rawQuery(
+                    "SELECT pool_id, dst_pool_id, amount FROM entries"
+                            + " WHERE type='transfer' AND (pool_id=? OR dst_pool_id=?)",
+                    new String[]{Long.toString(id), Long.toString(id)})) {
+                while (c.moveToNext()) {
+                    long source = c.getLong(0);
+                    long dest = c.getLong(1);
+                    long amount = c.getLong(2);
+                    if (source == id && dest != id) {
+                        addBalance(db, dest, -amount);
+                    } else if (dest == id && source != id) {
+                        addBalance(db, source, amount);
+                    }
+                }
+            }
+            // Cash bookings made for entries of this pool would stay orphaned.
+            db.delete("entries", "parent_id IN (SELECT _id FROM entries"
+                            + " WHERE pool_id=? OR dst_pool_id=?)",
+                    new String[]{Long.toString(id), Long.toString(id)});
             db.delete("entries", "pool_id=? OR dst_pool_id=?",
                     new String[]{Long.toString(id), Long.toString(id)});
+            // Linked fixed costs stay, but their booking just disappeared: they are
+            // open again for this month instead of pretending to be paid.
+            ContentValues v = new ContentValues();
+            v.put("pool_id", 0);
+            v.put("paid_month", "");
+            v.put("paid_entry_id", 0);
+            db.update("fixed_costs", v, "pool_id=?", new String[]{Long.toString(id)});
             db.delete("pools", "_id=?", new String[]{Long.toString(id)});
             db.setTransactionSuccessful();
         } finally {
@@ -287,6 +316,11 @@ public class Db extends SQLiteOpenHelper {
 
     public long addEntry(String type, long amount, long poolId, long dstPoolId, long categoryId,
                          String note, long ts) {
+        return addEntry(type, amount, poolId, dstPoolId, categoryId, note, ts, 0);
+    }
+
+    public long addEntry(String type, long amount, long poolId, long dstPoolId, long categoryId,
+                         String note, long ts, long parentId) {
         SQLiteDatabase db = getWritableDatabase();
         long id = 0;
         ContentValues v = new ContentValues();
@@ -297,6 +331,7 @@ public class Db extends SQLiteOpenHelper {
         v.put("category_id", categoryId);
         v.put("note", note);
         v.put("ts", ts);
+        v.put("parent_id", parentId);
         v.put("month_key", MonthEngine.key(ts, Prefs.monthStart(ctx)));
         db.beginTransaction();
         try {
@@ -334,22 +369,68 @@ public class Db extends SQLiteOpenHelper {
         }
         db.beginTransaction();
         try {
+            // A cash side belongs to its expense and goes with it.
+            db.delete("entries", "parent_id=?", new String[]{Long.toString(id)});
             db.delete("entries", "_id=?", new String[]{Long.toString(id)});
-            if ("expense".equals(t.type) || "saving".equals(t.type)) {
-                addBalance(db, t.poolId, t.amount);
-            } else if ("transfer".equals(t.type)) {
-                addBalance(db, t.poolId, t.amount);
-                addBalance(db, t.dstPoolId, -t.amount);
-            }
+            reverseEffect(db, t);
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();
         }
     }
 
+    /** Rewrites a booking in place: old effect out, new values and effect in. */
+    public void replaceEntry(long id, String type, long amount, long poolId, long dstPoolId,
+                             long categoryId, String note, long ts) {
+        Tx old = entry(id);
+        if (old == null) {
+            return;
+        }
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            reverseEffect(db, old);
+            ContentValues v = new ContentValues();
+            v.put("type", type);
+            v.put("amount", amount);
+            v.put("pool_id", poolId);
+            v.put("dst_pool_id", dstPoolId);
+            v.put("category_id", categoryId);
+            v.put("note", note);
+            v.put("ts", ts);
+            v.put("month_key", MonthEngine.key(ts, Prefs.monthStart(ctx)));
+            db.update("entries", v, "_id=?", new String[]{Long.toString(id)});
+            applyEffect(db, type, amount, poolId, dstPoolId);
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    private void reverseEffect(SQLiteDatabase db, Tx t) {
+        if ("expense".equals(t.type) || "saving".equals(t.type)) {
+            addBalance(db, t.poolId, t.amount);
+        } else if ("transfer".equals(t.type)) {
+            addBalance(db, t.poolId, t.amount);
+            addBalance(db, t.dstPoolId, -t.amount);
+        }
+    }
+
+    /** Cash side of an expense, 0 when it was paid from the account. */
+    public long cashChildId(long parentId) {
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT _id FROM entries WHERE parent_id=? AND type='cash_out' LIMIT 1",
+                new String[]{Long.toString(parentId)})) {
+            if (c.moveToFirst()) {
+                return c.getLong(0);
+            }
+        }
+        return 0;
+    }
+
     public Tx entry(long id) {
         try (Cursor c = getReadableDatabase().rawQuery(
-                "SELECT _id, type, amount, pool_id, dst_pool_id, category_id, note, ts, month_key"
+                "SELECT _id, type, amount, pool_id, dst_pool_id, category_id, note, ts, month_key, parent_id"
                         + " FROM entries WHERE _id=?", new String[]{Long.toString(id)})) {
             if (c.moveToFirst()) {
                 return readTx(c);
@@ -369,6 +450,7 @@ public class Db extends SQLiteOpenHelper {
         t.note = c.getString(6) == null ? "" : c.getString(6);
         t.ts = c.getLong(7);
         t.monthKey = c.getString(8);
+        t.parentId = c.getLong(9);
         return t;
     }
 
@@ -382,7 +464,8 @@ public class Db extends SQLiteOpenHelper {
     public List<Tx> entries(String filter, long poolId, String monthKey, int limit, String query) {
         List<Tx> out = new ArrayList<>();
         StringBuilder sql = new StringBuilder(
-                "SELECT _id, type, amount, pool_id, dst_pool_id, category_id, note, ts, month_key FROM entries WHERE 1=1");
+                "SELECT _id, type, amount, pool_id, dst_pool_id, category_id, note, ts, month_key, parent_id"
+                        + " FROM entries WHERE parent_id=0");
         List<String> args = new ArrayList<>();
         if ("expense".equals(filter)) {
             sql.append(" AND type='expense'");
@@ -437,6 +520,22 @@ public class Db extends SQLiteOpenHelper {
         try (Cursor c = getReadableDatabase().rawQuery(
                 "SELECT SUM(CASE WHEN type='cash_in' THEN amount WHEN type='cash_out' THEN -amount ELSE 0 END)"
                         + " FROM entries", null)) {
+            if (c.moveToFirst()) {
+                return c.getLong(0);
+            }
+        }
+        return 0;
+    }
+
+    /** Expenses booked without a pool, i.e. straight from the free money. */
+    public long directExpenses(String monthKey) {
+        String sql = "SELECT SUM(amount) FROM entries WHERE type='expense' AND pool_id=0";
+        String[] args = null;
+        if (monthKey != null && !monthKey.isEmpty()) {
+            sql += " AND month_key=?";
+            args = new String[]{monthKey};
+        }
+        try (Cursor c = getReadableDatabase().rawQuery(sql, args)) {
             if (c.moveToFirst()) {
                 return c.getLong(0);
             }

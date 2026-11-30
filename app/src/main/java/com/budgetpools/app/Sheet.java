@@ -78,11 +78,11 @@ public class Sheet {
         root.setClickable(true);
         GradientDrawable background = new GradientDrawable();
         background.setColor(Theme.surface);
-        float radius = Theme.dp(c, 22);
+        float radius = Theme.dp(c, 18);
         background.setCornerRadii(new float[]{radius, radius, radius, radius, 0, 0, 0, 0});
         root.setBackground(background);
         final int paddingLeft = Theme.dp(c, 20);
-        final int paddingTop = Theme.dp(c, 8);
+        final int paddingTop = Theme.dp(c, 6);
         final int paddingRight = Theme.dp(c, 20);
         final int paddingBottom = Theme.dp(c, 20);
         root.setPadding(paddingLeft, paddingTop, paddingRight, paddingBottom);
@@ -101,7 +101,7 @@ public class Sheet {
         root.addView(handle, handleParams);
 
         if (title != null && !title.isEmpty()) {
-            TextView heading = Comp.text(c, title, 22, Theme.text, true);
+            TextView heading = Comp.text(c, title, 20, Theme.text, true);
             heading.setPadding(0, Theme.dp(c, 14), 0, 0);
             root.addView(heading);
         }
@@ -111,22 +111,21 @@ public class Sheet {
         scroll.addView(body);
         LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        scrollParams.topMargin = Theme.dp(c, 10);
+        scrollParams.topMargin = Theme.dp(c, 8);
         root.addView(scroll, scrollParams);
 
         LinearLayout actions = Comp.row(c);
-        actions.setPadding(0, Theme.dp(c, 14), 0, 0);
+        actions.setPadding(0, Theme.dp(c, 16), 0, 0);
         if (withCancel) {
-            LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            cancelParams.rightMargin = Theme.dp(c, 8);
-            actions.addView(Comp.secondary(c, c.getString(R.string.action_cancel),
+            TextView cancel = Comp.link(c, c.getString(R.string.action_cancel), Theme.muted,
                     new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
                             dialog.dismiss();
                         }
-                    }), cancelParams);
+                    });
+            cancel.setPadding(Theme.dp(c, 2), Theme.dp(c, 12), Theme.dp(c, 14), Theme.dp(c, 12));
+            actions.addView(cancel);
         }
         if (neutral != null) {
             TextView neutralView = Comp.link(c, neutral, Theme.muted,
@@ -142,14 +141,22 @@ public class Sheet {
             neutralView.setPadding(Theme.dp(c, 8), Theme.dp(c, 10), Theme.dp(c, 8), Theme.dp(c, 10));
             actions.addView(neutralView);
         }
+        // One tap saves once: a double tap must not book the same entry twice.
+        final boolean[] busy = {false};
         actions.addView(Comp.primary(c, primary, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                if (busy[0]) {
+                    return;
+                }
+                busy[0] = true;
                 if (check == null || check.ok()) {
                     dialog.dismiss();
+                } else {
+                    busy[0] = false;
                 }
             }
-        }), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.25f));
+        }), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         root.addView(actions);
 
         dialog.setContentView(container);

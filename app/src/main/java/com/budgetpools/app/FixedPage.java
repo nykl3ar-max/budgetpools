@@ -59,7 +59,9 @@ public class FixedPage {
         actionsParams.topMargin = Theme.dp(a, 12);
         LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        left.rightMargin = Theme.dp(a, 8);
+        if (openCount > 0) {
+            left.rightMargin = Theme.dp(a, 8);
+        }
         actions.addView(Comp.primary(a, a.getString(R.string.fixed_new),
                 new View.OnClickListener() {
                     @Override
@@ -67,14 +69,16 @@ public class FixedPage {
                         Sheets.fixed(a, null);
                     }
                 }), left);
-        actions.addView(Comp.secondary(a, a.getString(R.string.action_pay_all),
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        payAllOpen(a);
-                    }
-                }), new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (openCount > 0) {
+            actions.addView(Comp.secondary(a, a.getString(R.string.action_pay_all),
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            payAllOpen(a);
+                        }
+                    }), new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
         col.addView(actions, actionsParams);
 
         LinearLayout ruleCard = Comp.card(a);

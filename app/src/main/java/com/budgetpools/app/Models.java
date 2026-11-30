@@ -26,6 +26,7 @@ class Tx {
     String note = "";
     long ts;
     String monthKey;
+    long parentId; // entry this one was booked with, e.g. the cash side of an expense
 }
 
 class FixedCost {

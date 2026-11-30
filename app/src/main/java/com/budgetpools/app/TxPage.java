@@ -65,6 +65,8 @@ public class TxPage {
                     .append(Text.poolName(a, tx.dstPoolId));
         } else if (tx.poolId > 0) {
             meta.append(Text.poolName(a, tx.poolId));
+        } else if ("expense".equals(tx.type) || "saving".equals(tx.type)) {
+            meta.append(a.getString(R.string.records_no_pool));
         } else if (!"cash_in".equals(tx.type) && !"cash_out".equals(tx.type)) {
             meta.append(Text.typeLabel(a, tx.type));
         }

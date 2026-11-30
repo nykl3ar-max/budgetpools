@@ -46,7 +46,7 @@ public class Comp {
         scroll.setBackgroundColor(Theme.bg);
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
-        col.setPadding(Theme.dp(c, 20), Theme.dp(c, 18), Theme.dp(c, 20), Theme.dp(c, 28));
+        col.setPadding(Theme.dp(c, 20), Theme.dp(c, 20), Theme.dp(c, 20), Theme.dp(c, 32));
         scroll.addView(col);
         return scroll;
     }
@@ -78,16 +78,18 @@ public class Comp {
     }
 
     public static TextView title(Context c, String value) {
-        return text(c, value, 32, Theme.text, true);
+        TextView t = text(c, value, 28, Theme.text, true);
+        t.setLetterSpacing(-0.015f);
+        return t;
     }
 
     public static TextView heading(Context c, String value) {
-        return text(c, value, 24, Theme.text, true);
+        return text(c, value, 20, Theme.text, true);
     }
 
     public static TextView section(Context c, String value) {
-        TextView t = text(c, value, 11.5f, Theme.muted, true);
-        t.setLetterSpacing(0.03f);
+        TextView t = text(c, value, 11, Theme.muted, true);
+        t.setLetterSpacing(0.08f);
         return t;
     }
 
@@ -106,7 +108,7 @@ public class Comp {
         LinearLayout box = col(c);
         TextView l = text(c, label, 11.5f, Theme.muted, false);
         box.addView(l);
-        TextView v = money(c, value, 17, color, true);
+        TextView v = money(c, value, 16, color, true);
         v.setPadding(0, Theme.dp(c, 5), Theme.dp(c, 4), 0);
         v.setMaxLines(1);
         if (android.os.Build.VERSION.SDK_INT >= 26) {
@@ -129,8 +131,8 @@ public class Comp {
 
     public static LinearLayout card(Context c) {
         LinearLayout l = col(c);
-        l.setBackground(shape(c, Theme.surface, 20, null));
-        l.setPadding(Theme.dp(c, 18), Theme.dp(c, 16), Theme.dp(c, 18), Theme.dp(c, 16));
+        l.setBackground(shape(c, Theme.surface, 14, null));
+        l.setPadding(Theme.dp(c, 16), Theme.dp(c, 14), Theme.dp(c, 16), Theme.dp(c, 14));
         return l;
     }
 
@@ -160,8 +162,8 @@ public class Comp {
     public static TextView primary(Context c, String value, View.OnClickListener click) {
         TextView t = text(c, value, 15.5f, Theme.onAccent, true);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(shape(c, Theme.accent, 16, null));
-        t.setMinHeight(Theme.dp(c, 52));
+        t.setBackground(shape(c, Theme.accent, 12, null));
+        t.setMinHeight(Theme.dp(c, 50));
         t.setPadding(Theme.dp(c, 20), Theme.dp(c, 14), Theme.dp(c, 20), Theme.dp(c, 14));
         t.setClickable(true);
         t.setOnClickListener(click);
@@ -172,8 +174,8 @@ public class Comp {
     public static TextView secondary(Context c, String value, View.OnClickListener click) {
         TextView t = text(c, value, 15.5f, Theme.text, false);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(shape(c, Theme.raised, 16, null));
-        t.setMinHeight(Theme.dp(c, 52));
+        t.setBackground(shape(c, android.graphics.Color.TRANSPARENT, 12, Theme.line));
+        t.setMinHeight(Theme.dp(c, 50));
         t.setPadding(Theme.dp(c, 20), Theme.dp(c, 14), Theme.dp(c, 20), Theme.dp(c, 14));
         t.setClickable(true);
         t.setOnClickListener(click);
@@ -192,9 +194,9 @@ public class Comp {
     public static TextView chip(Context c, String value, boolean active, View.OnClickListener click) {
         TextView t = text(c, value, 13, active ? Theme.onAccent : Theme.text, active);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(shape(c, active ? Theme.accent : Theme.raised, 20,
+        t.setBackground(shape(c, active ? Theme.accent : android.graphics.Color.TRANSPARENT, 8,
                 active ? null : Theme.line));
-        t.setPadding(Theme.dp(c, 14), Theme.dp(c, 8), Theme.dp(c, 14), Theme.dp(c, 8));
+        t.setPadding(Theme.dp(c, 12), Theme.dp(c, 7), Theme.dp(c, 12), Theme.dp(c, 7));
         if (click != null) {
             t.setClickable(true);
             t.setOnClickListener(click);
@@ -214,7 +216,7 @@ public class Comp {
         e.setSingleLine(true);
         e.setTextColor(Theme.text);
         e.setHintTextColor(Theme.faint);
-        e.setBackground(shape(c, Theme.raised, 14, null));
+        e.setBackground(shape(c, Theme.raised, 10, Theme.line));
         e.setPadding(Theme.dp(c, 14), Theme.dp(c, 12), Theme.dp(c, 14), Theme.dp(c, 12));
         e.setSelectAllOnFocus(true);
         return e;
@@ -269,9 +271,8 @@ public class Comp {
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         Switch toggle = new Switch(c);
         toggle.setChecked(checked);
-        toggle.setThumbTintList(ColorStateList.valueOf(checked ? Theme.accent : Theme.muted));
-        int track = checked ? (Theme.accent & 0x00FFFFFF) | 0x66000000 : Theme.line;
-        toggle.setTrackTintList(ColorStateList.valueOf(track));
+        toggle.setThumbTintList(ColorStateList.valueOf(checked ? 0xFFFFFFFF : Theme.muted));
+        toggle.setTrackTintList(ColorStateList.valueOf(checked ? Theme.accent : Theme.line));
         toggle.setOnCheckedChangeListener(listener);
         top.addView(toggle);
         box.addView(top);
@@ -311,7 +312,7 @@ public class Comp {
             @Override
             public boolean onTouch(View view, MotionEvent event) {
                 if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                    view.animate().alpha(0.72f).setDuration(90).start();
+                    view.animate().alpha(0.8f).setDuration(90).start();
                 } else if (event.getAction() == MotionEvent.ACTION_UP
                         || event.getAction() == MotionEvent.ACTION_CANCEL) {
                     view.animate().alpha(1f).setDuration(140).start();
@@ -323,11 +324,11 @@ public class Comp {
 
     public static void fadeIn(View v) {
         v.setAlpha(0f);
-        v.setTranslationY(Theme.dp(v.getContext(), 6));
+        v.setTranslationY(Theme.dp(v.getContext(), 4));
         v.animate()
                 .alpha(1f)
                 .translationY(0f)
-                .setDuration(260)
+                .setDuration(180)
                 .setInterpolator(new android.view.animation.PathInterpolator(0.22f, 1f, 0.36f, 1f))
                 .withLayer()
                 .start();

@@ -54,33 +54,34 @@ public class HomePage {
                 open.add(f);
             }
         }
-        final long free = available - reservedFixed - totalBudget;
+        // Expenses booked without a pool come straight out of the free money.
+        long directSpent = a.db.directExpenses(monthKey);
+        final long free = available - reservedFixed - totalBudget - directSpent;
         final long totalAvailable = available > 0 ? totalBalance + free : totalBalance;
         int days = Math.max(1, MonthEngine.remainingDays(a));
 
         LinearLayout col = Comp.col(a);
 
         // ------------------------------------------------------------- header
-        TextView hello = Comp.text(a, greeting(a), 26, Theme.text, true);
+        TextView hello = Comp.text(a, greeting(a), 24, Theme.text, true);
         col.addView(hello);
         TextView month = Comp.muted(a, MonthEngine.label(a) + " \u00B7 "
                 + a.getString(R.string.days_left, days), 12);
-        month.setPadding(0, Theme.dp(a, 6), 0, Theme.dp(a, 4));
+        month.setPadding(0, Theme.dp(a, 6), 0, 0);
         col.addView(month);
 
         // ------------------------------------------------------------- hero
-        LinearLayout hero = Comp.card(a);
-        TextView heroLabel = Comp.muted(a, a.getString(R.string.home_per_day), 12);
-        heroLabel.setPadding(0, 0, 0, Theme.dp(a, 4));
-        hero.addView(heroLabel);
+        // No card around the number: the page itself is the surface.
+        LinearLayout hero = Comp.col(a);
+        hero.addView(Comp.section(a, a.getString(R.string.home_per_day)));
         TextView big = Comp.money(a, Money.format(Math.max(0, totalAvailable) / days),
-                36, Theme.text, true);
+                38, Theme.text, true);
         big.setMaxLines(1);
         if (android.os.Build.VERSION.SDK_INT >= 26) {
-            big.setAutoSizeTextTypeUniformWithConfiguration(24, 36, 1,
+            big.setAutoSizeTextTypeUniformWithConfiguration(24, 38, 1,
                     android.util.TypedValue.COMPLEX_UNIT_SP);
         }
-        big.setPadding(0, Theme.dp(a, 6), 0, 0);
+        big.setPadding(0, Theme.dp(a, 10), 0, 0);
         hero.addView(big);
         TextView sub = Comp.muted(a, available > 0
                 ? a.getString(R.string.home_total_short, Money.format(totalAvailable))
@@ -89,11 +90,11 @@ public class HomePage {
         hero.addView(sub);
 
         if (!(available <= 0 && pools.isEmpty() && fixedTotal == 0)) {
-            LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Theme.dp(a, 1)));
-            dividerParams.topMargin = Theme.dp(a, 16);
             View divider = new View(a);
             divider.setBackgroundColor(Theme.line);
+            LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Theme.dp(a, 1)));
+            dividerParams.topMargin = Theme.dp(a, 18);
             hero.addView(divider, dividerParams);
 
             LinearLayout stats = Comp.row(a);
@@ -111,7 +112,7 @@ public class HomePage {
         }
         LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        heroParams.topMargin = Theme.dp(a, 16);
+        heroParams.topMargin = Theme.dp(a, 22);
         col.addView(hero, heroParams);
 
         // ---------------------------------------------------------- actions
@@ -199,26 +200,36 @@ public class HomePage {
             }
             card.addView(head);
 
+            View divider = Comp.divider(a);
+            LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Theme.dp(a, 1)));
+            dividerParams.topMargin = Theme.dp(a, 14);
+            card.addView(divider, dividerParams);
+
             LinearLayout cashActions = Comp.row(a);
-            cashActions.setPadding(0, Theme.dp(a, 14), 0, 0);
-            LinearLayout.LayoutParams cashParams = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            cashParams.rightMargin = Theme.dp(a, 8);
-            cashActions.addView(Comp.secondary(a, a.getString(R.string.home_cash_in),
+            cashActions.setPadding(0, Theme.dp(a, 6), 0, 0);
+            TextView cashIn = Comp.link(a, a.getString(R.string.home_cash_in), Theme.accent,
                     new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
                             Sheets.entry(a, 0, "cash_in");
                         }
-                    }), cashParams);
-            cashActions.addView(Comp.secondary(a, a.getString(R.string.home_cash_out),
+                    });
+            cashIn.setGravity(android.view.Gravity.CENTER);
+            cashIn.setPadding(0, Theme.dp(a, 12), 0, Theme.dp(a, 12));
+            TextView cashOut = Comp.link(a, a.getString(R.string.home_cash_out), Theme.accent,
                     new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
                             Sheets.entry(a, 0, "cash_out");
                         }
-                    }), new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                    });
+            cashOut.setGravity(android.view.Gravity.CENTER);
+            cashOut.setPadding(0, Theme.dp(a, 12), 0, Theme.dp(a, 12));
+            cashActions.addView(cashIn, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            cashActions.addView(cashOut, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             card.addView(cashActions);
             col.addView(card);
         }
@@ -256,41 +267,32 @@ public class HomePage {
 
     private static View poolRow(final MainActivity a, final Pool pool) {
         LinearLayout box = Comp.col(a);
-        box.setPadding(0, Theme.dp(a, 12), 0, Theme.dp(a, 12));
+        box.setPadding(0, Theme.dp(a, 14), 0, Theme.dp(a, 14));
 
         int poolColor = pool.color == 0 ? Theme.accent : pool.color;
         LinearLayout top = Comp.row(a);
-        View dot = Comp.dot(a, poolColor, 9);
-        LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(
-                Theme.dp(a, 9), Theme.dp(a, 9));
-        dotParams.rightMargin = Theme.dp(a, 9);
-        top.addView(dot, dotParams);
-
         TextView name = Comp.text(a, pool.name, 15, Theme.text, true);
         name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         top.addView(name, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         top.addView(Comp.money(a, Money.format(pool.balance), 15,
                 Theme.spentColor(pool.balance, pool.budget), true));
         box.addView(top);
 
-        LinearLayout sub = Comp.row(a);
-        sub.setPadding(0, Theme.dp(a, 4), 0, 0);
-        int pct = Theme.percent(pool.balance, pool.budget);
-        sub.addView(Comp.muted(a, a.getString(R.string.percent_spent,
-                        pct + " %"), 11.5f),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        // A label only when it matters; the bar carries the rest.
         int status = Theme.statusRes(pool.balance, pool.budget);
         if (status != 0) {
-            sub.addView(Comp.text(a, a.getString(status), 11.5f,
-                    Theme.spentColor(pool.balance, pool.budget), true));
+            TextView note = Comp.text(a, a.getString(status), 11.5f,
+                    Theme.spentColor(pool.balance, pool.budget), false);
+            note.setPadding(0, Theme.dp(a, 4), 0, 0);
+            box.addView(note);
         }
-        box.addView(sub);
 
-        View bar = Comp.progress(a, pool.balance, pool.budget, poolColor, 4);
+        View bar = Comp.progress(a, pool.balance, pool.budget, poolColor, 3);
         LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(a, 4));
-        progressParams.topMargin = Theme.dp(a, 8);
+                ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(a, 3));
+        progressParams.topMargin = Theme.dp(a, 10);
         box.addView(bar, progressParams);
 
         box.setClickable(true);
