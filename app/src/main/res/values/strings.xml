@@ -241,7 +241,7 @@
     <string name="update_none">You are using the latest version (%1$s).</string>
     <string name="update_offline">No internet connection. The update check is not possible right now.</string>
     <string name="update_unavailable">Release information could not be read (HTTP %1$d). The repository is not publicly reachable.</string>
-    <string name="update_download">Open release page</string>
+    <string name="update_open_release">Open release page</string>
     <string name="update_untrusted_source">The update source is not trusted. Nothing was opened.</string>
     <string name="update_open_failed">The release page could not be opened.</string>
     <string name="update_title">Update</string>
@@ -314,7 +314,6 @@
     <string name="advanced">More options</string>
     <string name="pool_setup_title">Your pools</string>
     <string name="pool_setup_hint">Enter how much you want to spend per purpose. Leave a field empty to skip it.</string>
-    <string name="update_install">Download and install</string>
     <string name="setup_step_of">Step %1$d of %2$d</string>
     <string name="setup_step_income">Income</string>
     <string name="setup_step_fixed">Fixed costs</string>

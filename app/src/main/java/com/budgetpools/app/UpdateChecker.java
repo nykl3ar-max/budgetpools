@@ -30,9 +30,7 @@ import java.util.UUID;
 public class UpdateChecker {
 
     /** The public main repository carries the app and its release assets. */
-    private static final String[] REPOS = {
-            "nykl3ar-max/Budgetpools"
-    };
+    private static final String REPOSITORY = "nykl3ar-max/Budgetpools";
 
     static final String CHANNEL = "updates";
     static final int NOTIFICATION_ID = 3201;
@@ -124,18 +122,7 @@ public class UpdateChecker {
     }
 
     private static Result fetch() {
-        Result last = new Result();
-        for (String repo : REPOS) {
-            Result result = fetchRepo(repo);
-            if (result.offline) {
-                return result;
-            }
-            if (result.status == 200) {
-                return result;
-            }
-            last = result;
-        }
-        return last;
+        return fetchRepo(REPOSITORY);
     }
 
     private static Result fetchRepo(String repo) {
@@ -202,7 +189,7 @@ public class UpdateChecker {
         }
         Prefs.setUpdateLastCheck(a, System.currentTimeMillis());
         Dlg.confirm(a, title, a.getString(R.string.update_available, result.tag, installed),
-                a.getString(R.string.update_download), new Dlg.Action() {
+                a.getString(R.string.update_open_release), new Dlg.Action() {
                     @Override
                     public void run() {
                         openRelease(a, result.releaseUrl);
@@ -251,8 +238,8 @@ public class UpdateChecker {
             if (c instanceof MainActivity) {
                 final MainActivity activity = (MainActivity) c;
                 Dlg.confirm(activity, activity.getString(R.string.update_title),
-                        activity.getString(R.string.notif_update_body, tag),
-                        activity.getString(R.string.update_download), new Dlg.Action() {
+                                                    activity.getString(R.string.notif_update_body, tag),
+                            activity.getString(R.string.update_open_release), new Dlg.Action() {
                             @Override
                             public void run() {
                                 check(activity);

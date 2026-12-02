@@ -205,7 +205,7 @@
     <string name="update_none">Używasz najnowszej wersji (%1$s).</string>
     <string name="update_offline">Brak połączenia z internetem. Sprawdzenie aktualizacji nie jest teraz możliwe.</string>
     <string name="update_unavailable">Nie udało się odczytać informacji o wydaniu (HTTP %1$d). Repozytorium nie jest publicznie dostępne.</string>
-    <string name="update_download">Otwórz stronę wydania</string>
+    <string name="update_open_release">Otwórz stronę wydania</string>
     <string name="update_untrusted_source">Źródło aktualizacji nie jest zaufane. Nic nie zostało otwarte.</string>
     <string name="update_open_failed">Nie można otworzyć strony wydania.</string>
     <string name="update_title">Aktualizacja</string>
@@ -268,7 +268,6 @@
     <string name="advanced">Więcej opcji</string>
     <string name="pool_setup_title">Twoje pule</string>
     <string name="pool_setup_hint">Wpisz, ile chcesz wydać na dane przeznaczenie. Puste pole zostanie pominięte.</string>
-    <string name="update_install">Pobierz i zainstaluj</string>
     <string name="setup_step_of">Krok %1$d z %2$d</string>
     <string name="setup_step_income">Dochód</string>
     <string name="setup_step_fixed">Koszty stałe</string>
