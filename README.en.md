@@ -21,4 +21,4 @@ A simple budgeting app for Android. Split your monthly money into pools and book
 
 ## Updates
 
-The latest versions are available under [releases](https://github.com/nykl3ar-max/Budgetpools/releases). The app can check for updates in settings and then opens the release page. Download and install the APK manually there. Android/Play Protect may warn about unknown signatures.
+The latest versions are available under [releases](https://github.com/nykl3ar-max/Budgetpools/releases). The app can check for updates in settings and then opens the release page. Download and install the APK manually there. Android/Play Protect may warn about or block unknown signatures.
