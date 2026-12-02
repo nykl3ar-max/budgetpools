@@ -241,11 +241,10 @@
     <string name="update_none">Du nutzt bereits die aktuelle Version (%1$s).</string>
     <string name="update_offline">Keine Internetverbindung. Die Update-Prüfung ist derzeit nicht möglich.</string>
     <string name="update_unavailable">Release-Informationen konnten nicht gelesen werden (HTTP %1$d). Das Repository ist nicht öffentlich erreichbar.</string>
-    <string name="update_download">Herunterladen</string>
+    <string name="update_download">Release-Seite öffnen</string>
     <string name="update_later">Später</string>
-    <string name="update_no_asset">Das Release enthält keine APK-Datei.</string>
-    <string name="update_untrusted_source">Die Update-Quelle ist nicht vertrauenswürdig. Es wurde nichts installiert.</string>
-    <string name="update_verify_failed">Das Update konnte nicht verifiziert werden. Es wurde nichts installiert.</string>
+    <string name="update_untrusted_source">Die Update-Quelle ist nicht vertrauenswürdig. Es wurde nichts geöffnet.</string>
+    <string name="update_open_failed">Die Release-Seite konnte nicht geöffnet werden.</string>
     <string name="update_title">Update</string>
 
     <!-- Reset -->
@@ -421,7 +420,7 @@
     <string name="notif_update_channel">Updates</string>
     <string name="notif_update_channel_desc">Meldet neue Versionen von Budgetpools.</string>
     <string name="notif_update_title">Update verfügbar</string>
-    <string name="notif_update_body">Version %1$s ist verfügbar. Antippen, um sie zu laden und zu installieren.</string>
+    <string name="notif_update_body">Version %1$s ist verfügbar. Antippen, um die Release-Seite zu öffnen.</string>
     <string name="setup_intro_name">Hallo %1$s, in vier Schritten steht dein Monat.</string>
     <string name="home_tip_low">%1$s wird knapp: noch %2$s übrig.</string>
     <string name="home_total_short">Gesamt verfügbar: %1$s</string>

@@ -17,7 +17,7 @@ A simple budgeting app for Android. Split your monthly money into pools and book
 - Financial data stays on the device.
 - Android backup and device transfer are disabled.
 - The update check is optional and off by default.
-- Updates are verified before installation.
+- The app does not download APKs; it opens the GitHub release page.
 
 ## Updates
 

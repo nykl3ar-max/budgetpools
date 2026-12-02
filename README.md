@@ -17,7 +17,7 @@ Ein einfacher Budgetplaner für Android. Du verteilst dein Monatsgeld auf Pools 
 - Finanzdaten bleiben auf dem Gerät.
 - Android-Backups und Geräteübertragung sind deaktiviert.
 - Die Update-Prüfung ist optional und standardmäßig aus.
-- Updates werden vor der Installation geprüft.
+- Die App lädt keine APKs herunter; sie öffnet die GitHub-Release-Seite.
 
 ## Updates
 

@@ -241,11 +241,10 @@
     <string name="update_none">You are using the latest version (%1$s).</string>
     <string name="update_offline">No internet connection. The update check is not possible right now.</string>
     <string name="update_unavailable">Release information could not be read (HTTP %1$d). The repository is not publicly reachable.</string>
-    <string name="update_download">Download</string>
+    <string name="update_download">Open release page</string>
     <string name="update_later">Later</string>
-    <string name="update_no_asset">The release does not contain an APK file.</string>
-    <string name="update_untrusted_source">The update source is not trusted. Nothing was installed.</string>
-    <string name="update_verify_failed">The update could not be verified. Nothing was installed.</string>
+    <string name="update_untrusted_source">The update source is not trusted. Nothing was opened.</string>
+    <string name="update_open_failed">The release page could not be opened.</string>
     <string name="update_title">Update</string>
 
     <!-- Reset -->
@@ -421,7 +420,7 @@
     <string name="notif_update_channel">Updates</string>
     <string name="notif_update_channel_desc">Announces new Budgetpools versions.</string>
     <string name="notif_update_title">Update available</string>
-    <string name="notif_update_body">Version %1$s is available. Tap to download and install it.</string>
+    <string name="notif_update_body">Version %1$s is available. Tap to open the release page.</string>
     <string name="setup_intro_name">Hello %1$s, four steps and your month is planned.</string>
     <string name="home_tip_low">%1$s is running low: %2$s left.</string>
     <string name="home_total_short">Available in total: %1$s</string>

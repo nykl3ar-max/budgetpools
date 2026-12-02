@@ -169,7 +169,6 @@ public class MainActivity extends Activity {
         if (content == null || locked) {
             return;
         }
-        UpdateChecker.resumePendingInstall(this);
         handleUpdateIntent();
         if (!Prefs.onboarded(this) && !setupActive) {
             showSetup();
@@ -567,7 +566,6 @@ public class MainActivity extends Activity {
                 unlocked = true;
                 render();
                 showCurrencyNotice();
-                UpdateChecker.resumePendingInstall(this);
                 handleUpdateIntent();
             } else {
                 showLock();
