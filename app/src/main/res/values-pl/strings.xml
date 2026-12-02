@@ -206,7 +206,6 @@
     <string name="update_offline">Brak połączenia z internetem. Sprawdzenie aktualizacji nie jest teraz możliwe.</string>
     <string name="update_unavailable">Nie udało się odczytać informacji o wydaniu (HTTP %1$d). Repozytorium nie jest publicznie dostępne.</string>
     <string name="update_download">Otwórz stronę wydania</string>
-    <string name="update_later">Później</string>
     <string name="update_untrusted_source">Źródło aktualizacji nie jest zaufane. Nic nie zostało otwarte.</string>
     <string name="update_open_failed">Nie można otworzyć strony wydania.</string>
     <string name="update_title">Aktualizacja</string>
@@ -270,12 +269,6 @@
     <string name="pool_setup_title">Twoje pule</string>
     <string name="pool_setup_hint">Wpisz, ile chcesz wydać na dane przeznaczenie. Puste pole zostanie pominięte.</string>
     <string name="update_install">Pobierz i zainstaluj</string>
-    <string name="update_downloading">Pobieranie aktualizacji</string>
-    <string name="update_download_failed">Pobieranie nie powiodło się: %1$s</string>
-    <string name="update_permission_title">Instalacja niedozwolona</string>
-    <string name="update_permission_body">Zezwól Budgetpools na instalowanie aplikacji w ustawieniach urządzenia i spróbuj ponownie.</string>
-    <string name="update_permission_open">Otwórz ustawienia</string>
-    <string name="update_install_failed">Nie udało się otworzyć instalatora: %1$s</string>
     <string name="setup_step_of">Krok %1$d z %2$d</string>
     <string name="setup_step_income">Dochód</string>
     <string name="setup_step_fixed">Koszty stałe</string>
@@ -347,7 +340,6 @@
     <string name="home_total_budget">Budżet całkowity w tym miesiącu</string>
     <string name="home_no_income_hint">Wpisz dochód, aby zobaczyć, ile środków jest jeszcze wolnych.</string>
     <string name="home_overplanned">Pule są zaplanowane powyżej dochodu.</string>
-    <string name="update_downloading_percent">Pobieranie aktualizacji… %1$d %%</string>
     <string name="pool_goal_label">Cel oszczędności</string>
     <string name="pool_goal_line">zaoszczędzono %1$s z %2$s</string>
     <string name="preset_drugstore">Drogeria</string>

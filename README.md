@@ -21,4 +21,4 @@ Ein einfacher Budgetplaner für Android. Du verteilst dein Monatsgeld auf Pools 
 
 ## Updates
 
-Die neuesten Versionen stehen unter [Releases](https://github.com/nykl3ar-max/Budgetpools/releases). In den Einstellungen kann die App nach Updates suchen.
+Die neuesten Versionen stehen unter [Releases](https://github.com/nykl3ar-max/Budgetpools/releases). In den Einstellungen kann die App nach Updates suchen und öffnet dann die Release-Seite. Die APK wird dort manuell geladen und installiert.

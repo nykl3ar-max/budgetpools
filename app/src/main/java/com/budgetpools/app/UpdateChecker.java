@@ -31,8 +31,7 @@ public class UpdateChecker {
 
     /** The public main repository carries the app and its release assets. */
     private static final String[] REPOS = {
-            "nykl3ar-max/Budgetpools",
-            "nykl3ar-max/Budgetpools-releases"
+            "nykl3ar-max/Budgetpools"
     };
 
     static final String CHANNEL = "updates";
