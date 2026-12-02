@@ -9,6 +9,7 @@ public class Prefs {
 
     public static final String LANG = "lang";
     public static final String CURRENCY = "currency";
+    public static final String CURRENCY_NOTICE = "currency_notice";
     public static final String NAME = "name";
     public static final String THEME = "theme";
     public static final String MONTH_START = "month_start";
@@ -16,21 +17,20 @@ public class Prefs {
     public static final String INCOME_AMOUNT = "income_amount";
     public static final String AUTO_FIXED = "auto_fixed";
     public static final String ROLLOVER = "rollover";
-    public static final String TOTAL_COLOR = "total_color";
     public static final String LAST_MONTH = "last_month";
+    public static final String INCOME_BOOKED_MONTH = "income_booked_month";
     public static final String ONBOARDED = "onboarded";
     public static final String LOCK = "lock";
     public static final String REMIND_FIXED = "remind_fixed";
     public static final String REMIND_DAILY = "remind_daily";
     public static final String UPDATE_INTERVAL = "update_interval";
     public static final String UPDATE_LAST_CHECK = "update_last_check";
+    public static final String UPDATE_NOTIFIED_VERSION = "update_notified_version";
+    public static final String UPDATE_INTENT_TOKEN = "update_intent_token";
     public static final String HINT_HOME = "hint_home";
-    public static final String START_WIDGETS = "start_widgets";
     public static final String CASH_ENABLED = "cash_enabled";
-    public static final String ACCENT = "accent";
-    public static final String COMPACT = "compact";
-
-    public static final String DEFAULT_WIDGETS = "overview,actions,pools,tasks,cash,activity";
+    public static final String HOME_LAYOUT = "home_layout";
+    public static final String HOME_WIDGETS = "home_widgets";
 
     /** The app always starts in German, independent of the system language. */
     public static String lang(Context c) {
@@ -58,7 +58,27 @@ public class Prefs {
     }
 
     public static void setCurrency(Context c, String code) {
-        Db.get(c).put(CURRENCY, code);
+        boolean supported = Money.isSupported(code);
+        Db.get(c).put(CURRENCY, supported ? code : "EUR");
+        // An explicit supported choice supersedes a pending migration notice.
+        if (supported) {
+            clearCurrencyNotice(c);
+        }
+    }
+
+    /** A retired currency code waiting to be disclosed after startup. */
+    public static String currencyNotice(Context c) {
+        return Db.get(c).get(CURRENCY_NOTICE, "");
+    }
+
+    public static void setCurrencyNotice(Context c, String code) {
+        if (code != null && !code.isEmpty()) {
+            Db.get(c).put(CURRENCY_NOTICE, code);
+        }
+    }
+
+    public static void clearCurrencyNotice(Context c) {
+        Db.get(c).put(CURRENCY_NOTICE, "");
     }
 
     public static String name(Context c) {
@@ -124,21 +144,21 @@ public class Prefs {
         Db.get(c).putBool(ROLLOVER, value);
     }
 
-    public static int totalColor(Context c) {
-        long v = Db.get(c).getLong(TOTAL_COLOR, 0xFF4C6FFF);
-        return (int) v;
-    }
-
-    public static void setTotalColor(Context c, int color) {
-        Db.get(c).putLong(TOTAL_COLOR, color);
-    }
-
     public static String lastMonth(Context c) {
         return Db.get(c).get(LAST_MONTH, "");
     }
 
     public static void setLastMonth(Context c, String key) {
         Db.get(c).put(LAST_MONTH, key);
+    }
+
+    /** Financial month in which the fixed income was written to the ledger. */
+    public static String incomeBookedMonth(Context c) {
+        return Db.get(c).get(INCOME_BOOKED_MONTH, "");
+    }
+
+    public static void setIncomeBookedMonth(Context c, String key) {
+        Db.get(c).put(INCOME_BOOKED_MONTH, key == null ? "" : key);
     }
 
     public static boolean onboarded(Context c) {
@@ -165,9 +185,9 @@ public class Prefs {
         Db.get(c).putBool(REMIND_FIXED, value);
     }
 
-    /** daily, weekly, monthly or never. */
+    /** daily, weekly, monthly or never. Network access is opt-in. */
     public static String updateInterval(Context c) {
-        return Db.get(c).get(UPDATE_INTERVAL, "weekly");
+        return Db.get(c).get(UPDATE_INTERVAL, "never");
     }
 
     public static void setUpdateInterval(Context c, String value) {
@@ -182,21 +202,30 @@ public class Prefs {
         Db.get(c).putLong(UPDATE_LAST_CHECK, value);
     }
 
+    /** The release tag already announced, so an interval check does not repeat it. */
+    public static String updateNotifiedVersion(Context c) {
+        return Db.get(c).get(UPDATE_NOTIFIED_VERSION, "");
+    }
+
+    public static void setUpdateNotifiedVersion(Context c, String tag) {
+        Db.get(c).put(UPDATE_NOTIFIED_VERSION, tag == null ? "" : tag);
+    }
+
+    /** One-time token so only our own notification can open the update flow. */
+    public static String updateIntentToken(Context c) {
+        return Db.get(c).get(UPDATE_INTENT_TOKEN, "");
+    }
+
+    public static void setUpdateIntentToken(Context c, String token) {
+        Db.get(c).put(UPDATE_INTENT_TOKEN, token == null ? "" : token);
+    }
+
     public static boolean hintHome(Context c) {
         return Db.get(c).getBool(HINT_HOME, false);
     }
 
     public static void setHintHome(Context c, boolean value) {
         Db.get(c).putBool(HINT_HOME, value);
-    }
-
-    public static String startWidgets(Context c) {
-        String value = Db.get(c).get(START_WIDGETS, DEFAULT_WIDGETS);
-        return value == null ? DEFAULT_WIDGETS : value;
-    }
-
-    public static void setStartWidgets(Context c, String value) {
-        Db.get(c).put(START_WIDGETS, value);
     }
 
     public static boolean cashEnabled(Context c) {
@@ -207,21 +236,23 @@ public class Prefs {
         Db.get(c).putBool(CASH_ENABLED, value);
     }
 
-    public static int accent(Context c) {
-        return Tokens.accentIndex(Db.get(c).get(ACCENT, Tokens.ACCENT_KEYS[0]));
+    /** ledger, cards, focus or custom. */
+    public static String homeLayout(Context c) {
+        return HomeLayout.fromKey(Db.get(c).get(HOME_LAYOUT,
+                HomeLayout.LEDGER.key)).key;
     }
 
-    public static void setAccent(Context c, int index) {
-        int safe = Math.max(0, Math.min(Tokens.ACCENT_KEYS.length - 1, index));
-        Db.get(c).put(ACCENT, Tokens.ACCENT_KEYS[safe]);
+    public static void setHomeLayout(Context c, String value) {
+        Db.get(c).put(HOME_LAYOUT, HomeLayout.fromKey(value).key);
     }
 
-    public static boolean compact(Context c) {
-        return Db.get(c).getBool(COMPACT, false);
+    /** Ordered widget keys in key:enabled form; empty means all defaults. */
+    public static String homeWidgets(Context c) {
+        return Db.get(c).get(HOME_WIDGETS, "");
     }
 
-    public static void setCompact(Context c, boolean value) {
-        Db.get(c).putBool(COMPACT, value);
+    public static void setHomeWidgets(Context c, String value) {
+        Db.get(c).put(HOME_WIDGETS, value == null ? "" : value);
     }
 
     public static boolean remindDaily(Context c) {

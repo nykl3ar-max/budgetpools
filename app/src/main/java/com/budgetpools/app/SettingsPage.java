@@ -66,7 +66,21 @@ public class SettingsPage {
                     }
                 }));
         general.addView(Comp.divider(a));
-        general.addView(accentRow(a));
+        general.addView(Comp.setting(a, a.getString(R.string.settings_layout),
+                layoutLabel(a), new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        Sheets.layout(a);
+                    }
+                }));
+        general.addView(Comp.divider(a));
+        general.addView(Comp.setting(a, a.getString(R.string.settings_customize_home),
+                a.getString(R.string.settings_customize_value), new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        a.openHomeWidgets();
+                    }
+                }));
         general.addView(Comp.divider(a));
         general.addView(Comp.setting(a, a.getString(R.string.settings_month_start),
                 a.getString(R.string.settings_month_start_value, Prefs.monthStart(a)),
@@ -92,6 +106,7 @@ public class SettingsPage {
                             }
                         }
                         Prefs.setLock(a, checked);
+                        a.applyPrivacyFlags();
                     }
                 }));
         col.addView(general);
@@ -101,9 +116,9 @@ public class SettingsPage {
         LinearLayout plan = Comp.card(a);
         plan.setPadding(Theme.dp(a, 4), Theme.dp(a, 2), Theme.dp(a, 4), Theme.dp(a, 2));
         String incomeValue = "fixed".equals(Prefs.incomeMode(a))
-                ? a.getString(R.string.settings_income_fixed) + " \u00B7 "
+                ? a.getString(R.string.settings_income_fixed_short) + " \u00B7 "
                 + Money.format(Prefs.incomeAmount(a))
-                : a.getString(R.string.settings_income_manual);
+                : a.getString(R.string.settings_income_manual_short);
         plan.addView(Comp.setting(a, a.getString(R.string.settings_income), incomeValue,
                 new View.OnClickListener() {
                     @Override
@@ -194,7 +209,7 @@ public class SettingsPage {
                                 a.getString(R.string.update_never)
                         };
                         String current = Prefs.updateInterval(a);
-                        int selected = 1;
+                        int selected = 3;
                         for (int i = 0; i < codes.length; i++) {
                             if (codes[i].equals(current)) {
                                 selected = i;
@@ -233,38 +248,8 @@ public class SettingsPage {
         return scroll;
     }
 
-    private static View accentRow(final MainActivity a) {
-        LinearLayout row = Comp.row(a);
-        row.setMinimumHeight(Theme.dp(a, 54));
-        row.setPadding(Theme.dp(a, 16), Theme.dp(a, 12), Theme.dp(a, 16), Theme.dp(a, 12));
-        row.addView(Comp.text(a, a.getString(R.string.settings_accent), 15, Theme.text, false),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        for (int i = 0; i < 4; i++) {
-            final int index = i;
-            View dot = new View(a);
-            android.graphics.drawable.GradientDrawable shape =
-                    new android.graphics.drawable.GradientDrawable();
-            shape.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-            shape.setColor(Theme.accentAt(index, Theme.dark));
-            if (Prefs.accent(a) == index) {
-                shape.setStroke(Theme.dp(a, 2), Theme.text);
-            }
-            dot.setBackground(shape);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    Theme.dp(a, 24), Theme.dp(a, 24));
-            params.leftMargin = Theme.dp(a, 10);
-            dot.setLayoutParams(params);
-            dot.setClickable(true);
-            dot.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Prefs.setAccent(a, index);
-                    a.applyLookAndFeel();
-                }
-            });
-            row.addView(dot);
-        }
-        return row;
+    private static String layoutLabel(MainActivity a) {
+        return HomeLayout.fromKey(Prefs.homeLayout(a)).label(a);
     }
 
     private static View resetRow(final MainActivity a) {
@@ -289,13 +274,13 @@ public class SettingsPage {
         if ("daily".equals(value)) {
             return a.getString(R.string.update_daily);
         }
+        if ("weekly".equals(value)) {
+            return a.getString(R.string.update_weekly);
+        }
         if ("monthly".equals(value)) {
             return a.getString(R.string.update_monthly);
         }
-        if ("never".equals(value)) {
-            return a.getString(R.string.update_never);
-        }
-        return a.getString(R.string.update_weekly);
+        return a.getString(R.string.update_never);
     }
 
     private static void confirmReset(final MainActivity a) {

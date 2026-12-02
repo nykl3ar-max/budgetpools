@@ -2,15 +2,17 @@ package com.budgetpools.app;
 
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
- * Local SQLite storage. The app never sends data anywhere, so this is the
+ * Local SQLite storage. No financial data leaves the device; this is the
  * single source of truth for pools, entries, fixed costs and settings.
  */
 public class Db extends SQLiteOpenHelper {
@@ -314,6 +316,18 @@ public class Db extends SQLiteOpenHelper {
 
     // ----------------------------------------------------------------- entries
 
+    /** Runs a group of writes as one transaction; nested addEntry calls participate. */
+    public void transaction(Runnable body) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            body.run();
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
     public long addEntry(String type, long amount, long poolId, long dstPoolId, long categoryId,
                          String note, long ts) {
         return addEntry(type, amount, poolId, dstPoolId, categoryId, note, ts, 0);
@@ -370,6 +384,13 @@ public class Db extends SQLiteOpenHelper {
         db.beginTransaction();
         try {
             // A cash side belongs to its expense and goes with it.
+            // Deleting a generated fixed-cost expense must reopen the fixed cost
+            // instead of leaving a paid marker without a ledger entry.
+            ContentValues fixed = new ContentValues();
+            fixed.put("paid_month", "");
+            fixed.put("paid_entry_id", 0);
+            db.update("fixed_costs", fixed, "paid_entry_id=?",
+                    new String[]{Long.toString(id)});
             db.delete("entries", "parent_id=?", new String[]{Long.toString(id)});
             db.delete("entries", "_id=?", new String[]{Long.toString(id)});
             reverseEffect(db, t);
@@ -465,18 +486,22 @@ public class Db extends SQLiteOpenHelper {
         List<Tx> out = new ArrayList<>();
         StringBuilder sql = new StringBuilder(
                 "SELECT _id, type, amount, pool_id, dst_pool_id, category_id, note, ts, month_key, parent_id"
-                        + " FROM entries WHERE parent_id=0");
+                        + " FROM entries WHERE 1=1");
         List<String> args = new ArrayList<>();
-        if ("expense".equals(filter)) {
-            sql.append(" AND type='expense'");
-        } else if ("income".equals(filter)) {
-            sql.append(" AND type='income'");
-        } else if ("saving".equals(filter)) {
-            sql.append(" AND type='saving'");
-        } else if ("cash".equals(filter)) {
+        if ("cash".equals(filter)) {
+            // Cash children are visible here; every other filter hides them.
             sql.append(" AND (type='cash_in' OR type='cash_out')");
-        } else if ("transfer".equals(filter)) {
-            sql.append(" AND type='transfer'");
+        } else {
+            sql.append(" AND parent_id=0");
+            if ("expense".equals(filter)) {
+                sql.append(" AND (type='expense' OR type='saving')");
+            } else if ("income".equals(filter)) {
+                sql.append(" AND type='income'");
+            } else if ("saving".equals(filter)) {
+                sql.append(" AND type='saving'");
+            } else if ("transfer".equals(filter)) {
+                sql.append(" AND type='transfer'");
+            }
         }
         if (poolId > 0) {
             sql.append(" AND (pool_id=? OR dst_pool_id=?)");
@@ -489,7 +514,6 @@ public class Db extends SQLiteOpenHelper {
         }
         if (query != null && !query.trim().isEmpty()) {
             String like = "%" + query.trim() + "%";
-            String digits = query.replaceAll("[^0-9]", "");
             sql.append(" AND (IFNULL(note,'') LIKE ? OR CAST(amount AS TEXT) LIKE ?")
                     .append(" OR pool_id IN (SELECT _id FROM pools WHERE name LIKE ?)")
                     .append(" OR category_id IN (SELECT _id FROM categories")
@@ -497,10 +521,16 @@ public class Db extends SQLiteOpenHelper {
             for (int i = 0; i < 5; i++) {
                 args.add(like);
             }
-            if (!digits.isEmpty()) {
-                // Matches a typed amount such as 12,50 against the stored cents.
-                sql.append(" OR CAST(amount AS TEXT) = ?");
-                args.add(digits);
+            Long parsed = null;
+            try {
+                parsed = Money.parse(query.trim());
+            } catch (Exception ignored) {
+                // Free-text searches such as a category name are not amounts.
+            }
+            if (parsed != null) {
+                // Search uses the same parser as the amount fields (1.234, 12,50).
+                sql.append(" OR amount = ?");
+                args.add(Long.toString(parsed));
             }
             sql.append(")");
         }
@@ -573,15 +603,36 @@ public class Db extends SQLiteOpenHelper {
         if (monthKey == null || !monthKey.equals(MonthEngine.currentKey(context))) {
             return booked;
         }
-        String autoNote = context.getString(R.string.auto_income_note);
+        if (monthKey.equals(Prefs.incomeBookedMonth(context))) {
+            return booked;
+        }
+        // Backfill the marker for updates from 2.1.0, where the generated income
+        // entry was identified by its note instead of a dedicated setting.
+        String[] autoNotes = autoIncomeNotes(context);
         try (Cursor c = getReadableDatabase().rawQuery(
-                "SELECT 1 FROM entries WHERE type='income' AND month_key=? AND note=? LIMIT 1",
-                new String[]{monthKey, autoNote})) {
+                "SELECT 1 FROM entries WHERE type='income' AND month_key=?"
+                        + " AND note IN (?,?,?) LIMIT 1",
+                new String[]{monthKey, autoNotes[0], autoNotes[1], autoNotes[2]})) {
             if (c.moveToFirst()) {
+                Prefs.setIncomeBookedMonth(context, monthKey);
                 return booked;
             }
         }
         return booked + planned;
+    }
+
+    /** The generated-income note in every supported language, for 2.1.x backfill. */
+    private static String[] autoIncomeNotes(Context context) {
+        Locale[] locales = {Locale.GERMAN, Locale.ENGLISH, new Locale("pl")};
+        String[] notes = new String[locales.length];
+        Configuration base = new Configuration(context.getResources().getConfiguration());
+        for (int i = 0; i < locales.length; i++) {
+            Configuration config = new Configuration(base);
+            config.setLocale(locales[i]);
+            Context localized = context.createConfigurationContext(config);
+            notes[i] = localized.getString(R.string.auto_income_note);
+        }
+        return notes;
     }
 
     /** Expenses per pool for one financial month, largest first. */
@@ -597,6 +648,18 @@ public class Db extends SQLiteOpenHelper {
             }
         }
         return out;
+    }
+
+    /** All saving entries for one pool, across all months. */
+    public long savedForPool(long poolId) {
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT SUM(amount) FROM entries WHERE type='saving' AND pool_id=?",
+                new String[]{Long.toString(poolId)})) {
+            if (c.moveToFirst()) {
+                return c.getLong(0);
+            }
+        }
+        return 0;
     }
 
     public long savedSum(String monthKey) {
@@ -676,7 +739,32 @@ public class Db extends SQLiteOpenHelper {
     }
 
     public void clearPaidMonths() {
-        getWritableDatabase().execSQL("UPDATE fixed_costs SET paid_month=''");
+        // Also drop the link; the old ledger entry stays as history.
+        getWritableDatabase().execSQL("UPDATE fixed_costs SET paid_month='', paid_entry_id=0");
+    }
+
+    /** The fixed cost that generated this expense, or null for a normal entry. */
+    public FixedCost fixedForEntry(long entryId) {
+        if (entryId <= 0) {
+            return null;
+        }
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT _id, name, amount, pool_id, auto, paid_month, paid_entry_id"
+                        + " FROM fixed_costs WHERE paid_entry_id=? LIMIT 1",
+                new String[]{Long.toString(entryId)})) {
+            if (!c.moveToFirst()) {
+                return null;
+            }
+            FixedCost f = new FixedCost();
+            f.id = c.getLong(0);
+            f.name = c.getString(1);
+            f.amount = c.getLong(2);
+            f.poolId = c.getLong(3);
+            f.auto = c.getInt(4);
+            f.paidMonth = c.getString(5) == null ? "" : c.getString(5);
+            f.paidEntryId = c.getLong(6);
+            return f;
+        }
     }
 
     // -------------------------------------------------------------- categories
@@ -715,6 +803,20 @@ public class Db extends SQLiteOpenHelper {
         return out;
     }
 
+    public long categoryIdByPreset(String key) {
+        if (key == null || key.isEmpty()) {
+            return 0;
+        }
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT _id FROM categories WHERE preset_key=? LIMIT 1",
+                new String[]{key})) {
+            if (c.moveToFirst()) {
+                return c.getLong(0);
+            }
+        }
+        return 0;
+    }
+
     public Category category(long id) {
         for (Category c : categories(true)) {
             if (c.id == id) {
@@ -746,10 +848,19 @@ public class Db extends SQLiteOpenHelper {
 
     public void deleteCategory(long id) {
         SQLiteDatabase db = getWritableDatabase();
-        ContentValues v = new ContentValues();
-        v.put("category_id", 0);
-        db.update("entries", v, "category_id=?", new String[]{Long.toString(id)});
-        db.delete("categories", "_id=?", new String[]{Long.toString(id)});
+        db.beginTransaction();
+        try {
+            ContentValues v = new ContentValues();
+            v.put("category_id", 0);
+            db.update("entries", v, "category_id=?", new String[]{Long.toString(id)});
+            // Pools may use the category as their default; do not leave a
+            // dangling reference that would make the pool unopenable.
+            db.update("pools", v, "category_id=?", new String[]{Long.toString(id)});
+            db.delete("categories", "_id=?", new String[]{Long.toString(id)});
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
     }
 
     // ------------------------------------------------------------- maintenance
@@ -776,7 +887,8 @@ public class Db extends SQLiteOpenHelper {
         } finally {
             db.endTransaction();
         }
-        Prefs.setLastMonth(ctx, MonthEngine.currentKey(ctx));
+        Prefs.setLastMonth(ctx, "");
+        Prefs.setIncomeBookedMonth(ctx, "");
     }
 
     public int poolCount() {

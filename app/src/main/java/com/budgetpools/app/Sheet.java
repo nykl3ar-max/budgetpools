@@ -18,8 +18,44 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.util.Map;
+import java.util.WeakHashMap;
+
 /** Full-width bottom sheet with a fixed action row above the keyboard. */
 public class Sheet {
+
+    /** All windows created by this app, so the lock screen can dismiss them. */
+    private static final Map<Dialog, Boolean> OPEN_DIALOGS = new WeakHashMap<>();
+
+    /** Track a dialog and hide it from screenshots while the app is locked. */
+    public static void secureWindow(Dialog dialog, Context c) {
+        if (dialog == null) {
+            return;
+        }
+        synchronized (OPEN_DIALOGS) {
+            OPEN_DIALOGS.put(dialog, Boolean.TRUE);
+        }
+        if (dialog.getWindow() != null && Prefs.lock(c)) {
+            dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        }
+    }
+
+    /** Close every app dialog before a lock screen or a background stop. */
+    public static void dismissAll() {
+        Dialog[] dialogs;
+        synchronized (OPEN_DIALOGS) {
+            dialogs = OPEN_DIALOGS.keySet().toArray(new Dialog[0]);
+        }
+        for (Dialog dialog : dialogs) {
+            if (dialog != null && dialog.isShowing()) {
+                try {
+                    dialog.dismiss();
+                } catch (Exception ignored) {
+                    // A window that is already gone needs no further handling.
+                }
+            }
+        }
+    }
 
     public static Dialog show(Context c, String title, View body, String primary,
                               Dlg.Check check) {
@@ -78,13 +114,13 @@ public class Sheet {
         root.setClickable(true);
         GradientDrawable background = new GradientDrawable();
         background.setColor(Theme.surface);
-        float radius = Theme.dp(c, 18);
+        float radius = Theme.dp(c, Theme.RADIUS_CARD);
         background.setCornerRadii(new float[]{radius, radius, radius, radius, 0, 0, 0, 0});
         root.setBackground(background);
-        final int paddingLeft = Theme.dp(c, 20);
+        final int paddingLeft = Theme.dp(c, 24);
         final int paddingTop = Theme.dp(c, 6);
-        final int paddingRight = Theme.dp(c, 20);
-        final int paddingBottom = Theme.dp(c, 20);
+        final int paddingRight = Theme.dp(c, 24);
+        final int paddingBottom = Theme.dp(c, 24);
         root.setPadding(paddingLeft, paddingTop, paddingRight, paddingBottom);
 
         FrameLayout.LayoutParams rootParams = new FrameLayout.LayoutParams(
@@ -93,16 +129,16 @@ public class Sheet {
         container.addView(root, rootParams);
 
         View handle = new View(c);
-        handle.setBackground(Comp.shape(c, Theme.line, 3, null));
+        handle.setBackground(Comp.shape(c, Theme.line, 1, null));
         LinearLayout.LayoutParams handleParams = new LinearLayout.LayoutParams(
-                Theme.dp(c, 44), Theme.dp(c, 4));
+                Theme.dp(c, 34), Theme.dp(c, 2));
         handleParams.gravity = Gravity.CENTER_HORIZONTAL;
-        handleParams.topMargin = Theme.dp(c, 6);
+        handleParams.topMargin = Theme.dp(c, 8);
         root.addView(handle, handleParams);
 
         if (title != null && !title.isEmpty()) {
-            TextView heading = Comp.text(c, title, 20, Theme.text, true);
-            heading.setPadding(0, Theme.dp(c, 14), 0, 0);
+            TextView heading = Comp.display(c, title, 25, Theme.text);
+            heading.setPadding(0, Theme.dp(c, 18), 0, 0);
             root.addView(heading);
         }
 
@@ -114,8 +150,14 @@ public class Sheet {
         scrollParams.topMargin = Theme.dp(c, 8);
         root.addView(scroll, scrollParams);
 
+        View actionLine = Comp.divider(c);
+        LinearLayout.LayoutParams actionLineParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Theme.dp(c, 1)));
+        actionLineParams.topMargin = Theme.dp(c, 16);
+        root.addView(actionLine, actionLineParams);
+
         LinearLayout actions = Comp.row(c);
-        actions.setPadding(0, Theme.dp(c, 16), 0, 0);
+        actions.setPadding(0, Theme.dp(c, 12), 0, 0);
         if (withCancel) {
             TextView cancel = Comp.link(c, c.getString(R.string.action_cancel), Theme.muted,
                     new View.OnClickListener() {
@@ -190,8 +232,9 @@ public class Sheet {
                     ime = insets.getInsets(WindowInsets.Type.ime()).bottom;
                     bars = insets.getInsets(WindowInsets.Type.systemBars()).bottom;
                 }
-                imeHeight[0] = ime;
-                root.setTranslationY(-ime);
+                int lift = imeLift(container, ime);
+                imeHeight[0] = lift;
+                root.setTranslationY(-lift);
                 root.setPadding(paddingLeft, paddingTop, paddingRight,
                         paddingBottom + (ime > 0 ? 0 : bars));
                 root.requestLayout();
@@ -231,6 +274,15 @@ public class Sheet {
                         }
                     });
                 }
+                // Some IMEs draw a suggestion bar above the reported inset; keep the
+                // action row above the visible keyboard, not behind it.
+                if (imeHeight[0] > 0) {
+                    int better = imeLift(container, imeHeight[0]);
+                    if (better > imeHeight[0] + Theme.dp(c, 8)) {
+                        imeHeight[0] = better;
+                        root.setTranslationY(-better);
+                    }
+                }
             }
         });
 
@@ -265,8 +317,24 @@ public class Sheet {
             }
         });
 
+        secureWindow(dialog, c);
         dialog.show();
         return dialog;
+    }
+
+    /** Height of the visible IME including toolbars that are not part of the inset. */
+    private static int imeLift(View container, int ime) {
+        if (ime <= 0) {
+            return 0;
+        }
+        int screenHeight = container.getRootView().getHeight();
+        android.graphics.Rect frame = new android.graphics.Rect();
+        container.getWindowVisibleDisplayFrame(frame);
+        int visible = screenHeight - frame.bottom;
+        if (frame.bottom <= 0 || visible <= 0 || visible > screenHeight) {
+            return ime;
+        }
+        return Math.max(ime, visible);
     }
 
     /** A ScrollView that never grows past the space left between title and actions. */

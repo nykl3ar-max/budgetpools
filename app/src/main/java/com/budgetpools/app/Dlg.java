@@ -65,7 +65,7 @@ public class Dlg {
             row.addView(Comp.text(c, items[i], 15, Theme.text, index == selected),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             if (index == selected) {
-                row.addView(Comp.text(c, "\u2713", 16, Theme.accent, true));
+                row.addView(Comp.text(c, "\u2713", 16, Theme.action, true));
             }
             row.setClickable(true);
             row.setOnClickListener(new View.OnClickListener() {

@@ -6,7 +6,7 @@
         <item name="android:statusBarColor">@color/bg_dark</item>
         <item name="android:navigationBarColor">@color/bg_dark</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:colorAccent">@color/accent_dark</item>
+        <item name="android:colorAccent">@color/system_tint_dark</item>
         <item name="android:windowAnimationStyle">@null</item>
     </style>
 
@@ -15,7 +15,7 @@
         <item name="android:statusBarColor">@color/bg_light</item>
         <item name="android:navigationBarColor">@color/bg_light</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:colorAccent">@color/accent_light</item>
+        <item name="android:colorAccent">@color/system_tint_light</item>
         <item name="android:windowAnimationStyle">@null</item>
     </style>
 
@@ -24,7 +24,7 @@
         <item name="android:statusBarColor">@color/bg_dark</item>
         <item name="android:navigationBarColor">@color/bg_dark</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:colorAccent">@color/accent_dark</item>
+        <item name="android:colorAccent">@color/system_tint_dark</item>
         <item name="android:windowAnimationStyle">@null</item>
     </style>
 

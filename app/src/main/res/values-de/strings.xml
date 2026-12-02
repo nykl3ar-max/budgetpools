@@ -12,6 +12,24 @@
 
     <!-- Setup -->
     <string name="setup_title">Einrichtung</string>
+    <string name="setup_welcome">Willkommen</string>
+    <string name="setup_profile_desc">Sprache, Name und dein Monatsrhythmus. Du kannst alles später ändern.</string>
+    <string name="setup_profile_hint">Name, Währung und Monatsstart lassen sich jederzeit in den Einstellungen ändern.</string>
+    <string name="setup_income_desc">Trage dein monatliches Einkommen ein. Wenn du es noch nicht weißt, kannst du es später ergänzen.</string>
+    <string name="setup_income_optional">Optional – du kannst den Betrag auch leer lassen.</string>
+    <string name="setup_income_later">Später festlegen</string>
+    <string name="setup_pools_desc">Lege die Monatsbudgets an, die du wirklich brauchst. Zwei Vorschläge reichen für den Anfang.</string>
+    <string name="setup_pools_hint_short">Leere Zeilen werden übersprungen.</string>
+    <string name="setup_pool_suggestions">Schnellstart</string>
+    <string name="setup_pool_budget_label">Budget</string>
+    <string name="setup_review_title">Zusammenfassung</string>
+    <string name="setup_review_name">Name</string>
+    <string name="setup_review_income">Einkommen</string>
+    <string name="setup_review_pools">Pools</string>
+    <string name="setup_review_empty">Noch offen</string>
+    <string name="setup_pool_name_hint">z. B. Lebensmittel</string>
+    <string name="setup_pool_total">Verplant: %1$s</string>
+    <string name="setup_finish_without_pools">Ohne Pools starten</string>
     <string name="setup_subtitle">Sprache, Währung und Name lassen sich jederzeit in den Einstellungen ändern.</string>
     <string name="setup_intro_text">Drei kurze Schritte, dann bist du fertig.</string>
     <string name="setup_language">Sprache</string>
@@ -43,6 +61,8 @@
     <string name="home_all">Alle</string>
     <string name="home_saved_month">Diesen Monat gespart: %1$s</string>
     <string name="home_no_pools">Noch keine Pools. Lege den ersten Pool an, um zu starten.</string>
+    <string name="home_no_pools_title">Noch keine Pools</string>
+    <string name="home_no_pools_hint">Lege deinen ersten Monatsbudget-Pool an.</string>
     <string name="home_no_activity">Noch keine Buchungen.</string>
     <string name="home_fixed_month">%1$s pro Monat</string>
     <string name="financial_month">Finanzmonat: %1$s</string>
@@ -105,6 +125,7 @@
 
     <string name="err_name_required">Bitte einen Namen eingeben.</string>
     <string name="err_amount_invalid">Bitte einen gültigen Betrag eingeben.</string>
+    <string name="err_budget_required">Bitte ein Budget eingeben oder die Zeile entfernen.</string>
     <string name="err_pool_required">Bitte einen Pool auswählen.</string>
     <string name="err_same_pool">Bitte zwei verschiedene Pools auswählen.</string>
 
@@ -125,6 +146,8 @@
     <string name="records_filter_savings">Sparen</string>
     <string name="records_filter_cash">Bargeld</string>
     <string name="records_empty">Keine Buchungen in diesem Zeitraum.</string>
+    <string name="records_empty_hint">Neue Ausgaben und Einnahmen erscheinen hier.</string>
+    <string name="records_list_title">Alle Buchungen</string>
     <string name="this_month">Dieser Monat</string>
     <string name="all_time">Gesamter Zeitraum</string>
     <string name="records_scope">Zeitraum</string>
@@ -177,6 +200,8 @@
     <string name="settings_income">Einkommen</string>
     <string name="settings_income_fixed">Festes monatliches Einkommen</string>
     <string name="settings_income_manual">Jeden Monat manuell eintragen</string>
+    <string name="settings_income_fixed_short">Automatisch</string>
+    <string name="settings_income_manual_short">Manuell</string>
     <string name="settings_income_amount">Monatliches Einkommen</string>
     <string name="settings_rollover">Restbetrag übertragen</string>
     <string name="settings_rollover_desc">Standardeinstellung für Pools, die der globalen Regel folgen.</string>
@@ -219,6 +244,8 @@
     <string name="update_download">Herunterladen</string>
     <string name="update_later">Später</string>
     <string name="update_no_asset">Das Release enthält keine APK-Datei.</string>
+    <string name="update_untrusted_source">Die Update-Quelle ist nicht vertrauenswürdig. Es wurde nichts installiert.</string>
+    <string name="update_verify_failed">Das Update konnte nicht verifiziert werden. Es wurde nichts installiert.</string>
     <string name="update_title">Update</string>
 
     <!-- Reset -->
@@ -273,10 +300,15 @@
     <string name="paid_short">Bezahlt</string>
     <string name="month_prev">Zurück</string>
     <string name="month_next">Weiter</string>
+    <string name="records_month_previous">Vorheriger Monat</string>
+    <string name="records_month_next">Nächster Monat</string>
+    <string name="currency_notice_title">Währung geändert</string>
+    <string name="currency_notice_body">Die bisherige Währung %1$s wird nicht mehr unterstützt. Gespeicherte Beträge wurden nicht umgerechnet; prüfe deine Einträge.</string>
     <string name="days_left">noch %1$d Tage</string>
     <string name="expense_by_category">Ausgaben nach Kategorie</string>
     <string name="fixed_open_line">%1$d offen · %2$s</string>
     <string name="fixed_all_paid">Alle Fixkosten bezahlt</string>
+    <string name="fixed_none_open">Keine offenen Fixkosten</string>
     <string name="action_pay_all">Alle bezahlen</string>
     <string name="open_items">Diesen Monat erledigen</string>
 
@@ -399,20 +431,81 @@
 <string name="pool_of_budget">von %1$s</string>
     <string name="percent_spent_label">Anteil</string>
 <string name="settings_data_app">Daten &amp; App</string>
-<string name="settings_accent">Akzentfarbe</string>
+<string name="settings_layout">Start-Layout</string>
+    <string name="layout_ledger">Klassisch</string>
+    <string name="layout_cards">Karten</string>
+    <string name="layout_focus">Fokus</string>
+    <string name="layout_ledger_desc">Eine ruhige Bilanz mit einer Pool-Liste und allen Bereichen untereinander.</string>
+    <string name="layout_cards_desc">Jeder Pool als eigene Karte, mit mehr Abstand zwischen den Bereichen.</string>
+    <string name="layout_focus_desc">Nur Tagesbetrag, Pools und Bargeld. Aufgaben und Buchungen bleiben in ihren Tabs.</string>
+    <string name="layout_focus_desc_no_cash">Nur Tagesbetrag und Pools. Aufgaben und Buchungen bleiben in ihren Tabs.</string>
+    <string name="layout_focus_hint">Aufgaben und Buchungen findest du in den Tabs.</string>
+    <string name="layout_custom">Individuell</string>
+    <string name="layout_custom_desc">Eigene Kacheln und Reihenfolge.</string>
+    <string name="settings_customize_home">Startseite anpassen</string>
+    <string name="settings_customize_value">Anpassen</string>
+    <string name="widgets_title">Startseite anpassen</string>
+    <string name="widgets_hint">Lege fest, welche Kacheln erscheinen. Mit den Pfeilen sortierst du sie von oben nach unten; der Schalter blendet sie ein oder aus. Änderungen aktivieren das Layout „Individuell“.</string>
+    <string name="widgets_preview">Ausgewählte Kacheln</string>
+    <string name="widgets_order">Reihenfolge</string>
+    <string name="widgets_none">Keine Kacheln ausgewählt</string>
+    <string name="widgets_unavailable_suffix">(aus)</string>
+    <string name="widgets_reset">Standard wiederherstellen</string>
+    <string name="widgets_reset_done">Standard-Reihenfolge wiederhergestellt</string>
+    <string name="widgets_up">Nach oben</string>
+    <string name="widgets_down">Nach unten</string>
+    <string name="widgets_empty_title">Keine Kacheln sichtbar</string>
+    <string name="widgets_empty_hint">Blende mindestens eine Kachel ein, um deine Startseite zu sehen.</string>
+    <string name="widgets_customize">Kacheln anpassen</string>
+    <string name="widgets_active_layout">Gilt für das Layout „Individuell“.</string>
+    <string name="widgets_no_content_title">Gerade keine Inhalte</string>
+    <string name="widgets_no_content_hint">Deine ausgewählten Kacheln haben im Moment nichts anzuzeigen.</string>
+    <string name="home_recent_empty_hint">Sobald du etwas buchst, erscheint es hier.</string>
+    <string name="widget_day">Tagesbudget</string>
+    <string name="widget_day_desc">Was pro Tag noch verfügbar ist.</string>
+    <string name="widget_available">Insgesamt verfügbar</string>
+    <string name="widget_available_desc">Der Betrag über alle Pools und freies Geld.</string>
+    <string name="widget_pools">Pools</string>
+    <string name="widget_pools_desc">Deine Monatsbudgets mit Restbetrag.</string>
+    <string name="widget_tasks">Offene Fixkosten</string>
+    <string name="widget_tasks_desc">Was diesen Monat noch bezahlt werden muss.</string>
+    <string name="widget_cash">Bargeld</string>
+    <string name="widget_cash_desc">Bargeldbestand und schnelle Buchungen.</string>
+    <string name="widget_cash_disabled">Bargeld ist in den Einstellungen ausgeschaltet.</string>
+    <string name="widget_recent">Letzte Buchungen</string>
+    <string name="widget_recent_desc">Die neuesten Einträge.</string>
+    <string name="widget_available_free">Davon frei: %1$s</string>
 <string name="settings_cash_desc">Bargeld-Karte, Buttons und Zahlungsart anzeigen.</string>
     <string name="settings_cash_off_hint">Bargeld ausgeblendet. Vorhandene Buchungen bleiben erhalten.</string>
     <string name="settings_danger">Zurücksetzen</string>
 <string name="home_no_income">Noch kein Einkommen hinterlegt</string>
     <string name="setup_add_pool">+ Pool hinzufügen</string>
     <string name="setup_pools_sum">%1$s von %2$s verteilt</string>
-    <string name="setup_income_fixed_hint">Wird am %1$d. automatisch gebucht.</string>
+    <string name="setup_income_fixed_hint">Wird am %1$d. des Monats automatisch gebucht.</string>
     <string name="setup_income_manual_hint">Du buchst dein Einkommen jeden Monat selbst.</string>
     <string name="fixed_total_label">Monatlich</string>
-    <string name="setup_income_mode">Eingang</string>
+    <string name="setup_income_mode">Eingangsart</string>
     <string name="preset_salary">Gehalt</string>
     <string name="preset_side_job">Nebenjob</string>
     <string name="preset_deposit_return">Pfand</string>
     <string name="preset_refund">Rückzahlung</string>
     <string name="preset_gift">Geschenk</string>
+    <string name="cash_in_title">Bargeld einzahlen</string>
+    <string name="cash_out_title">Bargeld auszahlen</string>
+    <string name="cash_in_action">Einzahlen</string>
+    <string name="cash_out_action">Auszahlen</string>
+    <string name="fixed_badge_paid">Bezahlt</string>
+    <string name="pool_remaining_label">Rest</string>
+    <plurals name="days_left_count">
+        <item quantity="one">%1$d Tag übrig</item>
+        <item quantity="other">%1$d Tage übrig</item>
+    </plurals>
+    <string name="home_today">Heute übrig</string>
+    <string name="fixed_total_home">Fixkosten gesamt</string>
+    <string name="fixed_paid_summary">Bezahlte Fixkosten</string>
+    <string name="no_pool">Kein Pool</string>
+    <string name="err_pool_choice">Bitte einen Pool oder „Kein Pool“ auswählen.</string>
+    <string name="fixed_generated_readonly">Diese Ausgabe wurde aus einer Fixkosten-Regel erzeugt und ist schreibgeschützt.</string>
+    <string name="home_explain_title">So rechnet die Startseite</string>
+    <string name="home_explain_body">Einnahmen: %1$s\nFixkosten ohne Pool: %2$s\nPool-Budgets: %3$s\nDirekte Ausgaben: %4$s\n\nFrei verfügbar: %5$s\nGesamt verfügbar: %6$s\nPro Tag: %7$s\n\nPool-Budgets sind bereits reserviert. Fixkosten mit Pool werden aus ihrem Pool bezahlt; direkte Ausgaben ohne Pool werden zusätzlich vom freien Betrag abgezogen.</string>
 </resources>

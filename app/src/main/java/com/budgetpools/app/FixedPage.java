@@ -1,9 +1,11 @@
 package com.budgetpools.app;
 
 import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CompoundButton;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -26,6 +28,7 @@ public class FixedPage {
         long paidSum = 0;
         long openSum = 0;
         int openCount = 0;
+        int manualOpen = 0;
         for (FixedCost f : fixed) {
             total += f.amount;
             if (isPaid(a, f, monthKey)) {
@@ -33,6 +36,10 @@ public class FixedPage {
             } else {
                 openCount++;
                 openSum += f.amount;
+                boolean automatic = f.auto == 1 || (f.auto == -1 && Prefs.autoFixed(a));
+                if (!automatic) {
+                    manualOpen++;
+                }
             }
         }
 
@@ -53,31 +60,32 @@ public class FixedPage {
         summaryParams.topMargin = Theme.dp(a, 18);
         col.addView(summary, summaryParams);
 
-        LinearLayout actions = Comp.row(a);
+        // Stacked actions keep the wide, tracked primary label readable on
+        // narrow screens; side by side it would compete with the secondary.
+        LinearLayout actions = Comp.col(a);
         LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         actionsParams.topMargin = Theme.dp(a, 12);
-        LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        if (openCount > 0) {
-            left.rightMargin = Theme.dp(a, 8);
-        }
         actions.addView(Comp.primary(a, a.getString(R.string.fixed_new),
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
                         Sheets.fixed(a, null);
                     }
-                }), left);
-        if (openCount > 0) {
-            actions.addView(Comp.secondary(a, a.getString(R.string.action_pay_all),
+                }), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (manualOpen > 0) {
+            TextView payAll = Comp.secondary(a, a.getString(R.string.action_pay_all),
                     new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
                             payAllOpen(a);
                         }
-                    }), new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                    });
+            LinearLayout.LayoutParams payParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            payParams.topMargin = Theme.dp(a, 8);
+            actions.addView(payAll, payParams);
         }
         col.addView(actions, actionsParams);
 
@@ -99,12 +107,13 @@ public class FixedPage {
         col.addView(Comp.sectionHeader(a, a.getString(R.string.fixed_list), null, null));
 
         if (fixed.isEmpty()) {
-            LinearLayout empty = Comp.card(a);
-            empty.addView(Comp.muted(a, a.getString(R.string.fixed_empty), 13));
-            col.addView(empty);
+            // The primary "Neue Fixkosten" action above already covers this;
+            // a second identical button here would read as a duplicate.
+            col.addView(Comp.empty(a, "\u2014", a.getString(R.string.fixed_empty),
+                    a.getString(R.string.fixed_manual_hint), null, null));
         } else {
             LinearLayout card = Comp.card(a);
-            card.setPadding(Theme.dp(a, 16), Theme.dp(a, 2), Theme.dp(a, 16), Theme.dp(a, 4));
+            card.setPadding(Theme.dp(a, 16), Theme.dp(a, 2), Theme.dp(a, 16), Theme.dp(a, 2));
             for (int i = 0; i < fixed.size(); i++) {
                 if (i > 0) {
                     card.addView(Comp.divider(a));
@@ -120,40 +129,49 @@ public class FixedPage {
     }
 
     private static boolean isPaid(MainActivity a, FixedCost f, String monthKey) {
-        boolean automatic = f.auto == 1 || (f.auto == -1 && Prefs.autoFixed(a));
-        return automatic || monthKey.equals(f.paidMonth);
+        // Every fixed cost, including an automatic one, is paid only for the
+        // month recorded in paid_month. A cost added mid-month starts open.
+        return monthKey.equals(f.paidMonth);
     }
 
     private static View fixedRow(final MainActivity a, final FixedCost f, final String monthKey) {
         boolean automatic = f.auto == 1 || (f.auto == -1 && Prefs.autoFixed(a));
-        boolean paid = isPaid(a, f, monthKey) && !automatic;
+        boolean paid = isPaid(a, f, monthKey);
 
         LinearLayout row = Comp.row(a);
         row.setPadding(0, Theme.dp(a, 12), 0, Theme.dp(a, 12));
 
         if (automatic) {
-            TextView tag = Comp.chip(a, a.getString(R.string.stat_auto), false, null);
-            tag.setTextSize(11);
-            tag.setPadding(Theme.dp(a, 10), Theme.dp(a, 4), Theme.dp(a, 10), Theme.dp(a, 4));
-            LinearLayout.LayoutParams tagParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            tagParams.rightMargin = Theme.dp(a, 12);
-            row.addView(tag, tagParams);
+            TextView auto = Comp.iconBadge(a, "\u21BB", Theme.exact, 28, 15, 10);
+            LinearLayout.LayoutParams autoParams = new LinearLayout.LayoutParams(
+                    Theme.dp(a, 28), Theme.dp(a, 28));
+            autoParams.rightMargin = Theme.dp(a, 12);
+            row.addView(auto, autoParams);
         } else {
-            LinearLayout.LayoutParams checkParams = new LinearLayout.LayoutParams(
-                    Theme.dp(a, 24), Theme.dp(a, 24));
-            checkParams.rightMargin = Theme.dp(a, 12);
-            row.addView(check(a, paid, f, monthKey), checkParams);
+            row.addView(check(a, f, paid), checkParams(a));
         }
 
         LinearLayout text = Comp.col(a);
+        LinearLayout nameRow = Comp.row(a);
         TextView name = Comp.text(a, f.name, 15, paid ? Theme.muted : Theme.text, true);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        text.addView(name);
+        nameRow.addView(name, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (automatic) {
+            nameRow.addView(Comp.badge(a, a.getString(R.string.stat_auto), Theme.exact));
+            if (!paid) {
+                nameRow.addView(Comp.badge(a, a.getString(R.string.fixed_open_short), Theme.warn));
+            }
+        } else if (paid) {
+            nameRow.addView(Comp.badge(a, a.getString(R.string.fixed_badge_paid), Theme.good));
+        } else {
+            nameRow.addView(Comp.badge(a, a.getString(R.string.fixed_open_short), Theme.warn));
+        }
+        text.addView(nameRow);
         if (f.poolId > 0) {
             TextView sub = Comp.muted(a, Text.poolName(a, f.poolId), 11);
-            sub.setPadding(0, Theme.dp(a, 3), 0, 0);
+            sub.setPadding(0, Theme.dp(a, 4), 0, 0);
             text.addView(sub);
         }
         row.addView(text, new LinearLayout.LayoutParams(0,
@@ -161,7 +179,7 @@ public class FixedPage {
 
         TextView value = Comp.money(a, Money.format(f.amount), 15,
                 paid ? Theme.muted : Theme.text, true);
-        value.setPadding(Theme.dp(a, 10), 0, 0, 0);
+        value.setPadding(Theme.dp(a, 10), 0, Theme.dp(a, 2), 0);
         row.addView(value);
 
         row.setClickable(true);
@@ -175,28 +193,53 @@ public class FixedPage {
         return row;
     }
 
-    private static View check(final MainActivity a, boolean checked, final FixedCost f,
-                              final String monthKey) {
-        final TextView box = Comp.text(a, checked ? "\u2713" : "", 12,
-                checked ? Theme.onAccent : Theme.muted, true);
-        box.setGravity(android.view.Gravity.CENTER);
+    private static LinearLayout.LayoutParams checkParams(MainActivity a) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                Theme.dp(a, 48), Theme.dp(a, 48));
+        params.rightMargin = Theme.dp(a, 8);
+        return params;
+    }
+
+    private static View check(final MainActivity a, final FixedCost f, final boolean checked) {
+        final TextView box = Comp.text(a, checked ? "\u2713" : "", 13,
+                checked ? Theme.onAction : Theme.faint, true);
+        box.setGravity(Gravity.CENTER);
         final GradientDrawable shape = new GradientDrawable();
-        shape.setShape(GradientDrawable.OVAL);
-        shape.setColor(checked ? Theme.accent : android.graphics.Color.TRANSPARENT);
-        shape.setStroke(Math.max(1, Theme.dp(a, 1)), checked ? Theme.accent : Theme.faint);
+        shape.setShape(GradientDrawable.RECTANGLE);
+        shape.setCornerRadius(Theme.dp(a, Theme.RADIUS_CHIP));
+        shape.setColor(checked ? Theme.good : android.graphics.Color.TRANSPARENT);
+        shape.setStroke(Math.max(1, Theme.dp(a, 1)), checked ? Theme.good : Theme.faint);
         box.setBackground(shape);
-        box.setClickable(true);
-        box.setOnClickListener(new View.OnClickListener() {
+        box.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+
+        // 48 dp touch target around the 28 dp visual square. The row itself
+        // opens editing, so the checkbox needs its own comfortable hit area.
+        FrameLayout hit = new FrameLayout(a);
+        FrameLayout.LayoutParams boxParams = new FrameLayout.LayoutParams(
+                Theme.dp(a, 28), Theme.dp(a, 28));
+        boxParams.gravity = Gravity.CENTER;
+        hit.addView(box, boxParams);
+        hit.setContentDescription(checked
+                ? a.getString(R.string.fixed_badge_paid)
+                : a.getString(R.string.fixed_mark_paid));
+        hit.setClickable(true);
+        hit.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 if (checked) {
+                    Comp.haptic(box);
                     unmarkPaid(a, f);
                 } else {
-                    markPaid(a, f);
+                    Comp.celebrateCheck(box, new Runnable() {
+                        @Override
+                        public void run() {
+                            markPaid(a, f);
+                        }
+                    });
                 }
             }
         });
-        return box;
+        return hit;
     }
 
     /** Books a manual fixed cost and remembers the created entry for undo. */
@@ -206,12 +249,22 @@ public class FixedPage {
             a.render();
             return;
         }
-        long entryId = 0;
-        if (f.poolId > 0) {
-            entryId = a.db.addEntry("expense", f.amount, f.poolId, 0, 0,
-                    a.getString(R.string.auto_fixed_note, f.name), System.currentTimeMillis());
-        }
-        a.db.markFixedPaid(f.id, MonthEngine.currentKey(a), entryId);
+        final String monthKey = MonthEngine.currentKey(a);
+        final long now = System.currentTimeMillis();
+        a.db.transaction(new Runnable() {
+            @Override
+            public void run() {
+                long entryId = 0;
+                if (f.poolId > 0) {
+                    Pool pool = a.db.pool(f.poolId);
+                    long categoryId = pool == null ? 0 : pool.categoryId;
+                    entryId = a.db.addEntry("expense", f.amount, f.poolId, 0,
+                            categoryId,
+                            a.getString(R.string.auto_fixed_note, f.name), now);
+                }
+                a.db.markFixedPaid(f.id, monthKey, entryId);
+            }
+        });
         a.render();
     }
 
@@ -225,25 +278,35 @@ public class FixedPage {
     }
 
     static void payAllOpen(final MainActivity a) {
-        String monthKey = MonthEngine.currentKey(a);
-        boolean globalAuto = Prefs.autoFixed(a);
-        long now = System.currentTimeMillis();
-        int paid = 0;
-        for (FixedCost f : a.db.fixedCosts()) {
-            boolean automatic = f.auto == 1 || (f.auto == -1 && globalAuto);
-            if (automatic || monthKey.equals(f.paidMonth)) {
-                continue;
+        final String monthKey = MonthEngine.currentKey(a);
+        final boolean globalAuto = Prefs.autoFixed(a);
+        final long now = System.currentTimeMillis();
+        final int[] paid = {0};
+        a.db.transaction(new Runnable() {
+            @Override
+            public void run() {
+                for (FixedCost f : a.db.fixedCosts()) {
+                    boolean automatic = f.auto == 1 || (f.auto == -1 && globalAuto);
+                    if (automatic || monthKey.equals(f.paidMonth)) {
+                        continue;
+                    }
+                    long entryId = 0;
+                    if (f.poolId > 0) {
+                        Pool pool = a.db.pool(f.poolId);
+                        long categoryId = pool == null ? 0 : pool.categoryId;
+                        entryId = a.db.addEntry("expense", f.amount, f.poolId, 0,
+                                categoryId,
+                                a.getString(R.string.auto_fixed_note, f.name), now);
+                    }
+                    a.db.markFixedPaid(f.id, monthKey, entryId);
+                    paid[0]++;
+                }
             }
-            long entryId = 0;
-            if (f.poolId > 0) {
-                entryId = a.db.addEntry("expense", f.amount, f.poolId, 0, 0,
-                        a.getString(R.string.auto_fixed_note, f.name), now);
-            }
-            a.db.markFixedPaid(f.id, monthKey, entryId);
-            paid++;
-        }
-        if (paid == 0) {
+        });
+        if (paid[0] == 0) {
             a.toast(a.getString(R.string.fixed_all_paid));
+        } else {
+            Comp.haptic(a.getWindow().getDecorView());
         }
         a.render();
     }

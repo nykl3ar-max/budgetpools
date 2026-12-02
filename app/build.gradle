@@ -10,17 +10,23 @@ android {
         applicationId "com.budgetpools.app"
         minSdk 24
         targetSdk 34
-        versionCode 18
-        versionName "2.1.0"
+        versionCode 20
+        versionName "2.2.1"
         resourceConfigurations += ["en", "de", "pl"]
     }
 
     signingConfigs {
         release {
             storeFile file("../keystore/budgetpools-release.jks")
-            storePassword System.getenv("BP_KEYSTORE_PASSWORD") ?: "budgetpools"
+            // Never keep signing passwords in the repository. Set these
+            // environment variables in the release build environment.
+            storePassword System.getenv("BP_KEYSTORE_PASSWORD")
             keyAlias System.getenv("BP_KEY_ALIAS") ?: "budgetpools"
-            keyPassword System.getenv("BP_KEY_PASSWORD") ?: "budgetpools"
+            keyPassword System.getenv("BP_KEY_PASSWORD") ?: System.getenv("BP_KEYSTORE_PASSWORD")
+            enableV1Signing false
+            enableV2Signing true
+            enableV3Signing true
+            enableV4Signing true
         }
     }
 
@@ -46,6 +52,6 @@ android {
     }
 
     lint {
-        abortOnError false
+        abortOnError true
     }
 }

@@ -12,8 +12,6 @@ import java.io.FileNotFoundException;
 /** Read-only access to the downloaded update inside the app cache. */
 public class ApkProvider extends ContentProvider {
 
-    public static final String AUTHORITY = "com.budgetpools.app.apk";
-
     public static Uri uriFor(android.content.Context c, String fileName) {
         return Uri.parse("content://" + c.getPackageName() + ".apk/" + fileName);
     }
@@ -28,13 +26,23 @@ public class ApkProvider extends ContentProvider {
         if (getContext() == null) {
             throw new FileNotFoundException("no context");
         }
-        File dir = new File(getContext().getCacheDir(), "update");
+        if (!"r".equals(mode)) {
+            throw new FileNotFoundException("read-only provider");
+        }
         String name = uri.getLastPathSegment();
-        if (name == null || name.contains("/") || name.contains("..")) {
+        if (name == null || !name.endsWith(".apk")) {
             throw new FileNotFoundException("invalid name");
         }
-        File file = new File(dir, name);
-        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
+        try {
+            File dir = new File(getContext().getCacheDir(), "update").getCanonicalFile();
+            File file = new File(dir, name).getCanonicalFile();
+            if (!dir.equals(file.getParentFile()) || !file.isFile()) {
+                throw new FileNotFoundException("invalid path");
+            }
+            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
+        } catch (java.io.IOException e) {
+            throw new FileNotFoundException("invalid path");
+        }
     }
 
     @Override

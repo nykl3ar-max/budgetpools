@@ -115,6 +115,19 @@ public class Text {
                 && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR);
     }
 
+    /** Correct singular/plural for the remaining days in the month. */
+    public static String daysLeft(Context c, int days) {
+        return c.getResources().getQuantityString(R.plurals.days_left_count, days, days);
+    }
+
+    /** Clock time for the booking rows. */
+    public static String time(Context c, long ts) {
+        Locale locale = c.getResources().getConfiguration().getLocales().get(0);
+        DateFormat f = DateFormat.getTimeInstance(DateFormat.SHORT,
+                locale == null ? Locale.getDefault() : locale);
+        return f.format(new Date(ts));
+    }
+
     public static String date(Context c, long ts) {
         Locale locale = c.getResources().getConfiguration().getLocales().get(0);
         DateFormat f = DateFormat.getDateInstance(DateFormat.MEDIUM,

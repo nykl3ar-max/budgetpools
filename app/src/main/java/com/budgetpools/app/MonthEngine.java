@@ -107,33 +107,51 @@ public class MonthEngine {
             Prefs.setLastMonth(c, current);
             return;
         }
-        List<Pool> pools = db.pools();
-        boolean globalRollover = Prefs.rolloverGlobal(c);
-        for (Pool p : pools) {
-            boolean carry = p.rollover == 1 || (p.rollover == -1 && globalRollover);
-            if (!carry) {
-                db.setPoolBalance(p.id, p.budget);
+        final boolean globalRollover = Prefs.rolloverGlobal(c);
+        final boolean globalAuto = Prefs.autoFixed(c);
+        // One transaction covers pools, income, reset and all fixed costs. A
+        // process death can never leave a half-applied month behind.
+        db.transaction(new Runnable() {
+            @Override
+            public void run() {
+                for (Pool p : db.pools()) {
+                    boolean carry = p.rollover == 1 || (p.rollover == -1 && globalRollover);
+                    if (!carry) {
+                        db.setPoolBalance(p.id, p.budget);
+                    }
+                }
+                long now = System.currentTimeMillis();
+                long monthStart = startOf(now, Prefs.monthStart(c)).getTimeInMillis();
+                if ("fixed".equals(Prefs.incomeMode(c)) && Prefs.incomeAmount(c) > 0
+                        && !current.equals(Prefs.incomeBookedMonth(c))) {
+                    db.addEntry("income", Prefs.incomeAmount(c), 0, 0,
+                            db.categoryIdByPreset("salary"),
+                            c.getString(R.string.auto_income_note), monthStart);
+                    Prefs.setIncomeBookedMonth(c, current);
+                }
+                // First clear last month's paid state. Automatic costs are then
+                // booked again and receive both paid_month and their new ledger
+                // link; manual ones stay open until the user pays them.
+                db.clearPaidMonths();
+                for (FixedCost f : db.fixedCosts()) {
+                    boolean automatic = f.auto == 1 || (f.auto == -1 && globalAuto);
+                    if (!automatic || f.amount <= 0) {
+                        continue;
+                    }
+                    long entryId = 0;
+                    // Fixed costs without a pool are covered by the free buffer,
+                    // so they never produce a pool expense (counted twice).
+                    if (f.poolId > 0) {
+                        Pool pool = db.pool(f.poolId);
+                        long categoryId = pool == null ? 0 : pool.categoryId;
+                        entryId = db.addEntry("expense", f.amount, f.poolId, 0,
+                                categoryId,
+                                c.getString(R.string.auto_fixed_note, f.name), monthStart);
+                    }
+                    db.markFixedPaid(f.id, current, entryId);
+                }
+                Prefs.setLastMonth(c, current);
             }
-        }
-        long now = System.currentTimeMillis();
-        if ("fixed".equals(Prefs.incomeMode(c)) && Prefs.incomeAmount(c) > 0) {
-            db.addEntry("income", Prefs.incomeAmount(c), 0, 0, 0,
-                    c.getString(R.string.auto_income_note), now);
-        }
-        boolean globalAuto = Prefs.autoFixed(c);
-        for (FixedCost f : db.fixedCosts()) {
-            boolean automatic = f.auto == 1 || (f.auto == -1 && globalAuto);
-            if (!automatic || f.amount <= 0) {
-                continue;
-            }
-            // Fixed costs without a pool are covered by the free buffer, so they
-            // never produce a pool expense (that would count them twice).
-            if (f.poolId > 0) {
-                db.addEntry("expense", f.amount, f.poolId, 0, 0,
-                        c.getString(R.string.auto_fixed_note, f.name), now);
-            }
-        }
-        db.clearPaidMonths();
-        Prefs.setLastMonth(c, current);
+        });
     }
 }

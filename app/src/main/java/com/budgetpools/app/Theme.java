@@ -4,7 +4,11 @@ import android.content.Context;
 import android.util.TypedValue;
 import android.widget.TextView;
 
-/** Single source of colour, type and spacing for the interface. */
+/**
+ * Premium finance minimalism: neutral ink and paper, monochrome actions,
+ * hairline rules, square controls and tabular figures. Every screen reads its
+ * colours from here.
+ */
 public class Theme {
 
     public static boolean dark = true;
@@ -13,61 +17,62 @@ public class Theme {
     public static int surface;
     public static int raised;
     public static int line;
+    public static int lineSoft;
     public static int text;
     public static int muted;
     public static int faint;
-    public static int accent;
-    public static int onAccent = 0xFFFFFFFF;
+    /** Monochrome action colour: paper on dark, ink on light. */
+    public static int action;
+    public static int onAction;
     public static int good;
     public static int warn;
     public static int danger;
     public static int exact;
 
-    /** Pool colours are identity marks, not decoration: six quiet tones. */
+    /** Almost-square surfaces keep the interface architectural, not app-like. */
+    public static final float RADIUS_CARD = 3f;
+    public static final float RADIUS_CONTROL = 2f;
+    public static final float RADIUS_CHIP = 2f;
+
+    /** Muted ledger colours: slate, sage, clay, stone, ash and ocean. */
     public static final int[] POOL_COLORS_DARK = {
-            0xFF6C93D6, 0xFF5FAF8C, 0xFFD2A45C, 0xFFCB7F7F, 0xFF9C8CCB, 0xFF6FAEBF
+            0xFFA9B1B9, 0xFF8FAF9D, 0xFFB7A6A2, 0xFF8C9DAA, 0xFFA8A49D, 0xFF7F9FA5
     };
     public static final int[] POOL_COLORS_LIGHT = {
-            0xFF3B6BB5, 0xFF2E7D5B, 0xFF9A6B1F, 0xFFA84949, 0xFF6B5AA8, 0xFF2C6C7C
+            0xFF5A6672, 0xFF4A6D56, 0xFF7C5D59, 0xFF4F6070, 0xFF625F58, 0xFF4B6C70
     };
 
-    public static void init(boolean isDark, int accentIndex) {
+    public static void init(boolean isDark) {
         dark = isDark;
         if (dark) {
             bg = 0xFF0B0C0D;
             surface = 0xFF141517;
             raised = 0xFF1C1E21;
-            line = 0xFF27292D;
-            text = 0xFFF3F4F6;
-            muted = 0xFF9BA1A9;
-            faint = 0xFF696F76;
-            good = 0xFF57B981;
-            warn = 0xFFD9A04A;
-            danger = 0xFFD97171;
-            exact = 0xFF6AA6CC;
+            line = 0x1AFFFFFF;
+            lineSoft = 0x0DFFFFFF;
+            text = 0xFFF1F3F2;
+            muted = 0xFFA0A4A9;
+            faint = 0xFF888D93;
+            good = 0xFF8FB7A0;
+            warn = 0xFFC0927D;
+            danger = 0xFFD08B84;
+            exact = 0xFF92AFB8;
         } else {
-            bg = 0xFFFAFAF8;
-            surface = 0xFFFFFFFF;
-            raised = 0xFFF1F1EE;
-            line = 0xFFE2E2DE;
-            text = 0xFF141518;
-            muted = 0xFF61656B;
-            faint = 0xFF95999F;
-            good = 0xFF2F8A5B;
-            warn = 0xFF9A6A20;
-            danger = 0xFFB34444;
-            exact = 0xFF2C6C88;
+            bg = 0xFFF2F3F1;
+            surface = 0xFFFBFCFA;
+            raised = 0xFFE7E8E4;
+            line = 0x1A17181A;
+            lineSoft = 0x0D17181A;
+            text = 0xFF16181A;
+            muted = 0xFF5C6066;
+            faint = 0xFF62676D;
+            good = 0xFF2E6A4F;
+            warn = 0xFF875845;
+            danger = 0xFF9D4C45;
+            exact = 0xFF49666D;
         }
-        accent = accentAt(accentIndex, dark);
-        onAccent = 0xFFFFFFFF;
-    }
-
-    public static void accentAt(int index) {
-        accent = accentAt(index, dark);
-    }
-
-    public static int accentAt(int index, boolean isDark) {
-        return Tokens.accent(index, isDark);
+        action = text;
+        onAction = readableOn(action);
     }
 
     public static int poolColors(int index) {
@@ -84,6 +89,25 @@ public class Theme {
     /** Tabular figures keep money columns from jumping around. */
     public static void tabular(TextView view) {
         view.setFontFeatureSettings("tnum");
+    }
+
+    public static int alpha(int color, float fraction) {
+        int a = Math.max(0, Math.min(255, Math.round(255 * fraction)));
+        return (color & 0x00FFFFFF) | (a << 24);
+    }
+
+    /** Dark ink on light actions, paper white on dark actions. */
+    public static int readableOn(int color) {
+        double r = channel((color >> 16) & 0xFF);
+        double g = channel((color >> 8) & 0xFF);
+        double b = channel(color & 0xFF);
+        double luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        return luminance > 0.44 ? 0xFF101214 : 0xFFFFFFFF;
+    }
+
+    private static double channel(int value) {
+        double c = value / 255.0;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
     }
 
     public static long spent(long balance, long budget) {
@@ -105,15 +129,26 @@ public class Theme {
         return (int) (spent * 100L / budget);
     }
 
+    /** Quiet green below 75 %, muted clay from 75 %, red from 90 % or overdrawn. */
+    public static int usageColor(long balance, long budget, int base) {
+        if (budget > 0) {
+            long spent = budget - balance;
+            if (spent > 0) {
+                long pct = spent * 100L / budget;
+                if (balance < 0 || pct >= 90) {
+                    return danger;
+                }
+                if (pct >= 75) {
+                    return warn;
+                }
+            }
+        }
+        return base;
+    }
+
     public static int spentColor(long balance, long budget) {
         if (balance < 0) {
             return danger;
-        }
-        if (budget > 0 && balance == 0) {
-            return exact;
-        }
-        if (budget > 0 && balance * 5 <= budget) {
-            return warn;
         }
         return text;
     }

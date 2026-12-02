@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg_light">#FFFFFF</color>
-    <color name="bg_dark">#000000</color>
-    <color name="accent_light">#3F6FE0</color>
-    <color name="accent_dark">#5B8CFF</color>
+    <color name="bg_light">#F2F3F1</color>
+    <color name="bg_dark">#0B0C0D</color>
+    <color name="system_tint_light">#16181A</color>
+    <color name="system_tint_dark">#F1F3F2</color>
 </resources>

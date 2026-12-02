@@ -5,9 +5,9 @@ import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.WindowManager;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -22,6 +22,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     public static final String EXTRA_UPDATE_CHECK = "check_update";
+    public static final String EXTRA_UPDATE_TOKEN = "check_update_token";
 
     public static final int TAB_HOME = 0;
     public static final int TAB_RECORDS = 1;
@@ -33,9 +34,11 @@ public class MainActivity extends Activity {
     Db db;
     int tab = TAB_HOME;
     boolean categoriesOpen;
+    boolean homeWidgetsOpen;
     String categoriesKind = "expense";
     boolean locked;
     boolean unlocked;
+    boolean appInBackground;
 
     int recordsFilter = 0;
     boolean recordsAllTime;
@@ -55,8 +58,10 @@ public class MainActivity extends Activity {
     private LinearLayout nav;
     private final TextView[] navLabels = new TextView[4];
     private final ImageView[] navIcons = new ImageView[4];
+    private final FrameLayout[] navPills = new FrameLayout[4];
     private int lastRenderedTab = -1;
     private boolean lastCategoriesOpen;
+    private boolean lastHomeWidgetsOpen;
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -96,24 +101,33 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         setTheme(themeRes());
         super.onCreate(savedInstanceState);
+        applyPrivacyFlags();
         db = Db.get(this);
         Money.configure(this);
-        Theme.init(isDarkMode(this), Prefs.accent(this));
+        Theme.init(isDarkMode(this));
         applySystemBars();
         MonthEngine.ensure(this);
         if (!Prefs.onboarded(this) && hasData()) {
             Prefs.setOnboarded(this, true);
         }
-        buildShell();
-        if (!Prefs.onboarded(this) || SetupFlowActive()) {
-            showSetup();
-            return;
+        if (savedInstanceState != null) {
+            setupActive = savedInstanceState.getBoolean("setup_active", false);
+            setupStep = savedInstanceState.getInt("setup_step", 0);
         }
+        buildShell();
+        // The lock must win over setup: a reset must not expose the setup flow
+        // without the device credential when app locking is enabled.
         if (Prefs.lock(this)) {
             showLock();
             return;
         }
+        if (!Prefs.onboarded(this) || SetupFlowActive()) {
+            showSetup();
+            showCurrencyNotice();
+            return;
+        }
         render();
+        showCurrencyNotice();
     }
 
     private boolean SetupFlowActive() {
@@ -121,9 +135,17 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean("setup_active", setupActive);
+        outState.putInt("setup_step", setupStep);
+    }
+
+    @Override
     protected void onStart() {
         super.onStart();
-        if (content != null && Prefs.onboarded(this) && Prefs.lock(this) && !unlocked) {
+        appInBackground = false;
+        if (content != null && Prefs.lock(this) && !unlocked) {
             showLock();
         }
     }
@@ -131,40 +153,64 @@ public class MainActivity extends Activity {
     @Override
     protected void onStop() {
         super.onStop();
+        appInBackground = true;
         if (Prefs.lock(this)) {
             unlocked = false;
+            // A sheet must not stay visible above the lock screen or in recents.
+            Sheet.dismissAll();
         }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        UpdateChecker.resumePendingInstall(this);
+        applyPrivacyFlags();
         UpdateChecker.autoCheck(this);
-        if (getIntent() != null && getIntent().getBooleanExtra(EXTRA_UPDATE_CHECK, false)) {
-            getIntent().removeExtra(EXTRA_UPDATE_CHECK);
-            UpdateChecker.check(this);
-        }
         if (content == null || locked) {
             return;
         }
+        UpdateChecker.resumePendingInstall(this);
+        handleUpdateIntent();
         if (!Prefs.onboarded(this) && !setupActive) {
             showSetup();
+            showCurrencyNotice();
             return;
         }
         Money.configure(this);
         MonthEngine.ensure(this);
         render();
+        showCurrencyNotice();
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (intent != null && intent.getBooleanExtra(EXTRA_UPDATE_CHECK, false)) {
-            intent.removeExtra(EXTRA_UPDATE_CHECK);
+        if (intent != null && !locked && consumeUpdateIntent(intent)) {
             UpdateChecker.check(this);
         }
+    }
+
+    private void handleUpdateIntent() {
+        if (consumeUpdateIntent(getIntent())) {
+            UpdateChecker.check(this);
+        }
+    }
+
+    /** Only our own notification carries the one-time token held in app storage. */
+    private boolean consumeUpdateIntent(Intent intent) {
+        if (intent == null || !intent.getBooleanExtra(EXTRA_UPDATE_CHECK, false)) {
+            return false;
+        }
+        intent.removeExtra(EXTRA_UPDATE_CHECK);
+        String token = intent.getStringExtra(EXTRA_UPDATE_TOKEN);
+        intent.removeExtra(EXTRA_UPDATE_TOKEN);
+        String expected = Prefs.updateIntentToken(this);
+        if (token == null || expected.isEmpty() || !expected.equals(token)) {
+            return false;
+        }
+        Prefs.setUpdateIntentToken(this, "");
+        return true;
     }
 
     // ------------------------------------------------------------------- shell
@@ -216,11 +262,18 @@ public class MainActivity extends Activity {
             final int index = i;
             LinearLayout item = Comp.col(this);
             item.setGravity(Gravity.CENTER);
-            ImageView icon = Comp.icon(this, icons[i], Theme.muted, 22);
-            item.addView(icon);
-            TextView label = Comp.text(this, labels[i], 10.5f, Theme.muted, false);
+            FrameLayout pill = new FrameLayout(this);
+            ImageView icon = Comp.icon(this, icons[i], Theme.muted, 21);
+            FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(
+                    Theme.dp(this, 21), Theme.dp(this, 21));
+            iconParams.gravity = Gravity.CENTER;
+            pill.addView(icon, iconParams);
+            item.addView(pill, new LinearLayout.LayoutParams(
+                    Theme.dp(this, 52), Theme.dp(this, 28)));
+            TextView label = Comp.text(this, labels[i], 10, Theme.muted, false);
             label.setGravity(Gravity.CENTER);
-            label.setPadding(0, Theme.dp(this, 4), 0, 0);
+            label.setLetterSpacing(0.06f);
+            label.setPadding(0, Theme.dp(this, 5), 0, 0);
             item.addView(label);
 
             item.setPadding(0, Theme.dp(this, 6), 0, Theme.dp(this, 2));
@@ -234,6 +287,7 @@ public class MainActivity extends Activity {
             Comp.press(item);
             navLabels[i] = label;
             navIcons[i] = icon;
+            navPills[i] = pill;
             nav.addView(item, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
@@ -258,24 +312,41 @@ public class MainActivity extends Activity {
 
     private void styleNav() {
         for (int i = 0; i < navLabels.length; i++) {
-            boolean active = !categoriesOpen && tab == i;
-            navLabels[i].setTextColor(active ? Theme.accent : Theme.muted);
+            boolean active = !categoriesOpen && !homeWidgetsOpen && tab == i;
+            // Monochrome navigation: the active tab is simply the darkest ink,
+            // not a coloured pill. The action colour stays reserved for CTAs.
+            navLabels[i].setTextColor(active ? Theme.text : Theme.muted);
             navLabels[i].setTypeface(active
                     ? android.graphics.Typeface.create("sans-serif-medium",
                             android.graphics.Typeface.NORMAL)
-                    : android.graphics.Typeface.DEFAULT);
-            navIcons[i].setColorFilter(active ? Theme.accent : Theme.muted);
+                    : android.graphics.Typeface.create("sans-serif",
+                            android.graphics.Typeface.NORMAL));
+            navIcons[i].setColorFilter(active ? Theme.text : Theme.muted);
+            navPills[i].setBackground(null);
         }
     }
 
     public void setTab(int index) {
         tab = index;
         categoriesOpen = false;
+        homeWidgetsOpen = false;
         render();
     }
 
     public void openCategories() {
         categoriesOpen = true;
+        homeWidgetsOpen = false;
+        render();
+    }
+
+    public void openHomeWidgets() {
+        homeWidgetsOpen = true;
+        categoriesOpen = false;
+        render();
+    }
+
+    public void closeHomeWidgets() {
+        homeWidgetsOpen = false;
         render();
     }
 
@@ -287,7 +358,8 @@ public class MainActivity extends Activity {
             renderSetup();
             return;
         }
-        boolean sameScreen = lastRenderedTab == tab && lastCategoriesOpen == categoriesOpen;
+        boolean sameScreen = lastRenderedTab == tab && lastCategoriesOpen == categoriesOpen
+                && lastHomeWidgetsOpen == homeWidgetsOpen;
         int savedScrollY = 0;
         if (sameScreen && content.getChildCount() > 0
                 && content.getChildAt(0) instanceof android.widget.ScrollView) {
@@ -298,6 +370,8 @@ public class MainActivity extends Activity {
         View view;
         if (categoriesOpen) {
             view = CategoriesPage.build(this);
+        } else if (homeWidgetsOpen) {
+            view = HomeWidgetsPage.build(this);
         } else if (tab == TAB_RECORDS) {
             view = TxPage.build(this);
         } else if (tab == TAB_FIXED) {
@@ -323,14 +397,27 @@ public class MainActivity extends Activity {
         }
         lastRenderedTab = tab;
         lastCategoriesOpen = categoriesOpen;
+        lastHomeWidgetsOpen = homeWidgetsOpen;
         styleNav();
+    }
+
+    private void showCurrencyNotice() {
+        String retired = Prefs.currencyNotice(this);
+        if (retired.isEmpty()) {
+            return;
+        }
+        Prefs.clearCurrencyNotice(this);
+        Dlg.message(this, getString(R.string.currency_notice_title),
+                getString(R.string.currency_notice_body, retired));
     }
 
     // ------------------------------------------------------------------- setup
 
     private void showSetup() {
         setupActive = true;
-        setupStep = SetupFlow.resumeStep();
+        // Keep a restored step after a configuration change; otherwise resume
+        // the step held by the draft.
+        setupStep = Math.max(setupStep, SetupFlow.resumeStep());
         renderSetup();
     }
 
@@ -346,6 +433,7 @@ public class MainActivity extends Activity {
         lastSetupStep = -1;
         SetupFlow.reset();
         render();
+        showCurrencyNotice();
     }
 
     private void renderSetup() {
@@ -364,7 +452,7 @@ public class MainActivity extends Activity {
 
     public void applyLookAndFeel() {
         Money.configure(this);
-        Theme.init(isDarkMode(this), Prefs.accent(this));
+        Theme.init(isDarkMode(this));
         applySystemBars();
         if (root != null) {
             root.setBackgroundColor(Theme.bg);
@@ -377,6 +465,7 @@ public class MainActivity extends Activity {
         }
         lastSetupStep = -1;
         render();
+        showCurrencyNotice();
     }
 
     public void applyLanguage() {
@@ -386,7 +475,17 @@ public class MainActivity extends Activity {
 
     // -------------------------------------------------------------------- lock
 
+    /** Hide financial data from screenshots and the recent-apps thumbnail. */
+    public void applyPrivacyFlags() {
+        if (Prefs.lock(this)) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        }
+    }
+
     private void showLock() {
+        Sheet.dismissAll();
         locked = true;
         if (content == null) {
             return;
@@ -467,6 +566,9 @@ public class MainActivity extends Activity {
                 locked = false;
                 unlocked = true;
                 render();
+                showCurrencyNotice();
+                UpdateChecker.resumePendingInstall(this);
+                handleUpdateIntent();
             } else {
                 showLock();
             }
@@ -477,6 +579,7 @@ public class MainActivity extends Activity {
     public void restartFresh() {
         Prefs.setOnboarded(this, false);
         Prefs.setLastMonth(this, "");
+        Prefs.setIncomeBookedMonth(this, "");
         Intent intent = new Intent(this, MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
@@ -501,14 +604,6 @@ public class MainActivity extends Activity {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }
 
-    public void openUrl(String url) {
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-        } catch (Exception e) {
-            toast(getString(R.string.update_unavailable, 0));
-        }
-    }
-
     @Override
     public void onBackPressed() {
         if (setupActive) {
@@ -521,6 +616,10 @@ public class MainActivity extends Activity {
                 return;
             }
             super.onBackPressed();
+            return;
+        }
+        if (homeWidgetsOpen) {
+            closeHomeWidgets();
             return;
         }
         if (categoriesOpen) {

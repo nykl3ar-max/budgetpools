@@ -15,6 +15,9 @@ public class ReminderReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context c, Intent intent) {
+        // The alarm is a month-transition caller too: update state before the
+        // notification reads open/paid fixed costs.
+        MonthEngine.ensure(c);
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null || !nm.areNotificationsEnabled()) {
             return;
@@ -65,6 +68,8 @@ public class ReminderReceiver extends BroadcastReceiver {
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setContentIntent(content)
+                .setVisibility(Notification.VISIBILITY_SECRET)
+                .setLocalOnly(true)
                 .setAutoCancel(true);
         try {
             ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(id, b.build());
