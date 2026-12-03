@@ -84,7 +84,7 @@ public class SetupFlow {
         progress.setPadding(0, Theme.dp(a, 8), 0, Theme.dp(a, 20));
         for (int i = 0; i < STEPS; i++) {
             View segment = new View(a);
-            segment.setBackgroundColor(i <= step ? Theme.action : Theme.line);
+            segment.setBackgroundColor(i <= step ? Theme.accent : Theme.line);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     0, Math.max(1, Theme.dp(a, 3)), 1f);
             if (i < STEPS - 1) {
@@ -101,6 +101,13 @@ public class SetupFlow {
                 : step == 1 ? R.string.setup_income_desc
                 : R.string.setup_pools_desc;
         content.addView(Comp.title(a, a.getString(titleRes)));
+        if (step == 0) {
+            TextView intro = Comp.text(a, a.getString(R.string.setup_intro), 13,
+                    Theme.text, false);
+            intro.setLineSpacing(Theme.dp(a, 3), 1f);
+            intro.setPadding(0, Theme.dp(a, 8), 0, 0);
+            content.addView(intro);
+        }
         TextView description = Comp.muted(a, a.getString(descRes), 13);
         description.setLineSpacing(Theme.dp(a, 3), 1f);
         description.setPadding(0, Theme.dp(a, 8), 0, 0);
@@ -450,13 +457,19 @@ public class SetupFlow {
         final TextView sum = Comp.muted(a, "", 12);
         sum.setPadding(0, Theme.dp(a, 12), 0, 0);
         col.addView(sum);
+        final TextView[] poolCountView = new TextView[1];
         final Runnable update = new Runnable() {
             @Override
             public void run() {
                 long total = 0;
+                int count = 0;
                 for (Row r : rows) {
                     Long value = Sheets.parse(r.amount);
                     total += value == null ? 0 : Math.max(0, value);
+                    if (!r.name.getText().toString().trim().isEmpty()
+                            && value != null && value > 0) {
+                        count++;
+                    }
                 }
                 long income = d.income;
                 if (income > 0) {
@@ -466,10 +479,28 @@ public class SetupFlow {
                 } else {
                     sum.setText(a.getString(R.string.setup_pool_total, Money.format(total)));
                 }
+                if (poolCountView[0] != null) {
+                    poolCountView[0].setText(String.valueOf(count));
+                    poolCountView[0].setTextColor(count == 0 ? Theme.muted : Theme.text);
+                }
             }
         };
         for (Row r : rows) {
             r.amount.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    update.run();
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                }
+            });
+            r.name.addTextChangedListener(new TextWatcher() {
                 @Override
                 public void beforeTextChanged(CharSequence s, int start, int count, int after) {
                 }
@@ -516,14 +547,6 @@ public class SetupFlow {
             col.addView(withoutPools);
         }
 
-        int poolCount = 0;
-        for (Row row : rows) {
-            Long budget = Sheets.parse(row.amount);
-            if (!row.name.getText().toString().trim().isEmpty()
-                    && budget != null && budget > 0) {
-                poolCount++;
-            }
-        }
         LinearLayout review = Comp.card(a);
         review.addView(Comp.section(a, a.getString(R.string.setup_review_title)));
         addReviewRow(a, review, a.getString(R.string.setup_review_name),
@@ -532,16 +555,17 @@ public class SetupFlow {
         addReviewRow(a, review, a.getString(R.string.setup_review_income),
                 d.income > 0 ? Money.format(d.income)
                         : a.getString(R.string.setup_review_empty), d.income <= 0);
-        addReviewRow(a, review, a.getString(R.string.setup_review_pools),
-                String.valueOf(poolCount), poolCount == 0);
+        poolCountView[0] = addReviewRow(a, review,
+                a.getString(R.string.setup_review_pools), "0", true);
         LinearLayout.LayoutParams reviewParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         reviewParams.topMargin = Theme.dp(a, 20);
         col.addView(review, reviewParams);
+        update.run();
     }
 
-    private static void addReviewRow(MainActivity a, LinearLayout card, String label,
-                                     String value, boolean muted) {
+    private static TextView addReviewRow(MainActivity a, LinearLayout card, String label,
+                                         String value, boolean muted) {
         LinearLayout row = Comp.row(a);
         row.setPadding(0, Theme.dp(a, 8), 0, 0);
         row.addView(Comp.muted(a, label, 12), new LinearLayout.LayoutParams(
@@ -550,6 +574,7 @@ public class SetupFlow {
         v.setGravity(Gravity.END);
         row.addView(v);
         card.addView(row);
+        return v;
     }
 
     private static void fillPoolSuggestion(MainActivity a, String name) {

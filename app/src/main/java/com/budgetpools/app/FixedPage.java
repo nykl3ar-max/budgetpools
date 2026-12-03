@@ -28,7 +28,6 @@ public class FixedPage {
         long paidSum = 0;
         long openSum = 0;
         int openCount = 0;
-        int manualOpen = 0;
         for (FixedCost f : fixed) {
             total += f.amount;
             if (isPaid(a, f, monthKey)) {
@@ -36,10 +35,6 @@ public class FixedPage {
             } else {
                 openCount++;
                 openSum += f.amount;
-                boolean automatic = f.auto == 1 || (f.auto == -1 && Prefs.autoFixed(a));
-                if (!automatic) {
-                    manualOpen++;
-                }
             }
         }
 
@@ -74,7 +69,7 @@ public class FixedPage {
                     }
                 }), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        if (manualOpen > 0) {
+        if (openCount > 0) {
             TextView payAll = Comp.secondary(a, a.getString(R.string.action_pay_all),
                     new View.OnClickListener() {
                         @Override
@@ -141,15 +136,9 @@ public class FixedPage {
         LinearLayout row = Comp.row(a);
         row.setPadding(0, Theme.dp(a, 12), 0, Theme.dp(a, 12));
 
-        if (automatic) {
-            TextView auto = Comp.iconBadge(a, "\u21BB", Theme.exact, 28, 15, 10);
-            LinearLayout.LayoutParams autoParams = new LinearLayout.LayoutParams(
-                    Theme.dp(a, 28), Theme.dp(a, 28));
-            autoParams.rightMargin = Theme.dp(a, 12);
-            row.addView(auto, autoParams);
-        } else {
-            row.addView(check(a, f, paid), checkParams(a));
-        }
+        // Every row can be settled for this month, including an automatic rule;
+        // otherwise a cost added mid-month would sit "open" with no action.
+        row.addView(check(a, f, paid), checkParams(a));
 
         LinearLayout text = Comp.col(a);
         LinearLayout nameRow = Comp.row(a);
@@ -160,9 +149,9 @@ public class FixedPage {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (automatic) {
             nameRow.addView(Comp.badge(a, a.getString(R.string.stat_auto), Theme.exact));
-            if (!paid) {
-                nameRow.addView(Comp.badge(a, a.getString(R.string.fixed_open_short), Theme.warn));
-            }
+            nameRow.addView(Comp.badge(a, a.getString(paid
+                    ? R.string.fixed_badge_paid : R.string.fixed_open_short),
+                    paid ? Theme.good : Theme.warn));
         } else if (paid) {
             nameRow.addView(Comp.badge(a, a.getString(R.string.fixed_badge_paid), Theme.good));
         } else {
@@ -202,7 +191,7 @@ public class FixedPage {
 
     private static View check(final MainActivity a, final FixedCost f, final boolean checked) {
         final TextView box = Comp.text(a, checked ? "\u2713" : "", 13,
-                checked ? Theme.onAction : Theme.faint, true);
+                checked ? Theme.readableOn(Theme.good) : Theme.faint, true);
         box.setGravity(Gravity.CENTER);
         final GradientDrawable shape = new GradientDrawable();
         shape.setShape(GradientDrawable.RECTANGLE);
@@ -279,15 +268,13 @@ public class FixedPage {
 
     static void payAllOpen(final MainActivity a) {
         final String monthKey = MonthEngine.currentKey(a);
-        final boolean globalAuto = Prefs.autoFixed(a);
         final long now = System.currentTimeMillis();
         final int[] paid = {0};
         a.db.transaction(new Runnable() {
             @Override
             public void run() {
                 for (FixedCost f : a.db.fixedCosts()) {
-                    boolean automatic = f.auto == 1 || (f.auto == -1 && globalAuto);
-                    if (automatic || monthKey.equals(f.paidMonth)) {
+                    if (monthKey.equals(f.paidMonth)) {
                         continue;
                     }
                     long entryId = 0;

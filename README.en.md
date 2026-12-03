@@ -6,9 +6,9 @@ A simple budgeting app for Android. Split your monthly money into pools and book
 
 ## Features
 
-- Monthly budget, pools and fixed costs
+- One clear home for the daily budget, pools and open fixed costs
 - Expenses, income, savings, transfers and cash
-- Overview, search and analysis
+- Entries, search and analysis
 - German, English and Polish
 - Optional reminders and app lock
 

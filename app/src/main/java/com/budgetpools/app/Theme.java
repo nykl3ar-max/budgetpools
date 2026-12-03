@@ -5,9 +5,9 @@ import android.util.TypedValue;
 import android.widget.TextView;
 
 /**
- * Premium finance minimalism: neutral ink and paper, monochrome actions,
- * hairline rules, square controls and tabular figures. Every screen reads its
- * colours from here.
+ * Calm finance UI: neutral surfaces, one blue accent for primary actions and
+ * selection, status colours only for status, and tabular figures. Every screen
+ * reads its colours from here.
  */
 public class Theme {
 
@@ -21,18 +21,20 @@ public class Theme {
     public static int text;
     public static int muted;
     public static int faint;
-    /** Monochrome action colour: paper on dark, ink on light. */
+    /** Accent for links, icons and the active tab; readable on the background. */
     public static int action;
     public static int onAction;
+    public static int accent;
+    public static int onAccent;
     public static int good;
     public static int warn;
     public static int danger;
     public static int exact;
 
-    /** Almost-square surfaces keep the interface architectural, not app-like. */
-    public static final float RADIUS_CARD = 3f;
-    public static final float RADIUS_CONTROL = 2f;
-    public static final float RADIUS_CHIP = 2f;
+    /** Soft, consistent surfaces; one accent carries actions and selection. */
+    public static final float RADIUS_CARD = 16f;
+    public static final float RADIUS_CONTROL = 12f;
+    public static final float RADIUS_CHIP = 10f;
 
     /** Muted ledger colours: slate, sage, clay, stone, ash and ocean. */
     public static final int[] POOL_COLORS_DARK = {
@@ -45,34 +47,41 @@ public class Theme {
     public static void init(boolean isDark) {
         dark = isDark;
         if (dark) {
-            bg = 0xFF0B0C0D;
-            surface = 0xFF141517;
-            raised = 0xFF1C1E21;
-            line = 0x1AFFFFFF;
-            lineSoft = 0x0DFFFFFF;
-            text = 0xFFF1F3F2;
-            muted = 0xFFA0A4A9;
-            faint = 0xFF888D93;
-            good = 0xFF8FB7A0;
-            warn = 0xFFC0927D;
-            danger = 0xFFD08B84;
-            exact = 0xFF92AFB8;
+            bg = 0xFF0B0D12;
+            surface = 0xFF15181D;
+            raised = 0xFF1E232B;
+            line = 0x24FFFFFF;
+            lineSoft = 0x12FFFFFF;
+            text = 0xFFF4F6F9;
+            muted = 0xFFA7AFBA;
+            faint = 0xFF7C8794;
+            good = 0xFF45C08A;
+            warn = 0xFFE0A34A;
+            danger = 0xFFE06C67;
+            exact = 0xFF6FA8FF;
+            // Fill is darker than the readable accent so white labels keep AA.
+            accent = 0xFF3B66E0;
+            onAccent = 0xFFFFFFFF;
         } else {
-            bg = 0xFFF2F3F1;
-            surface = 0xFFFBFCFA;
-            raised = 0xFFE7E8E4;
-            line = 0x1A17181A;
-            lineSoft = 0x0D17181A;
-            text = 0xFF16181A;
-            muted = 0xFF5C6066;
-            faint = 0xFF62676D;
-            good = 0xFF2E6A4F;
-            warn = 0xFF875845;
-            danger = 0xFF9D4C45;
-            exact = 0xFF49666D;
+            bg = 0xFFF4F6F9;
+            surface = 0xFFFFFFFF;
+            raised = 0xFFEDF1F6;
+            line = 0x2410141A;
+            lineSoft = 0x1210141A;
+            text = 0xFF10141A;
+            muted = 0xFF5B6472;
+            faint = 0xFF646D7A;
+            good = 0xFF0C6B41;
+            warn = 0xFF8A5A0F;
+            danger = 0xFFB83A3A;
+            exact = 0xFF1F6FB2;
+            accent = 0xFF2F5FD0;
+            onAccent = 0xFFFFFFFF;
         }
-        action = text;
-        onAction = readableOn(action);
+        // Links and active labels need a lighter blue on the dark background;
+        // filled buttons and chips use the stronger accent above.
+        action = dark ? 0xFF8FB3FF : accent;
+        onAction = onAccent;
     }
 
     public static int poolColors(int index) {

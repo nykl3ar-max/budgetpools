@@ -29,8 +29,6 @@ public class Prefs {
     public static final String UPDATE_INTENT_TOKEN = "update_intent_token";
     public static final String HINT_HOME = "hint_home";
     public static final String CASH_ENABLED = "cash_enabled";
-    public static final String HOME_LAYOUT = "home_layout";
-    public static final String HOME_WIDGETS = "home_widgets";
 
     /** The app always starts in German, independent of the system language. */
     public static String lang(Context c) {
@@ -234,25 +232,6 @@ public class Prefs {
 
     public static void setCashEnabled(Context c, boolean value) {
         Db.get(c).putBool(CASH_ENABLED, value);
-    }
-
-    /** ledger, cards, focus or custom. */
-    public static String homeLayout(Context c) {
-        return HomeLayout.fromKey(Db.get(c).get(HOME_LAYOUT,
-                HomeLayout.LEDGER.key)).key;
-    }
-
-    public static void setHomeLayout(Context c, String value) {
-        Db.get(c).put(HOME_LAYOUT, HomeLayout.fromKey(value).key);
-    }
-
-    /** Ordered widget keys in key:enabled form; empty means all defaults. */
-    public static String homeWidgets(Context c) {
-        return Db.get(c).get(HOME_WIDGETS, "");
-    }
-
-    public static void setHomeWidgets(Context c, String value) {
-        Db.get(c).put(HOME_WIDGETS, value == null ? "" : value);
     }
 
     public static boolean remindDaily(Context c) {

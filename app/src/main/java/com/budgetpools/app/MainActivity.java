@@ -34,7 +34,6 @@ public class MainActivity extends Activity {
     Db db;
     int tab = TAB_HOME;
     boolean categoriesOpen;
-    boolean homeWidgetsOpen;
     String categoriesKind = "expense";
     boolean locked;
     boolean unlocked;
@@ -61,7 +60,6 @@ public class MainActivity extends Activity {
     private final FrameLayout[] navPills = new FrameLayout[4];
     private int lastRenderedTab = -1;
     private boolean lastCategoriesOpen;
-    private boolean lastHomeWidgetsOpen;
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -311,41 +309,31 @@ public class MainActivity extends Activity {
 
     private void styleNav() {
         for (int i = 0; i < navLabels.length; i++) {
-            boolean active = !categoriesOpen && !homeWidgetsOpen && tab == i;
-            // Monochrome navigation: the active tab is simply the darkest ink,
-            // not a coloured pill. The action colour stays reserved for CTAs.
-            navLabels[i].setTextColor(active ? Theme.text : Theme.muted);
+            boolean active = !categoriesOpen && tab == i;
+            navLabels[i].setSelected(active);
+            navIcons[i].setSelected(active);
+            navLabels[i].setTextColor(active ? Theme.action : Theme.muted);
             navLabels[i].setTypeface(active
                     ? android.graphics.Typeface.create("sans-serif-medium",
                             android.graphics.Typeface.NORMAL)
                     : android.graphics.Typeface.create("sans-serif",
                             android.graphics.Typeface.NORMAL));
-            navIcons[i].setColorFilter(active ? Theme.text : Theme.muted);
-            navPills[i].setBackground(null);
+            navIcons[i].setColorFilter(active ? Theme.action : Theme.muted);
+            navPills[i].setBackground(active
+                    ? Comp.shape(this, Theme.alpha(Theme.accent, 0.12f),
+                            Theme.RADIUS_CHIP, null)
+                    : null);
         }
     }
 
     public void setTab(int index) {
         tab = index;
         categoriesOpen = false;
-        homeWidgetsOpen = false;
         render();
     }
 
     public void openCategories() {
         categoriesOpen = true;
-        homeWidgetsOpen = false;
-        render();
-    }
-
-    public void openHomeWidgets() {
-        homeWidgetsOpen = true;
-        categoriesOpen = false;
-        render();
-    }
-
-    public void closeHomeWidgets() {
-        homeWidgetsOpen = false;
         render();
     }
 
@@ -357,20 +345,17 @@ public class MainActivity extends Activity {
             renderSetup();
             return;
         }
-        boolean sameScreen = lastRenderedTab == tab && lastCategoriesOpen == categoriesOpen
-                && lastHomeWidgetsOpen == homeWidgetsOpen;
+        boolean sameScreen = lastRenderedTab == tab && lastCategoriesOpen == categoriesOpen;
         int savedScrollY = 0;
-        if (sameScreen && content.getChildCount() > 0
-                && content.getChildAt(0) instanceof android.widget.ScrollView) {
-            savedScrollY = content.getChildAt(0).getScrollY();
+        android.widget.ScrollView oldScroll = findScroll(content);
+        if (sameScreen && oldScroll != null) {
+            savedScrollY = oldScroll.getScrollY();
         }
         content.removeAllViews();
         nav.setVisibility(View.VISIBLE);
         View view;
         if (categoriesOpen) {
             view = CategoriesPage.build(this);
-        } else if (homeWidgetsOpen) {
-            view = HomeWidgetsPage.build(this);
         } else if (tab == TAB_RECORDS) {
             view = TxPage.build(this);
         } else if (tab == TAB_FIXED) {
@@ -384,20 +369,38 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         if (!sameScreen) {
             Comp.fadeIn(view);
-        } else if (savedScrollY > 0 && view instanceof android.widget.ScrollView) {
-            final android.widget.ScrollView sv = (android.widget.ScrollView) view;
-            final int y = savedScrollY;
-            sv.post(new Runnable() {
-                @Override
-                public void run() {
-                    sv.scrollTo(0, y);
-                }
-            });
+        } else if (savedScrollY > 0) {
+            final android.widget.ScrollView sv = findScroll(view);
+            if (sv != null) {
+                final int y = savedScrollY;
+                sv.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        sv.scrollTo(0, y);
+                    }
+                });
+            }
         }
         lastRenderedTab = tab;
         lastCategoriesOpen = categoriesOpen;
-        lastHomeWidgetsOpen = homeWidgetsOpen;
         styleNav();
+    }
+
+    /** The first scroll container, including the home root with its sticky CTA. */
+    private static android.widget.ScrollView findScroll(View root) {
+        if (root instanceof android.widget.ScrollView) {
+            return (android.widget.ScrollView) root;
+        }
+        if (root instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                android.widget.ScrollView found = findScroll(group.getChildAt(i));
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     private void showCurrencyNotice() {
@@ -614,10 +617,6 @@ public class MainActivity extends Activity {
                 return;
             }
             super.onBackPressed();
-            return;
-        }
-        if (homeWidgetsOpen) {
-            closeHomeWidgets();
             return;
         }
         if (categoriesOpen) {

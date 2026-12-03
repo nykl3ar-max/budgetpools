@@ -73,15 +73,6 @@ public class Comp {
         return v;
     }
 
-    /** A hairline between the three overview figures. */
-    public static View verticalRule(Context c, int heightDp) {
-        View v = new View(c);
-        v.setBackgroundColor(Theme.lineSoft);
-        v.setLayoutParams(new LinearLayout.LayoutParams(
-                Math.max(1, Theme.dp(c, 1)), Theme.dp(c, heightDp)));
-        return v;
-    }
-
     // -------------------------------------------------------------------- text
 
     public static TextView text(Context c, String value, float size, int color, boolean bold) {
@@ -97,11 +88,11 @@ public class Comp {
         return t;
     }
 
-    /** Editorial serif used for screen titles and the largest money figures. */
+    /** Sans-serif display for screen titles and the largest money figures. */
     public static TextView display(Context c, String value, float size, int color) {
         TextView t = text(c, value, size, color, false);
-        t.setTypeface(Typeface.create("serif", Typeface.NORMAL));
-        t.setLetterSpacing(-0.02f);
+        t.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        t.setLetterSpacing(-0.01f);
         Theme.tabular(t);
         return t;
     }
@@ -114,12 +105,10 @@ public class Comp {
         return display(c, value, 22, Theme.text);
     }
 
-    /** Small uppercase overline used above sections and inside cards. */
+    /** Small label used above sections and inside cards. */
     public static TextView section(Context c, String value) {
-        TextView t = text(c, value, 10.5f, Theme.muted, true);
-        t.setLetterSpacing(0.18f);
-        Locale locale = c.getResources().getConfiguration().getLocales().get(0);
-        t.setText(value.toUpperCase(locale == null ? Locale.getDefault() : locale));
+        TextView t = text(c, value, 11, Theme.muted, true);
+        t.setLetterSpacing(0.04f);
         return t;
     }
 
@@ -161,20 +150,24 @@ public class Comp {
         return t;
     }
 
-    // ---------------------------------------------------------------- surfaces
-
-    /** A quiet plate with almost-square corners and no shadow. */
-    public static LinearLayout card(Context c) {
-        LinearLayout l = col(c);
-        l.setBackground(shape(c, Theme.surface, Theme.RADIUS_CARD, null));
-        l.setPadding(Theme.dp(c, 20), Theme.dp(c, 20), Theme.dp(c, 20), Theme.dp(c, 20));
-        return l;
+    /** A label with the same rhythm plus a visible required marker. */
+    public static LinearLayout requiredLabel(Context c, String value) {
+        LinearLayout row = row(c);
+        row.setPadding(0, Theme.dp(c, 18), 0, Theme.dp(c, 8));
+        row.addView(text(c, value, 11, Theme.muted, false));
+        TextView mark = text(c, "*", 12, Theme.action, true);
+        mark.setPadding(Theme.dp(c, 3), 0, 0, 0);
+        row.addView(mark);
+        return row;
     }
 
-    /** The home hero is type on the page, not a decorated card. */
-    public static LinearLayout heroCard(Context c) {
+    // ---------------------------------------------------------------- surfaces
+
+    /** A quiet plate with soft corners and no shadow. */
+    public static LinearLayout card(Context c) {
         LinearLayout l = col(c);
-        l.setPadding(0, 0, 0, 0);
+        l.setBackground(shape(c, Theme.surface, Theme.RADIUS_CARD, Theme.lineSoft));
+        l.setPadding(Theme.dp(c, 18), Theme.dp(c, 18), Theme.dp(c, 18), Theme.dp(c, 18));
         return l;
     }
 
@@ -218,14 +211,10 @@ public class Comp {
     // ----------------------------------------------------------------- buttons
 
     public static TextView primary(Context c, String value, View.OnClickListener click) {
-        Locale locale = c.getResources().getConfiguration().getLocales().get(0);
-        TextView t = text(c, value.toUpperCase(locale == null ? Locale.getDefault() : locale),
-                12.5f, Theme.onAction, true);
+        TextView t = text(c, value, 14, Theme.onAction, true);
         t.setGravity(Gravity.CENTER);
-        t.setLetterSpacing(0.10f);
-        // A paper/ink block with a hairline edge: no gold, no shadow, no pill.
-        t.setBackground(shape(c, Theme.action, Theme.RADIUS_CONTROL,
-                Theme.alpha(Theme.onAction, 0.16f)));
+        t.setLetterSpacing(0.02f);
+        t.setBackground(shape(c, Theme.accent, Theme.RADIUS_CONTROL, null));
         t.setMinHeight(Theme.dp(c, 52));
         t.setPadding(Theme.dp(c, 22), Theme.dp(c, 15), Theme.dp(c, 22), Theme.dp(c, 15));
         t.setClickable(true);
@@ -235,11 +224,9 @@ public class Comp {
     }
 
     public static TextView secondary(Context c, String value, View.OnClickListener click) {
-        TextView t = text(c, value, 12.5f, Theme.text, true);
+        TextView t = text(c, value, 13, Theme.text, true);
         t.setGravity(Gravity.CENTER);
-        t.setLetterSpacing(0.04f);
-        // A quiet raised plate instead of another outline; keeps the hierarchy
-        // between the action and its supporting choices clear.
+        t.setLetterSpacing(0.02f);
         t.setBackground(shape(c, Theme.raised, Theme.RADIUS_CONTROL, Theme.line));
         t.setMinHeight(Theme.dp(c, 48));
         t.setPadding(Theme.dp(c, 18), Theme.dp(c, 13), Theme.dp(c, 18), Theme.dp(c, 13));
@@ -264,9 +251,10 @@ public class Comp {
     }
 
     public static TextView chip(Context c, String value, boolean active, View.OnClickListener click) {
-        TextView t = text(c, value, 12, active ? Theme.bg : Theme.muted, active);
+        TextView t = text(c, value, 12.5f, active ? Theme.onAccent : Theme.text, active);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(shape(c, active ? Theme.text : android.graphics.Color.TRANSPARENT,
+        t.setSelected(active);
+        t.setBackground(shape(c, active ? Theme.accent : Theme.raised,
                 Theme.RADIUS_CHIP, active ? null : Theme.line));
         t.setMinHeight(Theme.dp(c, 48));
         t.setPadding(Theme.dp(c, 14), Theme.dp(c, 12), Theme.dp(c, 14), Theme.dp(c, 12));
@@ -280,14 +268,12 @@ public class Comp {
 
     /** Restrained status label: a hairline capsule, no coloured fill. */
     public static TextView badge(Context c, String value, int color) {
-        Locale locale = c.getResources().getConfiguration().getLocales().get(0);
-        TextView t = text(c, value.toUpperCase(locale == null ? Locale.getDefault() : locale),
-                9, color, true);
+        TextView t = text(c, value, 10, color, true);
         t.setGravity(Gravity.CENTER);
-        t.setLetterSpacing(0.08f);
-        t.setBackground(shape(c, android.graphics.Color.TRANSPARENT, Theme.RADIUS_CHIP,
-                Theme.alpha(color, 0.42f)));
-        t.setPadding(Theme.dp(c, 6), Theme.dp(c, 3), Theme.dp(c, 6), Theme.dp(c, 3));
+        t.setLetterSpacing(0.02f);
+        t.setBackground(shape(c, Theme.alpha(color, 0.10f), Theme.RADIUS_CHIP,
+                Theme.alpha(color, 0.45f)));
+        t.setPadding(Theme.dp(c, 7), Theme.dp(c, 3), Theme.dp(c, 7), Theme.dp(c, 3));
         return t;
     }
 
@@ -317,6 +303,7 @@ public class Comp {
                 TextView option = text(c, options[i],
                         options.length > 3 ? 12.5f : 13.5f, Theme.muted, false);
                 option.setGravity(Gravity.CENTER);
+                option.setMinHeight(Theme.dp(c, 48));
                 option.setPadding(0, Theme.dp(c, 10), 0, Theme.dp(c, 10));
                 option.setClickable(callback != null);
                 if (callback != null) {
@@ -343,11 +330,12 @@ public class Comp {
         private void style() {
             for (int i = 0; i < views.length; i++) {
                 boolean active = i == selected;
-                views[i].setTextColor(active ? Theme.bg : Theme.muted);
+                views[i].setSelected(active);
+                views[i].setTextColor(active ? Theme.onAccent : Theme.muted);
                 views[i].setTypeface(Typeface.create(active
                         ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
                 views[i].setBackground(active
-                        ? shape(getContext(), Theme.text, Theme.RADIUS_CONTROL, null) : null);
+                        ? shape(getContext(), Theme.accent, Theme.RADIUS_CONTROL, null) : null);
             }
         }
     }
@@ -381,8 +369,8 @@ public class Comp {
         e.setHint("0");
         e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         e.setTextSize(44);
-        e.setTypeface(Typeface.create("serif", Typeface.NORMAL));
-        e.setLetterSpacing(-0.02f);
+        e.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        e.setLetterSpacing(-0.01f);
         Theme.tabular(e);
         e.setTextColor(Theme.text);
         e.setHintTextColor(Theme.alpha(Theme.text, 0.25f));
@@ -424,6 +412,25 @@ public class Comp {
         return r;
     }
 
+    /** A clickable row with a wrapping explanatory line below its title. */
+    public static LinearLayout settingNote(Context c, String title, String note,
+                                           View.OnClickListener click) {
+        LinearLayout r = row(c);
+        r.setMinimumHeight(Theme.dp(c, 58));
+        r.setPadding(Theme.dp(c, 18), Theme.dp(c, 15), Theme.dp(c, 14), Theme.dp(c, 15));
+        LinearLayout texts = col(c);
+        texts.addView(text(c, title, 15, Theme.text, false));
+        TextView n = muted(c, note, 12);
+        n.setPadding(0, Theme.dp(c, 4), 0, 0);
+        texts.addView(n);
+        r.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        r.addView(text(c, "\u203A", 20, Theme.faint, false));
+        r.setClickable(true);
+        r.setOnClickListener(click);
+        press(r);
+        return r;
+    }
+
     /** Same as setting(), but aligned with sheet labels instead of page rows. */
     public static LinearLayout settingFlat(Context c, String title, String value,
                                            View.OnClickListener click) {
@@ -456,9 +463,9 @@ public class Comp {
         toggle.setChecked(checked);
         // The checked track is the action colour, so the thumb must invert with
         // it: ink on paper in dark mode, white on ink in light mode.
-        int thumb = checked ? (Theme.dark ? Theme.bg : 0xFFFFFFFF) : Theme.muted;
+        int thumb = checked ? Theme.onAccent : Theme.muted;
         toggle.setThumbTintList(ColorStateList.valueOf(thumb));
-        toggle.setTrackTintList(ColorStateList.valueOf(checked ? Theme.action : Theme.line));
+        toggle.setTrackTintList(ColorStateList.valueOf(checked ? Theme.accent : Theme.line));
         toggle.setOnCheckedChangeListener(listener);
         return toggle;
     }
@@ -547,7 +554,7 @@ public class Comp {
     /** Fills a check circle, vibrates, and runs the action after a short pulse. */
     public static void celebrateCheck(final TextView box, final Runnable after) {
         box.setText("\u2713");
-        box.setTextColor(Theme.onAction);
+        box.setTextColor(Theme.readableOn(Theme.good));
         GradientDrawable shape = new GradientDrawable();
         shape.setShape(GradientDrawable.RECTANGLE);
         shape.setCornerRadius(Theme.dp(box.getContext(), Theme.RADIUS_CHIP));

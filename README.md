@@ -6,9 +6,9 @@ Ein einfacher Budgetplaner für Android. Du verteilst dein Monatsgeld auf Pools 
 
 ## Funktionen
 
-- Monatsbudget, Pools und Fixkosten
+- Eine klare Startseite mit Tagesbudget, Pools und offenen Fixkosten
 - Ausgaben, Einnahmen, Sparen, Umbuchungen und Bargeld
-- Übersicht, Suche und Auswertung
+- Buchungen, Suche und Auswertung
 - Deutsch, Englisch und Polnisch
 - Optionale Erinnerungen und App-Sperre
 

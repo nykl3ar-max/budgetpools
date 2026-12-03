@@ -96,9 +96,9 @@ public class Sheets {
     }
 
     private static void stylePoolChip(Context c, TextView chip, boolean active) {
-        chip.setTextColor(active ? Theme.bg : Theme.muted);
-        chip.setBackground(Comp.shape(c, active ? Theme.text
-                        : android.graphics.Color.TRANSPARENT,
+        chip.setSelected(active);
+        chip.setTextColor(active ? Theme.onAccent : Theme.text);
+        chip.setBackground(Comp.shape(c, active ? Theme.accent : Theme.raised,
                 Theme.RADIUS_CHIP, active ? null : Theme.line));
         chip.setTypeface(active
                 ? android.graphics.Typeface.create("sans-serif-medium",
@@ -918,60 +918,6 @@ public class Sheets {
                         Prefs.setMonthStart(a, index + 1);
                         Prefs.setLastMonth(a, MonthEngine.currentKey(a));
                         a.render();
-                    }
-                });
-    }
-
-    public static void layout(final MainActivity a) {
-        final HomeLayout[] options = HomeLayout.values();
-        final String current = Prefs.homeLayout(a);
-        final boolean cash = Prefs.cashEnabled(a);
-        LinearLayout body = Comp.col(a);
-        final android.app.Dialog[] holder = new android.app.Dialog[1];
-        for (int i = 0; i < options.length; i++) {
-            final HomeLayout optionValue = options[i];
-            final boolean selected = optionValue.key.equals(current);
-            LinearLayout option = Comp.col(a);
-            option.setPadding(Theme.dp(a, 12), Theme.dp(a, 12),
-                    Theme.dp(a, 12), Theme.dp(a, 12));
-            option.setMinimumHeight(Theme.dp(a, 76));
-            if (selected) {
-                option.setBackground(Comp.shape(a, Theme.alpha(Theme.text, 0.055f),
-                        Theme.RADIUS_CONTROL, null));
-            }
-            LinearLayout top = Comp.row(a);
-            top.addView(Comp.text(a, optionValue.label(a), 15, Theme.text, selected),
-                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            if (selected) {
-                top.addView(Comp.text(a, "\u2713", 16, Theme.action, true));
-            }
-            option.addView(top);
-            TextView desc = Comp.muted(a, optionValue.description(a, cash), 12);
-            desc.setLineSpacing(Theme.dp(a, 2), 1f);
-            desc.setPadding(0, Theme.dp(a, 6), 0, 0);
-            option.addView(desc);
-            option.setClickable(true);
-            option.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Prefs.setHomeLayout(a, optionValue.key);
-                    if (holder[0] != null) {
-                        holder[0].dismiss();
-                    }
-                    a.render();
-                }
-            });
-            Comp.press(option);
-            body.addView(option);
-            if (i < options.length - 1) {
-                body.addView(Comp.divider(a));
-            }
-        }
-        holder[0] = Sheet.only(a, a.getString(R.string.settings_layout), body,
-                a.getString(R.string.action_close), new Dlg.Check() {
-                    @Override
-                    public boolean ok() {
-                        return true;
                     }
                 });
     }

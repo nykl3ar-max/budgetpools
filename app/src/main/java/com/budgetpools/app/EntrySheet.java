@@ -123,8 +123,12 @@ public class EntrySheet {
             content.addView(segment, segmentParams);
         }
 
+        TextView requiredHint = Comp.muted(a, a.getString(R.string.entry_required_hint), 11);
+        requiredHint.setPadding(0, Theme.dp(a, 10), 0, 0);
+        content.addView(requiredHint);
+
         // ----------------------------------------------------------- amount
-        content.addView(Comp.label(a, a.getString(R.string.field_amount)));
+        content.addView(Comp.requiredLabel(a, a.getString(R.string.field_amount)));
         final EditText amount = Comp.amountCenter(a,
                 edit ? Money.plain(editTx.amount) : "");
         content.addView(amountBox(a, amount));
@@ -174,9 +178,12 @@ public class EntrySheet {
         };
         poolViews[0].setVisibility("expense".equals(current[0])
                 ? View.VISIBLE : View.GONE);
-        final LinearLayout poolBlock = labelled(a, a.getString(R.string.field_pool),
+        final LinearLayout poolBlock = requiredLabelled(a, a.getString(R.string.field_pool),
                 poolChips);
         content.addView(poolBlock);
+        final TextView poolHint = Comp.muted(a, "", 12);
+        poolHint.setPadding(0, Theme.dp(a, 6), 0, 0);
+        content.addView(poolHint);
 
         final LinearLayout toChips = Comp.col(a);
         final TextView[] toViews = new TextView[pools.size()];
@@ -194,7 +201,7 @@ public class EntrySheet {
                     });
             addGridChip(toChips, toViews[i], i);
         }
-        final LinearLayout toBlock = labelled(a, a.getString(R.string.field_to_pool),
+        final LinearLayout toBlock = requiredLabelled(a, a.getString(R.string.field_to_pool),
                 toChips);
         content.addView(toBlock);
 
@@ -349,6 +356,11 @@ public class EntrySheet {
         preview[0] = new Runnable() {
             @Override
             public void run() {
+                poolHint.setVisibility("expense".equals(current[0]) && !pools.isEmpty()
+                        ? View.VISIBLE : View.GONE);
+                if (!"expense".equals(current[0]) || !poolChosen[0]) {
+                    poolHint.setText("");
+                }
                 if (!"expense".equals(current[0])) {
                     return;
                 }
@@ -358,10 +370,14 @@ public class EntrySheet {
                         pool = p;
                     }
                 }
+
                 if (pool == null) {
+                    poolHint.setText("");
                     previewView.setText("");
                     return;
                 }
+                poolHint.setText(a.getString(R.string.entry_pool_balance,
+                        pool.name, Money.format(pool.balance)));
                 Long value = Sheets.parse(amount);
                 if (value == null || value <= 0) {
                     previewView.setText(a.getString(R.string.entry_preview_hint, pool.name,
@@ -473,7 +489,10 @@ public class EntrySheet {
         balance.addView(Comp.money(a, Money.format(a.db.cashBalance()), 15, Theme.text, true));
         content.addView(balance);
 
-        content.addView(Comp.label(a, a.getString(R.string.field_amount)));
+        TextView requiredHint = Comp.muted(a, a.getString(R.string.entry_required_hint), 11);
+        requiredHint.setPadding(0, Theme.dp(a, 10), 0, 0);
+        content.addView(requiredHint);
+        content.addView(Comp.requiredLabel(a, a.getString(R.string.field_amount)));
         final EditText amount = Comp.amountCenter(a, "");
         content.addView(amountBox(a, amount));
 
@@ -558,6 +577,13 @@ public class EntrySheet {
         return block;
     }
 
+    private static LinearLayout requiredLabelled(Context c, String label, View child) {
+        LinearLayout block = Comp.col(c);
+        block.addView(Comp.requiredLabel(c, label));
+        block.addView(child);
+        return block;
+    }
+
     private static void addGridChip(LinearLayout grid, TextView chip, int index) {
         Context c = grid.getContext();
         LinearLayout row;
@@ -573,7 +599,7 @@ public class EntrySheet {
         chip.setSingleLine(true);
         chip.setEllipsize(android.text.TextUtils.TruncateAt.END);
         chip.setGravity(Gravity.CENTER);
-        chip.setMinHeight(Theme.dp(c, 44));
+        chip.setMinHeight(Theme.dp(c, 48));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         params.leftMargin = index % 2 == 0 ? 0 : Theme.dp(c, 4);
@@ -582,13 +608,14 @@ public class EntrySheet {
     }
 
     private static void styleChoice(Context c, TextView chip, boolean active) {
-        chip.setTextColor(active ? Theme.bg : Theme.muted);
+        chip.setSelected(active);
+        chip.setTextColor(active ? Theme.onAccent : Theme.text);
         chip.setTypeface(active
                 ? android.graphics.Typeface.create("sans-serif-medium",
                         android.graphics.Typeface.NORMAL)
                 : android.graphics.Typeface.create("sans-serif",
                         android.graphics.Typeface.NORMAL));
-        chip.setBackground(Comp.shape(c, active ? Theme.text : android.graphics.Color.TRANSPARENT,
+        chip.setBackground(Comp.shape(c, active ? Theme.accent : Theme.raised,
                 Theme.RADIUS_CHIP, active ? null : Theme.line));
     }
 

@@ -164,7 +164,7 @@ public class TxPage {
         head.addView(Comp.title(a, a.getString(R.string.records_title)),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         head.addView(Comp.link(a, a.getString(a.recordsAllTime
-                        ? R.string.this_month : R.string.all_time), Theme.action,
+                        ? R.string.this_month : R.string.all_time), Theme.muted,
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
@@ -216,37 +216,28 @@ public class TxPage {
                 : MonthEngine.keyForOffset(a, a.recordsMonthOffset);
 
         // ---------------------------------------------------------- summary
-        // The paid-fixed tile is only reconstructable for the current month;
-        // older months and all-time deliberately show a dash.
-        boolean currentMonth = monthKey != null
-                && monthKey.equals(MonthEngine.currentKey(a));
-        long fixedPaid = 0;
-        if (currentMonth) {
-            for (FixedCost f : a.db.fixedCosts()) {
-                if (monthKey.equals(f.paidMonth)) {
-                    fixedPaid += f.amount;
-                }
-            }
-        }
         long incomeValue = a.db.monthIncome(a, monthKey);
-        LinearLayout summary = Comp.col(a);
+        long expenseValue = a.db.sumFor("expense", monthKey);
+        long balance = incomeValue - expenseValue;
+        LinearLayout summary = Comp.card(a);
+        summary.setPadding(Theme.dp(a, 16), Theme.dp(a, 6),
+                Theme.dp(a, 16), Theme.dp(a, 6));
         LinearLayout stats = Comp.row(a);
-        stats.setPadding(0, Theme.dp(a, 18), 0, Theme.dp(a, 18));
+        stats.setPadding(0, Theme.dp(a, 12), 0, Theme.dp(a, 12));
         stats.addView(Comp.stat(a, a.getString(R.string.records_filter_income),
                         Money.format(incomeValue), Theme.good),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         stats.addView(Comp.stat(a, a.getString(R.string.records_filter_expenses),
-                        Money.format(a.db.sumFor("expense", monthKey)), Theme.text),
+                        Money.format(expenseValue), Theme.text),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        stats.addView(Comp.stat(a, a.getString(R.string.fixed_paid_summary),
-                        currentMonth ? Money.format(fixedPaid) : "-", Theme.text),
+        stats.addView(Comp.stat(a, a.getString(R.string.records_balance),
+                        Money.format(balance),
+                        balance < 0 ? Theme.danger : Theme.text),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        summary.addView(Comp.divider(a));
         summary.addView(stats);
-        summary.addView(Comp.divider(a));
         LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        summaryParams.topMargin = Theme.dp(a, 22);
+        summaryParams.topMargin = Theme.dp(a, 18);
         col.addView(summary, summaryParams);
 
         // ----------------------------------------------------------- search
@@ -254,6 +245,22 @@ public class TxPage {
                 a.getString(R.string.records_search_hint),
                 android.text.InputType.TYPE_CLASS_TEXT);
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        // Keep the live input in the page state so tapping a filter or opening
+        // an entry cannot silently discard the typed query.
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                a.recordsQuery = s.toString().trim();
+            }
+        });
         search.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             @Override
             public boolean onEditorAction(TextView v, int actionId, android.view.KeyEvent event) {
@@ -267,6 +274,16 @@ public class TxPage {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         searchRow.setPadding(0, Theme.dp(a, 16), 0, 0);
         searchRow.addView(search, searchParams);
+        TextView submit = Comp.link(a, a.getString(R.string.records_search_action),
+                Theme.action, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        a.recordsQuery = search.getText().toString().trim();
+                        a.render();
+                    }
+                });
+        submit.setPadding(Theme.dp(a, 10), Theme.dp(a, 6), Theme.dp(a, 4), Theme.dp(a, 6));
+        searchRow.addView(submit);
         if (!a.recordsQuery.isEmpty()) {
             TextView clear = Comp.link(a, a.getString(R.string.action_clear), Theme.action,
                     new View.OnClickListener() {
@@ -291,13 +308,13 @@ public class TxPage {
                         a.getString(R.string.records_filter_all),
                         a.getString(R.string.records_filter_expenses),
                         a.getString(R.string.records_filter_income),
-                        a.getString(R.string.type_transfer),
+                        a.getString(R.string.records_filter_transfer),
                         a.getString(R.string.records_filter_cash)}
                 : new String[]{
                         a.getString(R.string.records_filter_all),
                         a.getString(R.string.records_filter_expenses),
                         a.getString(R.string.records_filter_income),
-                        a.getString(R.string.type_transfer)};
+                        a.getString(R.string.records_filter_transfer)};
         // Three per row: every pill stays fully visible, no hard cut at the edge.
         LinearLayout filterGrid = Comp.col(a);
         filterGrid.setPadding(0, Theme.dp(a, 12), 0, 0);
@@ -464,6 +481,7 @@ public class TxPage {
         for (int i = 0; i < names.size(); i++) {
             final int index = i;
             LinearLayout legend = Comp.row(a);
+            legend.setMinimumHeight(Theme.dp(a, 48));
             legend.setPadding(Theme.dp(a, 8), Theme.dp(a, 8), Theme.dp(a, 8), Theme.dp(a, 8));
             legend.setBackground(Comp.shape(a, android.graphics.Color.TRANSPARENT,
                     Theme.RADIUS_CHIP, null));

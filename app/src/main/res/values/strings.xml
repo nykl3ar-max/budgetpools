@@ -13,7 +13,7 @@
     <!-- Setup -->
     <string name="setup_title">Setup</string>
     <string name="setup_welcome">Welcome</string>
-    <string name="setup_profile_desc">Language, name and your monthly rhythm. You can change everything later.</string>
+    <string name="setup_profile_desc">Language, name and your monthly rhythm.</string>
     <string name="setup_profile_hint">Name, currency and month start can be changed anytime in settings.</string>
     <string name="setup_income_desc">Enter your monthly income. If you do not know it yet, you can add it later.</string>
     <string name="setup_income_optional">Optional — you can also leave the amount empty.</string>
@@ -32,6 +32,7 @@
     <string name="setup_finish_without_pools">Start without pools</string>
     <string name="setup_subtitle">Language, currency and name can be changed anytime in settings.</string>
     <string name="setup_intro_text">Three quick steps to get started.</string>
+    <string name="setup_intro">Income → pools → expenses. You can change everything later.</string>
     <string name="setup_language">Language</string>
     <string name="setup_currency">Currency</string>
     <string name="setup_name">Your name (optional)</string>
@@ -141,6 +142,8 @@
     <!-- Records -->
     <string name="records_title">Records</string>
     <string name="records_filter_all">All</string>
+    <string name="records_search_action">Search</string>
+    <string name="records_filter_transfer">Transfers</string>
     <string name="records_filter_expenses">Expenses</string>
     <string name="records_filter_income">Income</string>
     <string name="records_filter_savings">Savings</string>
@@ -162,7 +165,7 @@
     <string name="fixed_auto">Deduct automatically</string>
     <string name="fixed_manual">Enter manually</string>
     <string name="fixed_mark_paid">Mark as paid</string>
-    <string name="fixed_paid">Paid this month</string>
+    <string name="fixed_paid">Paid</string>
     <string name="fixed_monthly_total">Monthly total: %1$s</string>
     <string name="fixed_empty">No fixed costs yet.</string>
     <string name="fixed_global_auto">Deduct fixed costs automatically</string>
@@ -174,13 +177,15 @@
 
     <!-- Cash -->
     <string name="cash_title">Cash</string>
+    <string name="cash_balance_title">Cash balance</string>
     <string name="cash_balance">Cash in hand</string>
     <string name="cash_history">Cash records</string>
     <string name="cash_empty">No cash entries yet.</string>
-    <string name="cash_hint">Cash is tracked separately from the pools.</string>
+    <string name="cash_hint">Kept separate from pools.</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
+    <string name="settings_intro">Everything important in one place. The everyday settings come first.</string>
     <string name="settings_general">General</string>
     <string name="settings_language">Language</string>
     <string name="settings_name">Name</string>
@@ -200,7 +205,6 @@
     <string name="settings_income">Income</string>
     <string name="settings_income_fixed">Fixed monthly income</string>
     <string name="settings_income_manual">Enter manually each month</string>
-    <string name="settings_income_fixed_short">Automatic</string>
     <string name="settings_income_manual_short">Manual</string>
     <string name="settings_income_amount">Monthly income</string>
     <string name="settings_rollover">Carry over remaining money</string>
@@ -208,6 +212,7 @@
 <string name="settings_categories">Manage categories</string>
 
     <string name="settings_data">Data</string>
+    <string name="settings_updates">Update &amp; version</string>
     <string name="settings_reset">Delete all data</string>
     <string name="settings_reset_desc">Removes all financial data after two confirmations.</string>
 
@@ -391,11 +396,14 @@
     <string name="preset_reserve">Reserve</string>
     <string name="home_total_available">Total still available</string>
     <string name="home_per_day">Per day left</string>
+    <string name="home_today_available">Available today</string>
     <string name="field_payment">Payment</string>
     <string name="payment_account">Account / card</string>
     <string name="payment_cash">Cash</string>
     <string name="entry_preview">%1$s afterwards: %2$s left</string>
     <string name="entry_preview_hint">%1$s currently: %2$s</string>
+    <string name="entry_required_hint">Fields marked * are required.</string>
+    <string name="entry_pool_balance">%2$s left in %1$s</string>
     <string name="entry_edit_title">Edit entry</string>
     <string name="tx_delete_confirm_nopool">Delete this entry?</string>
     <string name="records_no_pool">No pool</string>
@@ -421,50 +429,7 @@
 <string name="pool_of_budget">of %1$s</string>
     <string name="percent_spent_label">Share</string>
 <string name="settings_data_app">Data &amp; app</string>
-<string name="settings_layout">Start layout</string>
-    <string name="layout_ledger">Classic</string>
-    <string name="layout_cards">Cards</string>
-    <string name="layout_focus">Focus</string>
-    <string name="layout_ledger_desc">A calm ledger with one pool list and every section in sequence.</string>
-    <string name="layout_cards_desc">Each pool as its own card, with more air between sections.</string>
-    <string name="layout_focus_desc">Only the daily figure, pools and cash. Tasks and bookings stay in their tabs.</string>
-    <string name="layout_focus_desc_no_cash">Only the daily figure and pools. Tasks and bookings stay in their tabs.</string>
-    <string name="layout_focus_hint">Tasks and bookings are in the tabs.</string>
-    <string name="layout_custom">Custom</string>
-    <string name="layout_custom_desc">Your own tiles and order.</string>
-    <string name="settings_customize_home">Customize home</string>
-    <string name="settings_customize_value">Adjust</string>
-    <string name="widgets_title">Customize home</string>
-    <string name="widgets_hint">Choose which tiles appear. Use the arrows to order them from top to bottom; the switch shows or hides a tile. Changes activate the “Custom” layout.</string>
-    <string name="widgets_preview">Selected tiles</string>
-    <string name="widgets_order">Order</string>
-    <string name="widgets_none">No tiles selected</string>
-    <string name="widgets_unavailable_suffix">(off)</string>
-    <string name="widgets_reset">Restore defaults</string>
-    <string name="widgets_reset_done">Default order restored</string>
-    <string name="widgets_up">Move up</string>
-    <string name="widgets_down">Move down</string>
-    <string name="widgets_empty_title">No tiles visible</string>
-    <string name="widgets_empty_hint">Turn on at least one tile to see your home screen.</string>
-    <string name="widgets_customize">Customize tiles</string>
-    <string name="widgets_active_layout">Applies to the “Custom” layout.</string>
-    <string name="widgets_no_content_title">No content right now</string>
-    <string name="widgets_no_content_hint">Your selected tiles have nothing to show at the moment.</string>
     <string name="home_recent_empty_hint">Your latest entries will appear here.</string>
-    <string name="widget_day">Daily budget</string>
-    <string name="widget_day_desc">What is left per day.</string>
-    <string name="widget_available">Total available</string>
-    <string name="widget_available_desc">The amount across pools and free money.</string>
-    <string name="widget_pools">Pools</string>
-    <string name="widget_pools_desc">Your monthly budgets and what is left.</string>
-    <string name="widget_tasks">Open fixed costs</string>
-    <string name="widget_tasks_desc">What still needs to be paid this month.</string>
-    <string name="widget_cash">Cash</string>
-    <string name="widget_cash_desc">Cash balance and quick bookings.</string>
-    <string name="widget_cash_disabled">Cash is turned off in Settings.</string>
-    <string name="widget_recent">Recent activity</string>
-    <string name="widget_recent_desc">The latest entries.</string>
-    <string name="widget_available_free">Free: %1$s</string>
 <string name="settings_cash_desc">Show the cash card, buttons and payment type.</string>
     <string name="settings_cash_off_hint">Cash hidden. Existing entries are kept.</string>
     <string name="settings_danger">Reset</string>
@@ -492,10 +457,11 @@
     </plurals>
     <string name="home_today">Left today</string>
     <string name="fixed_total_home">Total fixed costs</string>
-    <string name="fixed_paid_summary">Paid fixed costs</string>
+    <string name="records_balance">Balance</string>
     <string name="no_pool">No pool</string>
     <string name="err_pool_choice">Select a pool or “No pool”.</string>
     <string name="fixed_generated_readonly">This expense was generated from a fixed-cost rule and is read-only.</string>
+    <string name="home_calc">How is this calculated?</string>
     <string name="home_explain_title">How the home screen adds up</string>
     <string name="home_explain_body">Income: %1$s\nFixed costs without a pool: %2$s\nPool budgets: %3$s\nDirect expenses: %4$s\n\nAvailable: %5$s\nTotal available: %6$s\nPer day: %7$s\n\nPool budgets are already reserved. Fixed costs with a pool are paid from that pool; direct expenses without a pool reduce the available amount separately.</string>
 </resources>
