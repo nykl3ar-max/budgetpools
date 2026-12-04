@@ -10,6 +10,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.text.InputType;
 import android.text.TextUtils;
+import android.text.method.DigitsKeyListener;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
@@ -491,8 +492,19 @@ public class Comp {
     public static EditText amount(Context c, String value) {
         EditText e = field(c, value, "0,00",
                 InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        decimalKeys(e);
         formatOnBlur(e);
         return e;
+    }
+
+    /**
+     * The decimal type only accepts the separator of the device language, so a
+     * comma typed on an English phone was dropped and "12,50" became 1.250,00.
+     * Both separators stay typeable; the parsed value still decides the amount.
+     */
+    private static void decimalKeys(EditText e) {
+        e.setKeyListener(DigitsKeyListener.getInstance("0123456789,."));
+        e.setRawInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
     }
 
     /** "900" becomes "900,00" once the field is left, like a printed form. */
@@ -522,6 +534,7 @@ public class Comp {
         e.setText(value == null ? "" : value);
         e.setHint("0");
         e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        decimalKeys(e);
         e.setTextSize(TypedValue.COMPLEX_UNIT_SP, Theme.T_FIGURE);
         e.setTypeface(Theme.serif());
         Theme.tabular(e);
