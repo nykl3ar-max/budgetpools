@@ -279,9 +279,6 @@ public class HomePage {
         // This month's spending comes from the ledger, not from the balance:
         // a carried-over pool could otherwise show weeks of rent as 0 %.
         long spentValue = a.db.spentForPool(pool.id, d.monthKey);
-        if (spentValue == 0 && pool.balance < pool.budget) {
-            spentValue = pool.budget - pool.balance;
-        }
         int color = Theme.usageColorFor(spentValue, pool.budget, base);
 
         LinearLayout row = Comp.row(a);

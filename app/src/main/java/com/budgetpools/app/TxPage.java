@@ -509,7 +509,7 @@ public class TxPage {
             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             row.addView(name, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            long pct = total > 0 ? amount * 100L / total : 0;
+            int pct = Theme.percentOf(amount, total);
             row.addView(Comp.text(a, pct + " %", Theme.T_LABEL, Theme.muted, false));
             TextView value = Comp.money(a, Money.format(amount), Theme.T_CONTROL,
                     Theme.text, false);
@@ -527,7 +527,7 @@ public class TxPage {
                     Theme.T_CONTROL, Theme.muted, false),
                     new LinearLayout.LayoutParams(
                             0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            long pct = total > 0 ? rest * 100L / total : 0;
+            int pct = Theme.percentOf(rest, total);
             row.addView(Comp.text(a, pct + " %", Theme.T_LABEL, Theme.muted, false));
             TextView restValue = Comp.money(a, Money.format(rest), Theme.T_CONTROL,
                     Theme.muted, false);
@@ -610,7 +610,7 @@ public class TxPage {
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             nameParams.leftMargin = Theme.dp(a, 10);
             legend.addView(name, nameParams);
-            long pct = total > 0 ? data[i] * 100L / total : 0;
+            int pct = Theme.percentOf(data[i], total);
             TextView share = Comp.muted(a, pct + " %", 11);
             share.setPadding(Theme.dp(a, 8), 0, Theme.dp(a, 10), 0);
             legend.addView(share);

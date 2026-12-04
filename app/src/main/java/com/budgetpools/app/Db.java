@@ -711,12 +711,21 @@ public class Db extends SQLiteOpenHelper {
                 + " AND pool_id=?" + (hasMonth ? " AND month_key=?" : "");
         String[] args = hasMonth ? new String[]{Long.toString(poolId), monthKey}
                 : new String[]{Long.toString(poolId)};
+        long spent = 0;
         try (Cursor c = getReadableDatabase().rawQuery(sql, args)) {
             if (c.moveToFirst()) {
-                return c.getLong(0);
+                spent = c.getLong(0);
             }
         }
-        return 0;
+        if (spent == 0) {
+            // Pools made before the opening spend was booked only carry it in
+            // their balance. Once something is booked the ledger is the truth.
+            Pool p = pool(poolId);
+            if (p != null && p.balance < p.budget) {
+                spent = p.budget - p.balance;
+            }
+        }
+        return spent;
     }
 
     /** Saved amount of one pool, without summing every pool. */

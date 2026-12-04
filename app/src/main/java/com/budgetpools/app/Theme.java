@@ -167,20 +167,11 @@ public class Theme {
         return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
     }
 
-    public static long spent(long balance, long budget) {
-        return Math.max(0L, budget - balance);
-    }
-
     /**
      * Share of the budget already spent. The single source for that number:
      * rounded, at least 1 % as soon as something is spent, and not capped, so
      * an overdrawn pool reads above 100.
      */
-    public static int percent(long balance, long budget) {
-        return percentOf(spent(balance, budget), budget);
-    }
-
-    /** Share of the budget spent, from a real ledger figure. */
     public static int percentOf(long spent, long budget) {
         if (budget <= 0 || spent <= 0) {
             return 0;
@@ -192,11 +183,7 @@ public class Theme {
         return (int) Math.min(999L, pct);
     }
 
-    /** Quiet green below 75 %, muted clay from 75 %, red from 90 % or overdrawn. */
-    public static int usageColor(long balance, long budget, int base) {
-        return usageColorFor(spent(balance, budget), budget, base);
-    }
-
+    /** Quiet green below 75 %, muted clay from 75 %, red from 90 %. */
     public static int usageColorFor(long spent, long budget, int base) {
         if (budget > 0 && spent > 0) {
             long pct = spent * 100L / budget;

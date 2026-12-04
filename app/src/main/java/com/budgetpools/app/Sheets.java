@@ -394,6 +394,7 @@ public class Sheets {
                             budgetValue = 0L;
                         }
                         long balanceValue;
+                        long openingSpent = 0;
                         if (edit) {
                             balanceValue = p.balance;
                         } else {
@@ -405,7 +406,10 @@ public class Sheets {
                                 }
                                 spentValue = 0L;
                             }
-                            balanceValue = budgetValue - Math.max(0, spentValue);
+                            openingSpent = Math.max(0L, spentValue);
+                            // The opening entry below subtracts the money from
+                            // the fresh pool, so start it at the full budget.
+                            balanceValue = budgetValue;
                         }
                         p.name = value;
                         if (edit) {
@@ -428,7 +432,16 @@ public class Sheets {
                         if (edit) {
                             a.db.updatePool(p);
                         } else {
-                            a.db.insertPool(p);
+                            long newId = a.db.insertPool(p);
+                            if (openingSpent > 0) {
+                                // Book it once, so later spending adds to it
+                                // instead of replacing it.
+                                long catId = p.categoryId > 0 ? p.categoryId
+                                        : Categories.byKeyword(a.db, p.name);
+                                a.db.addEntry("expense", openingSpent, newId, 0, catId,
+                                        a.getString(R.string.opening_balance_note),
+                                        System.currentTimeMillis());
+                            }
                         }
                         a.render();
                         return true;
@@ -452,9 +465,6 @@ public class Sheets {
         LinearLayout content = body(a);
         String month = MonthEngine.currentKey(a);
         long spentValue = a.db.spentForPool(pool.id, month);
-        if (spentValue == 0 && pool.balance < pool.budget) {
-            spentValue = pool.budget - pool.balance;
-        }
         TextView value = Comp.display(a, Money.format(pool.balance), Theme.T_TITLE,
                 Theme.spentColor(pool.balance, pool.budget));
         content.addView(value);

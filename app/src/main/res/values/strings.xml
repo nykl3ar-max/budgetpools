@@ -88,6 +88,7 @@
     <string name="pool_spent_line">%1$s von %2$s ausgegeben</string>
     <string name="pool_spent_label">Ausgegeben</string>
     <string name="pool_spent_input">Schon ausgegeben (optional)</string>
+    <string name="opening_balance_note">Anfangsstand</string>
     <string name="pool_goal">Sparziel (optional)</string>
     <string name="pool_goal_label">Sparziel</string>
     <string name="pool_goal_line">%1$s von %2$s gespart</string>
@@ -330,7 +331,7 @@
     <string name="entry_edit_title">Eintrag bearbeiten</string>
     <string name="setup_pool_live">Rein: %1$s · verplant: %2$s · Puffer: %3$s</string>
     <string name="setup_income_fixed_hint">Kommt am %1$d. automatisch rein.</string>
-    <string name="setup_income_manual_hint">Trägst du jeden Monat selbst ein.</string>
+    <string name="setup_income_manual_hint">Diesen Monat buchen wir sie einmal, danach trägst du sie selbst ein.</string>
     <string name="setup_income_mode">Wie kommt es rein?</string>
     <string name="setup_back">Zurück</string>
     <string name="setup_next">Weiter</string>
