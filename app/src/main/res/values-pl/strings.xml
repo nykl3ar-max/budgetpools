@@ -232,7 +232,7 @@
     <string name="pool_spent_input">Już wydane (opcjonalnie)</string>
     <string name="action_add_expense">Dodaj wydatek</string>
     <string name="pool_goal_label">Cel oszczędności</string>
-    <string name="pool_goal_line">zaoszczędzono %1$s z %2$s</string>
+    <string name="pool_goal_line">Zaoszczędzono %1$s z %2$s</string>
     <string name="preset_drugstore">Drogeria</string>
     <string name="preset_reserve">Rezerwa</string>
     <string name="home_today_available">Na dziś zostało</string>
