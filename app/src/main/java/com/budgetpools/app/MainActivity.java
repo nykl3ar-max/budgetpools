@@ -5,11 +5,17 @@ import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.Insets;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
-import android.view.WindowManager;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -104,7 +110,6 @@ public class MainActivity extends Activity {
         Money.configure(this);
         Theme.loadFonts(this);
         Theme.init(isDarkMode(this));
-        applySystemBars();
         MonthEngine.ensure(this);
         if (!Prefs.onboarded(this) && hasData()) {
             Prefs.setOnboarded(this, true);
@@ -114,6 +119,7 @@ public class MainActivity extends Activity {
             setupStep = savedInstanceState.getInt("setup_step", 0);
         }
         buildShell();
+        applySystemBars();
         // The lock must win over setup: a reset must not expose the setup flow
         // without the device credential when app locking is enabled.
         if (Prefs.lock(this)) {
@@ -205,18 +211,56 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------------- shell
 
+    /**
+     * Draws behind the system bars on every version. Android 15/16 enforce
+     * this for targetSdk 35+, so the shell pads itself with the real insets
+     * instead of relying on coloured bars.
+     */
     private void applySystemBars() {
-        getWindow().setStatusBarColor(Theme.bg);
-        getWindow().setNavigationBarColor(Theme.bg);
-        int flags = getWindow().getDecorView().getSystemUiVisibility();
-        if (Theme.dark) {
-            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        Window window = getWindow();
+        // Installs the decor view. Without it, PhoneWindow.getInsetsController()
+        // dereferences a null decor on Android 15+.
+        View decor = window.getDecorView();
+        window.setStatusBarColor(Color.TRANSPARENT);
+        // Android 7 has no light navigation icons, so it keeps the classic
+        // dark bar there instead of drawing paper underneath white buttons.
+        boolean navBehind = Build.VERSION.SDK_INT >= 26;
+        window.setNavigationBarColor(navBehind ? Color.TRANSPARENT : Color.BLACK);
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false);
         } else {
-            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
+            if (navBehind) {
+                flags |= View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+            }
+            decor.setSystemUiVisibility(flags);
         }
-        getWindow().getDecorView().setSystemUiVisibility(flags);
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.setStatusBarContrastEnforced(false);
+            window.setNavigationBarContrastEnforced(false);
+        }
+
+        boolean light = !Theme.dark;
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController controller = window.getInsetsController();
+            if (controller != null) {
+                int appearance = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                controller.setSystemBarsAppearance(light ? appearance : 0, appearance);
+            }
+        } else {
+            int flags = decor.getSystemUiVisibility();
+            flags &= ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                    | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            if (light) {
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                if (Build.VERSION.SDK_INT >= 26) {
+                    flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                }
+            }
+            decor.setSystemUiVisibility(flags);
+        }
     }
 
     private void buildShell() {
@@ -296,12 +340,32 @@ public class MainActivity extends Activity {
 
         root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override
-            public android.view.WindowInsets onApplyWindowInsets(View v,
-                                                                android.view.WindowInsets insets) {
-                int bottom = insets.getSystemWindowInsetBottom();
+            public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                int left = 0;
+                int top = 0;
+                int right = 0;
+                int imeBottom = 0;
+                int barBottom;
+                if (Build.VERSION.SDK_INT >= 30) {
+                    Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+                    Insets cut = insets.getInsets(WindowInsets.Type.displayCutout());
+                    left = Math.max(bars.left, cut.left);
+                    top = Math.max(bars.top, cut.top);
+                    right = Math.max(bars.right, cut.right);
+                    barBottom = bars.bottom;
+                    imeBottom = insets.getInsets(WindowInsets.Type.ime()).bottom;
+                } else {
+                    left = insets.getSystemWindowInsetLeft();
+                    top = insets.getSystemWindowInsetTop();
+                    right = insets.getSystemWindowInsetRight();
+                    barBottom = insets.getSystemWindowInsetBottom();
+                }
+                // One owner for the bottom edge: the root keeps the larger of
+                // keyboard and system bars, so setup and lock, which hide the
+                // tab bar, still stay clear of three-button navigation.
+                root.setPadding(left, top, right, Math.max(imeBottom, barBottom));
                 nav.setPadding(Theme.dp(MainActivity.this, 4), Theme.dp(MainActivity.this, 7),
-                        Theme.dp(MainActivity.this, 4),
-                        Theme.dp(MainActivity.this, 8) + bottom);
+                        Theme.dp(MainActivity.this, 4), Theme.dp(MainActivity.this, 8));
                 return insets;
             }
         });

@@ -2,6 +2,7 @@ package com.budgetpools.app;
 
 import android.app.Dialog;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -12,6 +13,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -191,13 +193,21 @@ public class Sheet {
             attributes.dimAmount = 0.6f;
             window.setAttributes(attributes);
             window.setWindowAnimations(R.style.SheetAnimation);
-            if (Build.VERSION.SDK_INT >= 30) {
-                window.setDecorFitsSystemWindows(false);
-                window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
-            } else {
-                window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-            }
+            configureWindow(window);
         }
+        // Dialog.show() installs the decor and with it the window flags, so the
+        // window setup has to run again once the window really exists.
+        dialog.setOnShowListener(new DialogInterface.OnShowListener() {
+            @Override
+            public void onShow(DialogInterface d) {
+                Window shown = dialog.getWindow();
+                if (shown != null) {
+                    configureWindow(shown);
+                    shown.setLayout(ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT);
+                }
+            }
+        });
 
         final int[] imeHeight = {0};
         final int[] lastCap = {0};
@@ -206,10 +216,22 @@ public class Sheet {
             public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
                 int ime = 0;
                 int bars = 0;
+                int top = 0;
+                int cutLeft = 0;
+                int cutRight = 0;
                 if (Build.VERSION.SDK_INT >= 30) {
                     ime = insets.getInsets(WindowInsets.Type.ime()).bottom;
                     bars = insets.getInsets(WindowInsets.Type.systemBars()).bottom;
+                    top = insets.getInsets(WindowInsets.Type.systemBars()).top;
+                    android.graphics.Insets cut =
+                            insets.getInsets(WindowInsets.Type.displayCutout());
+                    cutLeft = cut.left;
+                    cutRight = cut.right;
+                    top = Math.max(top, cut.top);
                 }
+                // A tall sheet must stop below the status bar and, in landscape,
+                // beside a cutout instead of growing underneath either.
+                container.setPadding(cutLeft, top, cutRight, 0);
                 int lift = imeLift(container, ime);
                 imeHeight[0] = lift;
                 root.setTranslationY(-lift);
@@ -224,7 +246,8 @@ public class Sheet {
             @Override
             public void onLayoutChange(View v, int left, int top, int right, int bottom,
                                        int oldLeft, int oldTop, int oldRight, int oldBottom) {
-                int available = container.getHeight() - imeHeight[0];
+                int available = container.getHeight() - imeHeight[0]
+                        - container.getPaddingTop();
                 if (available <= 0) {
                     return;
                 }
@@ -298,6 +321,33 @@ public class Sheet {
         secureWindow(dialog, c);
         dialog.show();
         return dialog;
+    }
+
+    /**
+     * The sheet window ends above the system bars. Drawing the dialog behind
+     * them made three-button navigation paint its opaque black scrim over the
+     * sheet; letting the activity own the bars keeps them in the app colour
+     * and lets the window resize itself when the keyboard opens.
+     */
+    private static void configureWindow(Window window) {
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        if (Build.VERSION.SDK_INT < 30) {
+            // Older dialogs keep their default bars: painting a light bar here
+            // would leave white icons on paper, because only API 30+ can flip
+            // the navigation icon colour for this window.
+            return;
+        }
+        // Without this flag the window ignores navigationBarColor and the
+        // system paints its default black bar below the sheet.
+        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        window.setNavigationBarColor(Theme.bg);
+        window.setNavigationBarContrastEnforced(false);
+        window.setDecorFitsSystemWindows(true);
+        WindowInsetsController controller = window.getInsetsController();
+        if (controller != null) {
+            int lightNav = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            controller.setSystemBarsAppearance(Theme.dark ? 0 : lightNav, lightNav);
+        }
     }
 
     /** Height of the visible IME including toolbars that are not part of the inset. */
