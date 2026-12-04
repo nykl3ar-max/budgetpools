@@ -78,19 +78,9 @@ public class CategoriesPage {
 
         col.addView(Comp.sectionHeader(a, a.getString(R.string.categories_custom), null, null));
         if (own.isEmpty()) {
-            LinearLayout empty = Comp.card(a);
-            empty.setGravity(Gravity.CENTER_HORIZONTAL);
-            empty.setPadding(Theme.dp(a, 20), Theme.dp(a, 20), Theme.dp(a, 20), Theme.dp(a, 20));
-            TextView icon = Comp.iconBadge(a, "+", Theme.action, 44, 18, 14);
-            LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(
-                    Theme.dp(a, 44), Theme.dp(a, 44));
-            iconParams.gravity = Gravity.CENTER_HORIZONTAL;
-            empty.addView(icon, iconParams);
-            TextView text = Comp.muted(a, a.getString(R.string.categories_empty), 12);
-            text.setGravity(Gravity.CENTER);
-            text.setPadding(0, Theme.dp(a, 10), 0, 0);
-            empty.addView(text);
-            col.addView(empty);
+            // The "Neue Kategorie" action sits right below, so the card only
+            // states the fact instead of repeating it with an icon.
+            col.addView(Comp.empty(a, a.getString(R.string.categories_empty), null, null, null));
         } else {
             LinearLayout ownCard = Comp.card(a);
             ownCard.setPadding(Theme.dp(a, 8), Theme.dp(a, 2), Theme.dp(a, 8), Theme.dp(a, 2));
@@ -116,7 +106,6 @@ public class CategoriesPage {
         col.addView(add, addParams);
 
         ScrollView scroll = Comp.page(a, col);
-        Comp.fadeIn(col);
         return scroll;
     }
 
@@ -142,7 +131,7 @@ public class CategoriesPage {
         row.addView(dot, dotParams);
 
         LinearLayout text = Comp.col(a);
-        TextView name = Comp.text(a, c.displayName(a), 15,
+        TextView name = Comp.text(a, c.displayName(a), Theme.T_BODY,
                 c.hidden ? Theme.faint : Theme.text, false);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);

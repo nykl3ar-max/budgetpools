@@ -166,15 +166,6 @@ public class Db extends SQLiteOpenHelper {
         put(key, Long.toString(value));
     }
 
-    public java.util.LinkedHashMap<String, String> allSettings() {
-        java.util.LinkedHashMap<String, String> out = new java.util.LinkedHashMap<>();
-        try (Cursor c = getReadableDatabase().rawQuery("SELECT k, v FROM settings", null)) {
-            while (c.moveToNext()) {
-                out.put(c.getString(0), c.getString(1));
-            }
-        }
-        return out;
-    }
 
     public boolean getBool(String key, boolean def) {
         String v = get(key, null);
@@ -291,29 +282,6 @@ public class Db extends SQLiteOpenHelper {
         v.put("balance", balance);
         getWritableDatabase().update("pools", v, "_id=?", new String[]{Long.toString(id)});
     }
-
-    public void setPoolBudget(long id, long budget) {
-        ContentValues v = new ContentValues();
-        v.put("budget", budget);
-        getWritableDatabase().update("pools", v, "_id=?", new String[]{Long.toString(id)});
-    }
-
-    public long totalBudget() {
-        long sum = 0;
-        for (Pool p : pools()) {
-            sum += p.budget;
-        }
-        return sum;
-    }
-
-    public long totalBalance() {
-        long sum = 0;
-        for (Pool p : pools()) {
-            sum += p.balance;
-        }
-        return sum;
-    }
-
     // ----------------------------------------------------------------- entries
 
     /** Runs a group of writes as one transaction; nested addEntry calls participate. */
@@ -494,7 +462,9 @@ public class Db extends SQLiteOpenHelper {
         } else {
             sql.append(" AND parent_id=0");
             if ("expense".equals(filter)) {
-                sql.append(" AND (type='expense' OR type='saving')");
+                // Savings have their own filter; the summary above the list
+                // counts expenses only, so the list must match it.
+                sql.append(" AND type='expense'");
             } else if ("income".equals(filter)) {
                 sql.append(" AND type='income'");
             } else if ("saving".equals(filter)) {
@@ -661,22 +631,6 @@ public class Db extends SQLiteOpenHelper {
         }
         return 0;
     }
-
-    public long savedSum(String monthKey) {
-        String sql = "SELECT SUM(amount) FROM entries WHERE type='saving'";
-        String[] args = null;
-        if (monthKey != null && !monthKey.isEmpty()) {
-            sql += " AND month_key=?";
-            args = new String[]{monthKey};
-        }
-        try (Cursor c = getReadableDatabase().rawQuery(sql, args)) {
-            if (c.moveToFirst()) {
-                return c.getLong(0);
-            }
-        }
-        return 0;
-    }
-
     // ------------------------------------------------------------- fixed costs
 
     public List<FixedCost> fixedCosts() {
@@ -738,9 +692,16 @@ public class Db extends SQLiteOpenHelper {
         getWritableDatabase().update("fixed_costs", v, "_id=?", new String[]{Long.toString(id)});
     }
 
-    public void clearPaidMonths() {
+    /**
+     * Drops the paid state of every month except the given one. Keeping the
+     * current month makes a re-keyed month (start day changed) idempotent: it
+     * never reopens costs it already paid, so nothing is booked twice.
+     */
+    public void clearPaidMonths(String keepMonth) {
         // Also drop the link; the old ledger entry stays as history.
-        getWritableDatabase().execSQL("UPDATE fixed_costs SET paid_month='', paid_entry_id=0");
+        getWritableDatabase().execSQL(
+                "UPDATE fixed_costs SET paid_month='', paid_entry_id=0 WHERE paid_month<>?",
+                new Object[]{keepMonth});
     }
 
     /** The fixed cost that generated this expense, or null for a normal entry. */
@@ -890,73 +851,5 @@ public class Db extends SQLiteOpenHelper {
         Prefs.setLastMonth(ctx, "");
         Prefs.setIncomeBookedMonth(ctx, "");
     }
-
-    public int poolCount() {
-        return count("pools");
-    }
-
     // ------------------------------------------------------- restore helpers
-
-    public void clearForRestore() {
-        SQLiteDatabase db = getWritableDatabase();
-        db.beginTransaction();
-        try {
-            db.delete("entries", null, null);
-            db.delete("pools", null, null);
-            db.delete("fixed_costs", null, null);
-            db.delete("categories", null, null);
-            db.delete("settings", null, null);
-            db.setTransactionSuccessful();
-        } finally {
-            db.endTransaction();
-        }
-    }
-
-    public void restorePool(Pool p) {
-        ContentValues v = poolValues(p);
-        v.put("_id", p.id);
-        v.put("pos", p.pos);
-        getWritableDatabase().insert("pools", null, v);
-    }
-
-    public void restoreCategory(Category cat) {
-        ContentValues v = new ContentValues();
-        v.put("_id", cat.id);
-        v.put("name_de", cat.nameDe);
-        v.put("name_en", cat.nameEn);
-        v.put("preset_key", cat.presetKey);
-        v.put("hidden", cat.hidden ? 1 : 0);
-        v.put("pos", cat.pos);
-        getWritableDatabase().insert("categories", null, v);
-    }
-
-    public void restoreFixed(FixedCost f) {
-        ContentValues v = fixedValues(f);
-        v.put("_id", f.id);
-        getWritableDatabase().insert("fixed_costs", null, v);
-    }
-
-    public void restoreEntry(Tx t) {
-        ContentValues v = new ContentValues();
-        v.put("_id", t.id);
-        v.put("type", t.type);
-        v.put("amount", t.amount);
-        v.put("pool_id", t.poolId);
-        v.put("dst_pool_id", t.dstPoolId);
-        v.put("category_id", t.categoryId);
-        v.put("note", t.note);
-        v.put("ts", t.ts);
-        v.put("month_key", t.monthKey);
-        getWritableDatabase().insert("entries", null, v);
-    }
-
-    public void seedPresetsIfMissing() {
-        SQLiteDatabase db = getWritableDatabase();
-        for (Category c : categories(true)) {
-            if (c.presetKey != null) {
-                return;
-            }
-        }
-        seedCategories(db);
-    }
 }

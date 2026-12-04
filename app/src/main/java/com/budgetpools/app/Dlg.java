@@ -28,7 +28,7 @@ public class Dlg {
 
     private static View textBody(Context c, String text) {
         LinearLayout body = Comp.col(c);
-        TextView t = Comp.text(c, text, 15, Theme.muted, false);
+        TextView t = Comp.text(c, text, Theme.T_BODY, Theme.muted, false);
         t.setLineSpacing(Theme.dp(c, 3), 1f);
         body.addView(t);
         return body;
@@ -41,7 +41,7 @@ public class Dlg {
     public static void confirm(Context c, String title, String text, String positive,
                                final Action ok) {
         LinearLayout body = Comp.col(c);
-        TextView t = Comp.text(c, text, 15, Theme.muted, false);
+        TextView t = Comp.text(c, text, Theme.T_BODY, Theme.muted, false);
         t.setLineSpacing(Theme.dp(c, 3), 1f);
         body.addView(t);
         Sheet.show(c, title, body, positive, new Check() {
@@ -62,10 +62,10 @@ public class Dlg {
             LinearLayout row = Comp.row(c);
             row.setMinimumHeight(Theme.dp(c, 48));
             row.setPadding(Theme.dp(c, 8), Theme.dp(c, 10), Theme.dp(c, 8), Theme.dp(c, 10));
-            row.addView(Comp.text(c, items[i], 15, Theme.text, index == selected),
+            row.addView(Comp.text(c, items[i], Theme.T_BODY, Theme.text, index == selected),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             if (index == selected) {
-                row.addView(Comp.text(c, "\u2713", 16, Theme.action, true));
+                row.addView(Comp.text(c, "\u2713", Theme.T_BODY, Theme.action, true));
             }
             row.setClickable(true);
             row.setOnClickListener(new View.OnClickListener() {

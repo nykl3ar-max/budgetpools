@@ -27,7 +27,6 @@ public class Prefs {
     public static final String UPDATE_LAST_CHECK = "update_last_check";
     public static final String UPDATE_NOTIFIED_VERSION = "update_notified_version";
     public static final String UPDATE_INTENT_TOKEN = "update_intent_token";
-    public static final String HINT_HOME = "hint_home";
     public static final String CASH_ENABLED = "cash_enabled";
 
     /** The app always starts in German, independent of the system language. */
@@ -38,19 +37,9 @@ public class Prefs {
         }
         return v;
     }
-
-    public static boolean polish(Context c) {
-        return "pl".equals(lang(c));
-    }
-
     public static void setLang(Context c, String code) {
         Db.get(c).put(LANG, code);
     }
-
-    public static boolean german(Context c) {
-        return "de".equals(lang(c));
-    }
-
     public static String currency(Context c) {
         return Db.get(c).get(CURRENCY, "EUR");
     }
@@ -217,15 +206,6 @@ public class Prefs {
     public static void setUpdateIntentToken(Context c, String token) {
         Db.get(c).put(UPDATE_INTENT_TOKEN, token == null ? "" : token);
     }
-
-    public static boolean hintHome(Context c) {
-        return Db.get(c).getBool(HINT_HOME, false);
-    }
-
-    public static void setHintHome(Context c, boolean value) {
-        Db.get(c).putBool(HINT_HOME, value);
-    }
-
     public static boolean cashEnabled(Context c) {
         return Db.get(c).getBool(CASH_ENABLED, true);
     }

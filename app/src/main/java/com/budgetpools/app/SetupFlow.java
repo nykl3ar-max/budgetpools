@@ -102,13 +102,13 @@ public class SetupFlow {
                 : R.string.setup_pools_desc;
         content.addView(Comp.title(a, a.getString(titleRes)));
         if (step == 0) {
-            TextView intro = Comp.text(a, a.getString(R.string.setup_intro), 13,
+            TextView intro = Comp.text(a, a.getString(R.string.setup_intro), Theme.T_CONTROL,
                     Theme.text, false);
             intro.setLineSpacing(Theme.dp(a, 3), 1f);
             intro.setPadding(0, Theme.dp(a, 8), 0, 0);
             content.addView(intro);
         }
-        TextView description = Comp.muted(a, a.getString(descRes), 13);
+        TextView description = Comp.muted(a, a.getString(descRes), Theme.T_CONTROL);
         description.setLineSpacing(Theme.dp(a, 3), 1f);
         description.setPadding(0, Theme.dp(a, 8), 0, 0);
         content.addView(description);
@@ -206,7 +206,6 @@ public class SetupFlow {
         root.setBackgroundColor(Theme.bg);
         root.addView(foreground, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        Comp.fadeIn(foreground);
         return root;
     }
 
@@ -240,13 +239,13 @@ public class SetupFlow {
         col.addView(Comp.label(a, a.getString(R.string.setup_name)));
         nameField = Comp.field(a, d.name, a.getString(R.string.setup_name_hint),
                 InputType.TYPE_CLASS_TEXT);
-        nameField.setTextSize(20);
+        nameField.setTextSize(Theme.T_HEADING);
         col.addView(nameField);
 
         final LinearLayout currencyRow = Comp.settingFlat(a,
                 a.getString(R.string.settings_currency),
                 Money.code() + "  " + Money.symbol(Money.code()), null);
-        currencyRow.addView(Comp.text(a, "\u203A", 20, Theme.faint, false));
+        currencyRow.addView(Comp.chevron(a));
         currencyRow.setClickable(true);
         currencyRow.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -277,7 +276,7 @@ public class SetupFlow {
         final LinearLayout monthRow = Comp.settingFlat(a,
                 a.getString(R.string.settings_month_start),
                 a.getString(R.string.settings_month_start_value, Prefs.monthStart(a)), null);
-        monthRow.addView(Comp.text(a, "\u203A", 20, Theme.faint, false));
+        monthRow.addView(Comp.chevron(a));
         monthRow.setClickable(true);
         monthRow.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -309,7 +308,7 @@ public class SetupFlow {
     private static void buildIncome(final MainActivity a, LinearLayout col, final Draft d) {
         col.addView(Comp.label(a, a.getString(R.string.settings_income_amount)));
         incomeField = Comp.amount(a, d.income > 0 ? Money.plain(d.income) : "");
-        incomeField.setTextSize(26);
+        incomeField.setTextSize(Theme.T_TITLE);
         col.addView(incomeField);
 
         TextView optional = Comp.muted(a, a.getString(R.string.setup_income_optional), 12);
@@ -397,7 +396,7 @@ public class SetupFlow {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.6f);
         nameHeaderParams.rightMargin = Theme.dp(a, 8);
         headers.addView(nameHeader, nameHeaderParams);
-        headers.addView(Comp.muted(a, a.getString(R.string.setup_pool_budget_label), 11),
+        headers.addView(Comp.muted(a, a.getString(R.string.setup_pool_budget_label), Theme.T_LABEL),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         col.addView(headers);
 
@@ -420,7 +419,7 @@ public class SetupFlow {
             // Existing pools must not disappear from the editor without a real
             // database deletion; only new, unsaved rows are removable here.
             if (models.size() > 1 && model.id <= 0) {
-                TextView remove = Comp.text(a, "\u00D7", 18, Theme.faint, false);
+                TextView remove = Comp.text(a, "\u00D7", 20, Theme.faint, false);
                 remove.setGravity(Gravity.CENTER);
                 remove.setContentDescription(a.getString(R.string.action_remove));
                 remove.setPadding(Theme.dp(a, 10), 0, 0, 0);
@@ -570,7 +569,7 @@ public class SetupFlow {
         row.setPadding(0, Theme.dp(a, 8), 0, 0);
         row.addView(Comp.muted(a, label, 12), new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView v = Comp.text(a, value, 13, muted ? Theme.muted : Theme.text, true);
+        TextView v = Comp.text(a, value, Theme.T_CONTROL, muted ? Theme.muted : Theme.text, true);
         v.setGravity(Gravity.END);
         row.addView(v);
         card.addView(row);

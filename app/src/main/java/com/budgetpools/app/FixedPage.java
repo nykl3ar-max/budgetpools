@@ -17,10 +17,7 @@ public class FixedPage {
 
     static View build(final MainActivity a) {
         LinearLayout col = Comp.col(a);
-        col.addView(Comp.title(a, a.getString(R.string.fixed_title)));
-        TextView subtitle = Comp.muted(a, a.getString(R.string.fixed_subtitle), 13);
-        subtitle.setPadding(0, Theme.dp(a, 6), 0, 0);
-        col.addView(subtitle);
+        col.addView(Comp.header(a, a.getString(R.string.fixed_title), null, null));
 
         final List<FixedCost> fixed = a.db.fixedCosts();
         final String monthKey = MonthEngine.currentKey(a);
@@ -30,9 +27,10 @@ public class FixedPage {
         int openCount = 0;
         for (FixedCost f : fixed) {
             total += f.amount;
-            if (isPaid(a, f, monthKey)) {
+            if (isPaid(f, monthKey)) {
                 paidSum += f.amount;
-            } else {
+            }
+            if (isOpen(f, monthKey)) {
                 openCount++;
                 openSum += f.amount;
             }
@@ -84,28 +82,13 @@ public class FixedPage {
         }
         col.addView(actions, actionsParams);
 
-        LinearLayout ruleCard = Comp.card(a);
-        LinearLayout.LayoutParams ruleParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ruleParams.topMargin = Theme.dp(a, 18);
-        ruleCard.addView(Comp.settingsSwitch(a, a.getString(R.string.fixed_global_auto),
-                a.getString(R.string.fixed_global_auto_desc), Prefs.autoFixed(a),
-                new CompoundButton.OnCheckedChangeListener() {
-                    @Override
-                    public void onCheckedChanged(CompoundButton buttonView, boolean checked) {
-                        Prefs.setAutoFixed(a, checked);
-                        a.render();
-                    }
-                }));
-        col.addView(ruleCard, ruleParams);
-
         col.addView(Comp.sectionHeader(a, a.getString(R.string.fixed_list), null, null));
 
         if (fixed.isEmpty()) {
             // The primary "Neue Fixkosten" action above already covers this;
             // a second identical button here would read as a duplicate.
-            col.addView(Comp.empty(a, "\u2014", a.getString(R.string.fixed_empty),
-                    a.getString(R.string.fixed_manual_hint), null, null));
+            col.addView(Comp.empty(a, a.getString(R.string.fixed_empty),
+                    a.getString(R.string.fixed_empty_hint), null, null));
         } else {
             LinearLayout card = Comp.card(a);
             card.setPadding(Theme.dp(a, 16), Theme.dp(a, 2), Theme.dp(a, 16), Theme.dp(a, 2));
@@ -118,12 +101,27 @@ public class FixedPage {
             col.addView(card);
         }
 
+        // The global rule is a preference, not a task, so it follows the list.
+        LinearLayout ruleCard = Comp.card(a);
+        ruleCard.addView(Comp.settingsSwitch(a, a.getString(R.string.fixed_global_auto),
+                a.getString(R.string.fixed_global_auto_desc), Prefs.autoFixed(a),
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton buttonView, boolean checked) {
+                        Prefs.setAutoFixed(a, checked);
+                        a.render();
+                    }
+                }));
+        LinearLayout.LayoutParams ruleParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ruleParams.topMargin = Theme.dp(a, 18);
+        col.addView(ruleCard, ruleParams);
+
         ScrollView scroll = Comp.page(a, col);
-        Comp.fadeIn(col);
         return scroll;
     }
 
-    private static boolean isPaid(MainActivity a, FixedCost f, String monthKey) {
+    private static boolean isPaid(FixedCost f, String monthKey) {
         // Every fixed cost, including an automatic one, is paid only for the
         // month recorded in paid_month. A cost added mid-month starts open.
         return monthKey.equals(f.paidMonth);
@@ -131,7 +129,7 @@ public class FixedPage {
 
     private static View fixedRow(final MainActivity a, final FixedCost f, final String monthKey) {
         boolean automatic = f.auto == 1 || (f.auto == -1 && Prefs.autoFixed(a));
-        boolean paid = isPaid(a, f, monthKey);
+        boolean paid = isPaid(f, monthKey);
 
         LinearLayout row = Comp.row(a);
         row.setPadding(0, Theme.dp(a, 12), 0, Theme.dp(a, 12));
@@ -141,32 +139,31 @@ public class FixedPage {
         row.addView(check(a, f, paid), checkParams(a));
 
         LinearLayout text = Comp.col(a);
-        LinearLayout nameRow = Comp.row(a);
-        TextView name = Comp.text(a, f.name, 15, paid ? Theme.muted : Theme.text, true);
+        TextView name = Comp.text(a, f.name, Theme.T_BODY, paid ? Theme.muted : Theme.text, true);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        nameRow.addView(name, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        if (automatic) {
-            nameRow.addView(Comp.badge(a, a.getString(R.string.stat_auto), Theme.exact));
-            nameRow.addView(Comp.badge(a, a.getString(paid
-                    ? R.string.fixed_badge_paid : R.string.fixed_open_short),
-                    paid ? Theme.good : Theme.warn));
-        } else if (paid) {
-            nameRow.addView(Comp.badge(a, a.getString(R.string.fixed_badge_paid), Theme.good));
-        } else {
-            nameRow.addView(Comp.badge(a, a.getString(R.string.fixed_open_short), Theme.warn));
-        }
-        text.addView(nameRow);
+        text.addView(name);
+        // Paid is told by the filled tick and the muted amount. The second line
+        // only names the pool and, when it applies, the automatic rule.
+        StringBuilder meta = new StringBuilder();
         if (f.poolId > 0) {
-            TextView sub = Comp.muted(a, Text.poolName(a, f.poolId), 11);
+            meta.append(Text.poolName(a, f.poolId));
+        }
+        if (automatic) {
+            if (meta.length() > 0) {
+                meta.append(" \u00B7 ");
+            }
+            meta.append(a.getString(R.string.stat_auto));
+        }
+        if (meta.length() > 0) {
+            TextView sub = Comp.muted(a, meta.toString(), 11);
             sub.setPadding(0, Theme.dp(a, 4), 0, 0);
             text.addView(sub);
         }
         row.addView(text, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView value = Comp.money(a, Money.format(f.amount), 15,
+        TextView value = Comp.money(a, Money.format(f.amount), Theme.T_BODY,
                 paid ? Theme.muted : Theme.text, true);
         value.setPadding(Theme.dp(a, 10), 0, Theme.dp(a, 2), 0);
         row.addView(value);
@@ -190,7 +187,7 @@ public class FixedPage {
     }
 
     private static View check(final MainActivity a, final FixedCost f, final boolean checked) {
-        final TextView box = Comp.text(a, checked ? "\u2713" : "", 13,
+        final TextView box = Comp.text(a, checked ? "\u2713" : "", Theme.T_META,
                 checked ? Theme.readableOn(Theme.good) : Theme.faint, true);
         box.setGravity(Gravity.CENTER);
         final GradientDrawable shape = new GradientDrawable();
@@ -257,6 +254,14 @@ public class FixedPage {
         a.render();
     }
 
+    /**
+     * One definition of "open": unpaid in this month. The header, the button's
+     * count and the loop that pays them all use it, so they cannot drift.
+     */
+    private static boolean isOpen(FixedCost f, String monthKey) {
+        return !monthKey.equals(f.paidMonth);
+    }
+
     /** Removes the booking again and clears the tick. */
     static void unmarkPaid(final MainActivity a, final FixedCost f) {
         if (f.paidEntryId > 0) {
@@ -268,8 +273,33 @@ public class FixedPage {
 
     static void payAllOpen(final MainActivity a) {
         final String monthKey = MonthEngine.currentKey(a);
+        int open = 0;
+        long sum = 0;
+        for (FixedCost f : a.db.fixedCosts()) {
+            if (isOpen(f, monthKey)) {
+                open++;
+                sum += f.amount;
+            }
+        }
+        if (open == 0) {
+            a.toast(a.getString(R.string.fixed_all_paid));
+            return;
+        }
+        // One tap pays every open cost; pool-bound ones also get an expense in
+        // the ledger. State the count and the total first.
+        String body = a.getResources().getQuantityString(R.plurals.fixed_pay_all_body,
+                open, open, Money.format(sum));
+        Dlg.confirm(a, a.getString(R.string.action_pay_all), body,
+                a.getString(R.string.action_pay_all), new Dlg.Action() {
+                    @Override
+                    public void run() {
+                        payAllNow(a, monthKey);
+                    }
+                });
+    }
+
+    private static void payAllNow(final MainActivity a, final String monthKey) {
         final long now = System.currentTimeMillis();
-        final int[] paid = {0};
         a.db.transaction(new Runnable() {
             @Override
             public void run() {
@@ -286,15 +316,10 @@ public class FixedPage {
                                 a.getString(R.string.auto_fixed_note, f.name), now);
                     }
                     a.db.markFixedPaid(f.id, monthKey, entryId);
-                    paid[0]++;
                 }
             }
         });
-        if (paid[0] == 0) {
-            a.toast(a.getString(R.string.fixed_all_paid));
-        } else {
-            Comp.haptic(a.getWindow().getDecorView());
-        }
+        Comp.haptic(a.getWindow().getDecorView());
         a.render();
     }
 }

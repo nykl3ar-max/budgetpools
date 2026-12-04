@@ -14,11 +14,7 @@ public class SettingsPage {
 
     static View build(final MainActivity a) {
         LinearLayout col = Comp.col(a);
-        col.addView(Comp.title(a, a.getString(R.string.settings_title)));
-        TextView intro = Comp.muted(a, a.getString(R.string.settings_intro), 13);
-        intro.setLineSpacing(Theme.dp(a, 3), 1f);
-        intro.setPadding(0, Theme.dp(a, 7), 0, 0);
-        col.addView(intro);
+        col.addView(Comp.header(a, a.getString(R.string.settings_title), null, null));
 
         // ------------------------------------------------------------ general
         col.addView(Comp.sectionHeader(a, a.getString(R.string.settings_general), null, null));
@@ -264,8 +260,8 @@ public class SettingsPage {
     private static View resetRow(final MainActivity a) {
         LinearLayout row = Comp.col(a);
         row.setPadding(Theme.dp(a, 16), Theme.dp(a, 12), Theme.dp(a, 12), Theme.dp(a, 12));
-        row.addView(Comp.text(a, a.getString(R.string.settings_reset), 15, Theme.danger, false));
-        TextView desc = Comp.muted(a, a.getString(R.string.settings_reset_desc), 12);
+        row.addView(Comp.text(a, a.getString(R.string.settings_reset), Theme.T_BODY, Theme.danger, false));
+        TextView desc = Comp.muted(a, a.getString(R.string.settings_reset_desc), Theme.T_META);
         desc.setPadding(0, Theme.dp(a, 3), 0, 0);
         row.addView(desc);
         row.setClickable(true);

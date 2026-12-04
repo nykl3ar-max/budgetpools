@@ -72,11 +72,6 @@ public class MonthEngine {
         }
         return text;
     }
-
-    public static String monthKeyOf(long ts, Context c) {
-        return key(ts, Prefs.monthStart(c));
-    }
-
     /** Days left in the current financial month, at least one. */
     public static int remainingDays(Context c) {
         Calendar start = startOf(System.currentTimeMillis(), Prefs.monthStart(c));
@@ -132,7 +127,7 @@ public class MonthEngine {
                 // First clear last month's paid state. Automatic costs are then
                 // booked again and receive both paid_month and their new ledger
                 // link; manual ones stay open until the user pays them.
-                db.clearPaidMonths();
+                db.clearPaidMonths(current);
                 for (FixedCost f : db.fixedCosts()) {
                     boolean automatic = f.auto == 1 || (f.auto == -1 && globalAuto);
                     if (!automatic || f.amount <= 0) {

@@ -110,11 +110,6 @@ public class Money {
         }
         return formatted.substring(0, next) + "\u00A0" + formatted.substring(next);
     }
-
-    public static String signed(long cents, boolean incoming) {
-        return (incoming ? "+" : "-") + format(Math.abs(cents));
-    }
-
     /**
      * Parses 1.234,56, 1,234.56, 1234.56 and plain integers. A separator before
      * exactly two digits is decimal; three-digit groups are thousands. More than

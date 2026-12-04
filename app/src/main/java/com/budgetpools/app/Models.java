@@ -12,7 +12,6 @@ class Pool {
     int rollover = -1; // -1 global, 0 reset, 1 carry over
     long categoryId;   // optional: expenses of this category default to the pool
     long goal;         // optional savings goal, 0 when unused
-    long alreadySpent; // setup only: amount already spent this month
     int pos;
 }
 

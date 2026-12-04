@@ -61,28 +61,6 @@ public class Sheet {
                               Dlg.Check check) {
         return show(c, title, body, primary, null, null, check);
     }
-
-    public static Dialog info(final Context c, String title, String text, String primary,
-                              final Dlg.Action ok) {
-        LinearLayout body = Comp.col(c);
-        if (text != null && !text.isEmpty()) {
-            TextView t = Comp.text(c, text, 15, Theme.muted, false);
-            t.setLineSpacing(Theme.dp(c, 3), 1f);
-            body.addView(t);
-        }
-        final Dialog[] holder = new Dialog[1];
-        holder[0] = show(c, title, body, primary, new Dlg.Check() {
-            @Override
-            public boolean ok() {
-                if (ok != null) {
-                    ok.run();
-                }
-                return true;
-            }
-        });
-        return holder[0];
-    }
-
     public static Dialog show(final Context c, final String title, View body,
                               String primary, String neutral, final Dlg.Action neutralAction,
                               final Dlg.Check check) {
@@ -137,7 +115,7 @@ public class Sheet {
         root.addView(handle, handleParams);
 
         if (title != null && !title.isEmpty()) {
-            TextView heading = Comp.display(c, title, 25, Theme.text);
+            TextView heading = Comp.display(c, title, Theme.T_TITLE, Theme.text);
             heading.setPadding(0, Theme.dp(c, 18), 0, 0);
             root.addView(heading);
         }

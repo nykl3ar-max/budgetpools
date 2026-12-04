@@ -166,6 +166,7 @@ public class EntrySheet {
                     });
             addGridChip(poolChips, poolViews[viewIndex], viewIndex);
         }
+        padGrid(poolChips);
         resetPoolUi[0] = new Runnable() {
             @Override
             public void run() {
@@ -201,6 +202,7 @@ public class EntrySheet {
                     });
             addGridChip(toChips, toViews[i], i);
         }
+        padGrid(toChips);
         final LinearLayout toBlock = requiredLabelled(a, a.getString(R.string.field_to_pool),
                 toChips);
         content.addView(toBlock);
@@ -486,7 +488,7 @@ public class EntrySheet {
         LinearLayout balance = Comp.row(a);
         balance.addView(Comp.muted(a, a.getString(R.string.cash_balance), 12),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        balance.addView(Comp.money(a, Money.format(a.db.cashBalance()), 15, Theme.text, true));
+        balance.addView(Comp.money(a, Money.format(a.db.cashBalance()), Theme.T_BODY, Theme.text, true));
         content.addView(balance);
 
         TextView requiredHint = Comp.muted(a, a.getString(R.string.entry_required_hint), 11);
@@ -563,7 +565,7 @@ public class EntrySheet {
         row.setGravity(Gravity.CENTER);
         row.addView(amount, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        TextView symbol = Comp.text(c, Money.symbol(Money.code()), 22, Theme.muted, true);
+        TextView symbol = Comp.text(c, Money.symbol(Money.code()), Theme.T_HEADING, Theme.muted, true);
         symbol.setPadding(Theme.dp(c, 10), 0, 0, 0);
         row.addView(symbol);
         box.addView(row);
@@ -605,6 +607,21 @@ public class EntrySheet {
         params.leftMargin = index % 2 == 0 ? 0 : Theme.dp(c, 4);
         params.rightMargin = index % 2 == 0 ? Theme.dp(c, 4) : 0;
         row.addView(chip, params);
+    }
+
+    /** An odd last chip keeps half width instead of stretching across the row. */
+    private static void padGrid(LinearLayout grid) {
+        if (grid.getChildCount() == 0) {
+            return;
+        }
+        LinearLayout last = (LinearLayout) grid.getChildAt(grid.getChildCount() - 1);
+        if (last.getChildCount() % 2 == 1) {
+            View spacer = new View(grid.getContext());
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            p.leftMargin = Theme.dp(grid.getContext(), 4);
+            last.addView(spacer, p);
+        }
     }
 
     private static void styleChoice(Context c, TextView chip, boolean active) {

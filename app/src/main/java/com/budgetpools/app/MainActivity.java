@@ -267,9 +267,13 @@ public class MainActivity extends Activity {
             pill.addView(icon, iconParams);
             item.addView(pill, new LinearLayout.LayoutParams(
                     Theme.dp(this, 52), Theme.dp(this, 28)));
-            TextView label = Comp.text(this, labels[i], 10, Theme.muted, false);
+            TextView label = Comp.text(this, labels[i], Theme.T_LABEL, Theme.muted, false);
             label.setGravity(Gravity.CENTER);
-            label.setLetterSpacing(0.06f);
+            // One line per tab, as a native bar does, instead of a word broken
+            // over two lines at a large text size. maxLines, not setSingleLine:
+            // the latter would let the label measure past its column.
+            label.setMaxLines(1);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
             label.setPadding(0, Theme.dp(this, 5), 0, 0);
             item.addView(label);
 
@@ -367,9 +371,7 @@ public class MainActivity extends Activity {
         }
         content.addView(view, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        if (!sameScreen) {
-            Comp.fadeIn(view);
-        } else if (savedScrollY > 0) {
+        if (sameScreen && savedScrollY > 0) {
             final android.widget.ScrollView sv = findScroll(view);
             if (sv != null) {
                 final int y = savedScrollY;

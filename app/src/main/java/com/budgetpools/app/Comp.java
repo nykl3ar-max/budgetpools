@@ -46,7 +46,7 @@ public class Comp {
         return l;
     }
 
-    /** A page that scrolls, with navigation-safe padding on the 8 dp grid. */
+    /** A page that scrolls, with the app's 16 dp gutter and 8 dp rhythm. */
     public static ScrollView page(Context c, LinearLayout col) {
         ScrollView scroll = new ScrollView(c);
         scroll.setBackgroundColor(Theme.bg);
@@ -54,7 +54,7 @@ public class Comp {
         scroll.setClipToPadding(false);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        col.setPadding(Theme.dp(c, 24), Theme.dp(c, 28), Theme.dp(c, 24), Theme.dp(c, 40));
+        col.setPadding(Theme.dp(c, 16), Theme.dp(c, 24), Theme.dp(c, 16), Theme.dp(c, 32));
         scroll.addView(col);
         return scroll;
     }
@@ -92,24 +92,56 @@ public class Comp {
     public static TextView display(Context c, String value, float size, int color) {
         TextView t = text(c, value, size, color, false);
         t.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-        t.setLetterSpacing(-0.01f);
         Theme.tabular(t);
         return t;
     }
 
     public static TextView title(Context c, String value) {
-        return display(c, value, 30, Theme.text);
+        TextView t = display(c, value, Theme.T_TITLE, Theme.text);
+        // One line; it shrinks to fit and truncates only when even the smallest
+        // step cannot hold the word (a doubled text size next to a header action).
+        oneLine(t, 18, Theme.T_TITLE);
+        return t;
+    }
+
+    /**
+     * One line that shrinks to fit instead of clipping. Uses maxLines, not
+     * setSingleLine: the latter measures the text unbounded, so autosize sees
+     * room that the parent does not have.
+     */
+    public static void oneLine(TextView view, float minSp, float maxSp) {
+        view.setMaxLines(1);
+        view.setEllipsize(TextUtils.TruncateAt.END);
+        if (Build.VERSION.SDK_INT >= 26) {
+            view.setAutoSizeTextTypeUniformWithConfiguration(Math.round(minSp),
+                    Math.round(maxSp), 1, TypedValue.COMPLEX_UNIT_SP);
+        }
     }
 
     public static TextView heading(Context c, String value) {
-        return display(c, value, 22, Theme.text);
+        return display(c, value, Theme.T_HEADING, Theme.text);
+    }
+
+    /**
+     * Page header: the title on the same line box on every screen, with an
+     * optional action that keeps its 48 dp touch target.
+     */
+    public static LinearLayout header(Context c, String value, String action,
+                                      View.OnClickListener click) {
+        LinearLayout r = row(c);
+        r.setMinimumHeight(Theme.dp(c, 48));
+        TextView t = title(c, value);
+        t.setPadding(0, 0, Theme.dp(c, 12), 0);
+        r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (action != null && click != null) {
+            r.addView(link(c, action, Theme.muted, click));
+        }
+        return r;
     }
 
     /** Small label used above sections and inside cards. */
     public static TextView section(Context c, String value) {
-        TextView t = text(c, value, 11, Theme.muted, true);
-        t.setLetterSpacing(0.04f);
-        return t;
+        return text(c, value, Theme.T_LABEL, Theme.muted, true);
     }
 
     public static TextView muted(Context c, String value, float size) {
@@ -125,28 +157,21 @@ public class Comp {
     /** Label above a value, used in the overview rows. */
     public static LinearLayout stat(Context c, String label, String value, int color) {
         LinearLayout box = col(c);
-        TextView l = text(c, label, 10, Theme.muted, true);
-        l.setLetterSpacing(0.08f);
+        TextView l = text(c, label, Theme.T_LABEL, Theme.muted, true);
         l.setSingleLine(true);
         l.setEllipsize(TextUtils.TruncateAt.END);
         box.addView(l);
-        TextView v = display(c, value, 19, color);
-        v.setPadding(0, Theme.dp(c, 7), Theme.dp(c, 4), 0);
-        v.setMaxLines(1);
-        if (Build.VERSION.SDK_INT >= 26) {
-            v.setAutoSizeTextTypeUniformWithConfiguration(12, 19, 1,
-                    TypedValue.COMPLEX_UNIT_SP);
-        } else {
-            v.setEllipsize(TextUtils.TruncateAt.END);
-        }
+        TextView v = display(c, value, Theme.T_HEADING, color);
+        v.setPadding(0, Theme.dp(c, 4), Theme.dp(c, 4), 0);
+        // Shrink before truncating, and keep the currency symbol when it has to.
+        oneLine(v, 12, Theme.T_HEADING);
         box.addView(v);
         return box;
     }
 
     public static TextView label(Context c, String value) {
-        TextView t = text(c, value, 11, Theme.muted, false);
-        t.setLetterSpacing(0.04f);
-        t.setPadding(0, Theme.dp(c, 18), 0, Theme.dp(c, 8));
+        TextView t = text(c, value, Theme.T_LABEL, Theme.muted, false);
+        t.setPadding(0, Theme.dp(c, 16), 0, Theme.dp(c, 8));
         return t;
     }
 
@@ -154,8 +179,8 @@ public class Comp {
     public static LinearLayout requiredLabel(Context c, String value) {
         LinearLayout row = row(c);
         row.setPadding(0, Theme.dp(c, 18), 0, Theme.dp(c, 8));
-        row.addView(text(c, value, 11, Theme.muted, false));
-        TextView mark = text(c, "*", 12, Theme.action, true);
+        row.addView(text(c, value, Theme.T_LABEL, Theme.muted, false));
+        TextView mark = text(c, "*", Theme.T_META, Theme.action, true);
         mark.setPadding(Theme.dp(c, 3), 0, 0, 0);
         row.addView(mark);
         return row;
@@ -167,7 +192,7 @@ public class Comp {
     public static LinearLayout card(Context c) {
         LinearLayout l = col(c);
         l.setBackground(shape(c, Theme.surface, Theme.RADIUS_CARD, Theme.lineSoft));
-        l.setPadding(Theme.dp(c, 18), Theme.dp(c, 18), Theme.dp(c, 18), Theme.dp(c, 18));
+        l.setPadding(Theme.dp(c, 16), Theme.dp(c, 16), Theme.dp(c, 16), Theme.dp(c, 16));
         return l;
     }
 
@@ -192,31 +217,14 @@ public class Comp {
         return v;
     }
 
-    /** A short monogram in a soft tinted rounded square. */
-    public static TextView iconBadge(Context c, String glyph, int color, int sizeDp,
-                                     float textSize, float radiusDp) {
-        TextView t = text(c, glyph, textSize, color, true);
-        t.setGravity(Gravity.CENTER);
-        t.setIncludeFontPadding(false);
-        // The monogram repeats information already present in the row title.
-        // It is decorative and must not be announced by TalkBack.
-        t.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        t.setBackground(shape(c, Theme.alpha(color, Theme.dark ? 0.08f : 0.06f),
-                Theme.RADIUS_CHIP, null));
-        t.setLayoutParams(new LinearLayout.LayoutParams(
-                Theme.dp(c, sizeDp), Theme.dp(c, sizeDp)));
-        return t;
-    }
-
     // ----------------------------------------------------------------- buttons
 
     public static TextView primary(Context c, String value, View.OnClickListener click) {
-        TextView t = text(c, value, 14, Theme.onAction, true);
+        TextView t = text(c, value, Theme.T_BODY, Theme.onAction, true);
         t.setGravity(Gravity.CENTER);
-        t.setLetterSpacing(0.02f);
         t.setBackground(shape(c, Theme.accent, Theme.RADIUS_CONTROL, null));
         t.setMinHeight(Theme.dp(c, 52));
-        t.setPadding(Theme.dp(c, 22), Theme.dp(c, 15), Theme.dp(c, 22), Theme.dp(c, 15));
+        t.setPadding(Theme.dp(c, 24), Theme.dp(c, 14), Theme.dp(c, 24), Theme.dp(c, 14));
         t.setClickable(true);
         t.setOnClickListener(click);
         press(t);
@@ -224,12 +232,11 @@ public class Comp {
     }
 
     public static TextView secondary(Context c, String value, View.OnClickListener click) {
-        TextView t = text(c, value, 13, Theme.text, true);
+        TextView t = text(c, value, Theme.T_CONTROL, Theme.text, true);
         t.setGravity(Gravity.CENTER);
-        t.setLetterSpacing(0.02f);
         t.setBackground(shape(c, Theme.raised, Theme.RADIUS_CONTROL, Theme.line));
         t.setMinHeight(Theme.dp(c, 48));
-        t.setPadding(Theme.dp(c, 18), Theme.dp(c, 13), Theme.dp(c, 18), Theme.dp(c, 13));
+        t.setPadding(Theme.dp(c, 16), Theme.dp(c, 12), Theme.dp(c, 16), Theme.dp(c, 12));
         t.setClickable(true);
         t.setOnClickListener(click);
         press(t);
@@ -237,8 +244,7 @@ public class Comp {
     }
 
     public static TextView link(Context c, String value, int color, View.OnClickListener click) {
-        TextView t = text(c, value, 12, color, true);
-        t.setLetterSpacing(0.04f);
+        TextView t = text(c, value, Theme.T_META, color, true);
         t.setGravity(Gravity.CENTER);
         t.setMinHeight(Theme.dp(c, 48));
         // Arrow-only links must still offer a full 48 dp touch target.
@@ -251,13 +257,13 @@ public class Comp {
     }
 
     public static TextView chip(Context c, String value, boolean active, View.OnClickListener click) {
-        TextView t = text(c, value, 12.5f, active ? Theme.onAccent : Theme.text, active);
+        TextView t = text(c, value, Theme.T_CONTROL, active ? Theme.onAccent : Theme.text, active);
         t.setGravity(Gravity.CENTER);
         t.setSelected(active);
         t.setBackground(shape(c, active ? Theme.accent : Theme.raised,
                 Theme.RADIUS_CHIP, active ? null : Theme.line));
         t.setMinHeight(Theme.dp(c, 48));
-        t.setPadding(Theme.dp(c, 14), Theme.dp(c, 12), Theme.dp(c, 14), Theme.dp(c, 12));
+        t.setPadding(Theme.dp(c, 14), Theme.dp(c, 10), Theme.dp(c, 14), Theme.dp(c, 10));
         if (click != null) {
             t.setClickable(true);
             t.setOnClickListener(click);
@@ -268,12 +274,11 @@ public class Comp {
 
     /** Restrained status label: a hairline capsule, no coloured fill. */
     public static TextView badge(Context c, String value, int color) {
-        TextView t = text(c, value, 10, color, true);
+        TextView t = text(c, value, Theme.T_LABEL, color, true);
         t.setGravity(Gravity.CENTER);
-        t.setLetterSpacing(0.02f);
         t.setBackground(shape(c, Theme.alpha(color, 0.10f), Theme.RADIUS_CHIP,
                 Theme.alpha(color, 0.45f)));
-        t.setPadding(Theme.dp(c, 7), Theme.dp(c, 3), Theme.dp(c, 7), Theme.dp(c, 3));
+        t.setPadding(Theme.dp(c, 8), Theme.dp(c, 4), Theme.dp(c, 8), Theme.dp(c, 4));
         return t;
     }
 
@@ -300,11 +305,12 @@ public class Comp {
             views = new TextView[options.length];
             for (int i = 0; i < options.length; i++) {
                 final int index = i;
-                TextView option = text(c, options[i],
-                        options.length > 3 ? 12.5f : 13.5f, Theme.muted, false);
+                float optionSize = options.length > 3 ? 13f : 14f;
+                TextView option = text(c, options[i], optionSize, Theme.muted, false);
                 option.setGravity(Gravity.CENTER);
                 option.setMinHeight(Theme.dp(c, 48));
                 option.setPadding(0, Theme.dp(c, 10), 0, Theme.dp(c, 10));
+                oneLine(option, 10, optionSize);
                 option.setClickable(callback != null);
                 if (callback != null) {
                     option.setOnClickListener(new OnClickListener() {
@@ -347,7 +353,7 @@ public class Comp {
         e.setText(value == null ? "" : value);
         e.setHint(hint == null ? "" : hint);
         e.setInputType(inputType);
-        e.setTextSize(15);
+        e.setTextSize(Theme.T_BODY);
         e.setSingleLine(true);
         e.setTextColor(Theme.text);
         e.setHintTextColor(Theme.faint);
@@ -368,9 +374,8 @@ public class Comp {
         e.setText(value == null ? "" : value);
         e.setHint("0");
         e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        e.setTextSize(44);
+        e.setTextSize(Theme.T_FIGURE);
         e.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-        e.setLetterSpacing(-0.01f);
         Theme.tabular(e);
         e.setTextColor(Theme.text);
         e.setHintTextColor(Theme.alpha(Theme.text, 0.25f));
@@ -391,20 +396,20 @@ public class Comp {
     public static LinearLayout setting(Context c, String title, String value,
                                        View.OnClickListener click) {
         LinearLayout r = row(c);
-        r.setMinimumHeight(Theme.dp(c, 58));
-        r.setPadding(Theme.dp(c, 18), Theme.dp(c, 15), Theme.dp(c, 14), Theme.dp(c, 15));
-        r.addView(text(c, title, 15, Theme.text, false),
+        r.setMinimumHeight(Theme.dp(c, 56));
+        r.setPadding(Theme.dp(c, 16), Theme.dp(c, 14), Theme.dp(c, 12), Theme.dp(c, 14));
+        r.addView(text(c, title, Theme.T_BODY, Theme.text, false),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (value != null && !value.isEmpty()) {
-            TextView v = text(c, value, 13, Theme.muted, false);
+            TextView v = text(c, value, Theme.T_META, Theme.muted, false);
             v.setSingleLine(true);
             v.setEllipsize(TextUtils.TruncateAt.END);
-            v.setPadding(Theme.dp(c, 10), 0, Theme.dp(c, 2), 0);
+            v.setPadding(Theme.dp(c, 8), 0, Theme.dp(c, 2), 0);
             v.setMaxWidth(Theme.dp(c, 170));
             r.addView(v);
         }
         if (click != null) {
-            r.addView(text(c, "\u203A", 20, Theme.faint, false));
+            r.addView(chevron(c));
             r.setClickable(true);
             r.setOnClickListener(click);
             press(r);
@@ -412,19 +417,26 @@ public class Comp {
         return r;
     }
 
+    /** The one row chevron: glyph, size and gap in a single place. */
+    public static TextView chevron(Context c) {
+        TextView t = text(c, "\u203A", 18, Theme.faint, false);
+        t.setPadding(Theme.dp(c, 6), 0, 0, 0);
+        return t;
+    }
+
     /** A clickable row with a wrapping explanatory line below its title. */
     public static LinearLayout settingNote(Context c, String title, String note,
                                            View.OnClickListener click) {
         LinearLayout r = row(c);
-        r.setMinimumHeight(Theme.dp(c, 58));
-        r.setPadding(Theme.dp(c, 18), Theme.dp(c, 15), Theme.dp(c, 14), Theme.dp(c, 15));
+        r.setMinimumHeight(Theme.dp(c, 56));
+        r.setPadding(Theme.dp(c, 16), Theme.dp(c, 14), Theme.dp(c, 12), Theme.dp(c, 14));
         LinearLayout texts = col(c);
-        texts.addView(text(c, title, 15, Theme.text, false));
-        TextView n = muted(c, note, 12);
+        texts.addView(text(c, title, Theme.T_BODY, Theme.text, false));
+        TextView n = muted(c, note, Theme.T_META);
         n.setPadding(0, Theme.dp(c, 4), 0, 0);
         texts.addView(n);
         r.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        r.addView(text(c, "\u203A", 20, Theme.faint, false));
+        r.addView(chevron(c));
         r.setClickable(true);
         r.setOnClickListener(click);
         press(r);
@@ -445,12 +457,12 @@ public class Comp {
         LinearLayout box = col(c);
         box.setPadding(Theme.dp(c, 16), Theme.dp(c, 12), Theme.dp(c, 12), Theme.dp(c, 12));
         LinearLayout top = row(c);
-        top.addView(text(c, title, 15, Theme.text, false),
+        top.addView(text(c, title, Theme.T_BODY, Theme.text, false),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         top.addView(switchView(c, checked, listener));
         box.addView(top);
         if (description != null && !description.isEmpty()) {
-            TextView d = muted(c, description, 12);
+            TextView d = muted(c, description, Theme.T_META);
             d.setPadding(0, Theme.dp(c, 4), Theme.dp(c, 12), 0);
             box.addView(d);
         }
@@ -465,7 +477,10 @@ public class Comp {
         // it: ink on paper in dark mode, white on ink in light mode.
         int thumb = checked ? Theme.onAccent : Theme.muted;
         toggle.setThumbTintList(ColorStateList.valueOf(thumb));
-        toggle.setTrackTintList(ColorStateList.valueOf(checked ? Theme.accent : Theme.line));
+        // An off switch still has to look usable, so the track keeps a visible
+        // neutral instead of fading into the card.
+        toggle.setTrackTintList(ColorStateList.valueOf(checked ? Theme.accent
+                : Theme.alpha(Theme.muted, Theme.dark ? 0.34f : 0.42f)));
         toggle.setOnCheckedChangeListener(listener);
         return toggle;
     }
@@ -478,7 +493,7 @@ public class Comp {
         if (action != null && click != null) {
             r.addView(link(c, action, Theme.action, click));
         }
-        r.setPadding(0, Theme.dp(c, 34), 0, Theme.dp(c, 12));
+        r.setPadding(0, Theme.dp(c, 32), 0, Theme.dp(c, 8));
         return r;
     }
 
@@ -491,29 +506,21 @@ public class Comp {
         return v;
     }
 
-    /** Centered empty state with a quiet outline mark, copy and one action. */
-    public static LinearLayout empty(Context c, String glyph, String title, String text,
+    /** Empty state: what is missing, what fills it, and one action. No decoration. */
+    public static LinearLayout empty(Context c, String title, String text,
                                      String action, View.OnClickListener click) {
         LinearLayout box = card(c);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.setPadding(Theme.dp(c, 28), Theme.dp(c, 28), Theme.dp(c, 28), Theme.dp(c, 28));
-        TextView badge = text(c, glyph, 16, Theme.muted, false);
-        badge.setGravity(Gravity.CENTER);
-        badge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        badge.setBackground(shape(c, android.graphics.Color.TRANSPARENT,
-                Theme.RADIUS_CHIP, Theme.line));
-        LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(
-                Theme.dp(c, 42), Theme.dp(c, 42));
-        badgeParams.gravity = Gravity.CENTER_HORIZONTAL;
-        box.addView(badge, badgeParams);
-        TextView head = display(c, title, 20, Theme.text);
+        box.setPadding(Theme.dp(c, 24), Theme.dp(c, 24), Theme.dp(c, 24), Theme.dp(c, 24));
+        TextView head = display(c, title, Theme.T_HEADING, Theme.text);
         head.setGravity(Gravity.CENTER);
-        head.setPadding(0, Theme.dp(c, 16), 0, 0);
         box.addView(head);
-        TextView sub = muted(c, text, 12);
-        sub.setGravity(Gravity.CENTER);
-        sub.setPadding(0, Theme.dp(c, 4), 0, 0);
-        box.addView(sub);
+        if (text != null && !text.isEmpty()) {
+            TextView sub = muted(c, text, Theme.T_META);
+            sub.setGravity(Gravity.CENTER);
+            sub.setPadding(0, Theme.dp(c, 4), 0, 0);
+            box.addView(sub);
+        }
         if (action != null && click != null) {
             TextView button = secondary(c, action, click);
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
@@ -526,17 +533,16 @@ public class Comp {
 
     // --------------------------------------------------------------- feedback
 
+    /** Standard press feedback: a short dim, nothing that moves the layout. */
     public static void press(View v) {
         v.setOnTouchListener(new View.OnTouchListener() {
             @Override
             public boolean onTouch(View view, MotionEvent event) {
                 if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                    view.animate().alpha(0.85f).scaleX(0.985f).scaleY(0.985f)
-                            .setDuration(80).start();
+                    view.animate().alpha(0.7f).setDuration(90).start();
                 } else if (event.getAction() == MotionEvent.ACTION_UP
                         || event.getAction() == MotionEvent.ACTION_CANCEL) {
-                    view.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                            .setDuration(130).start();
+                    view.animate().alpha(1f).setDuration(140).start();
                 }
                 return false;
             }
@@ -551,7 +557,7 @@ public class Comp {
         }
     }
 
-    /** Fills a check circle, vibrates, and runs the action after a short pulse. */
+    /** Fills the check, confirms with a light haptic, then runs the action. */
     public static void celebrateCheck(final TextView box, final Runnable after) {
         box.setText("\u2713");
         box.setTextColor(Theme.readableOn(Theme.good));
@@ -561,26 +567,9 @@ public class Comp {
         shape.setColor(Theme.good);
         box.setBackground(shape);
         haptic(box);
-        box.animate().scaleX(1.22f).scaleY(1.22f).setDuration(90).withEndAction(
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        box.animate().scaleX(1f).scaleY(1f).setDuration(110)
-                                .withEndAction(after).start();
-                    }
-                }).start();
-    }
-
-    public static void fadeIn(View v) {
-        v.setAlpha(0f);
-        v.setTranslationY(Theme.dp(v.getContext(), 8));
-        v.animate()
-                .alpha(1f)
-                .translationY(0f)
-                .setDuration(220)
-                .setInterpolator(new android.view.animation.PathInterpolator(0.22f, 1f, 0.36f, 1f))
-                .withLayer()
-                .start();
+        if (after != null) {
+            box.postDelayed(after, 140);
+        }
     }
 
     // -------------------------------------------------------------- progress bar

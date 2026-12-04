@@ -198,9 +198,9 @@ public class Sheets {
     private static void detail(Context c, LinearLayout parent, String label, String value) {
         LinearLayout row = Comp.row(c);
         row.setPadding(0, Theme.dp(c, 8), 0, 0);
-        row.addView(Comp.muted(c, label, 13),
+        row.addView(Comp.muted(c, label, Theme.T_CONTROL),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        row.addView(Comp.money(c, value, 14, Theme.text, true));
+        row.addView(Comp.money(c, value, Theme.T_BODY, Theme.text, true));
         parent.addView(row);
     }
 
@@ -320,13 +320,14 @@ public class Sheets {
         }
         content.addView(dots);
 
-        final EditText goal;
+        content.addView(Comp.label(a, a.getString(R.string.pool_goal)));
+        final EditText goal = Comp.amount(a,
+                edit && p.goal > 0 ? Money.plain(p.goal) : "");
+        content.addView(goal);
+
         final TextView[] rollChips = new TextView[3];
         final int[] rollover = {p.rollover};
         if (edit) {
-            content.addView(Comp.label(a, a.getString(R.string.pool_goal)));
-            goal = Comp.amount(a, p.goal > 0 ? Money.plain(p.goal) : "");
-            content.addView(goal);
             content.addView(Comp.label(a, a.getString(R.string.field_month_end)));
             LinearLayout roll = Comp.row(a);
             String[] labels = {
@@ -350,8 +351,6 @@ public class Sheets {
                 addChip(roll, rollChips[i]);
             }
             content.addView(roll);
-        } else {
-            goal = null;
         }
 
         Sheet.show(a, edit ? a.getString(R.string.pool_edit_title)
@@ -414,17 +413,15 @@ public class Sheets {
                         }
                         p.budget = budgetValue;
                         p.balance = balanceValue;
-                        if (goal != null) {
-                            Long goalValue = parse(goal);
-                            if (goalValue == null) {
-                                if (!goal.getText().toString().trim().isEmpty()) {
-                                    a.toast(a.getString(R.string.err_amount_invalid));
-                                    return false;
-                                }
-                                goalValue = 0L;
+                        Long goalValue = parse(goal);
+                        if (goalValue == null) {
+                            if (!goal.getText().toString().trim().isEmpty()) {
+                                a.toast(a.getString(R.string.err_amount_invalid));
+                                return false;
                             }
-                            p.goal = goalValue;
+                            goalValue = 0L;
                         }
+                        p.goal = goalValue;
                         p.color = color[0];
                         p.categoryId = categoryId[0];
                         p.rollover = rollover[0];
@@ -453,7 +450,7 @@ public class Sheets {
     public static void poolDetail(final MainActivity a, final Pool pool) {
         final android.app.Dialog[] holder = new android.app.Dialog[1];
         LinearLayout content = body(a);
-        TextView value = Comp.display(a, Money.format(pool.balance), 34,
+        TextView value = Comp.display(a, Money.format(pool.balance), Theme.T_TITLE,
                 Theme.spentColor(pool.balance, pool.budget));
         content.addView(value);
         content.addView(Comp.muted(a, a.getString(R.string.pool_of_budget,
@@ -559,7 +556,7 @@ public class Sheets {
 
         content.addView(Comp.label(a, a.getString(R.string.field_pool)));
         LinearLayout poolChips = Comp.row(a);
-        final TextView none = Comp.chip(a, a.getString(R.string.field_none), poolId[0] == 0,
+        final TextView none = Comp.chip(a, a.getString(R.string.no_pool), poolId[0] == 0,
                 null);
         addChip(poolChips, none);
         final TextView[] poolViews = new TextView[pools.size()];
@@ -594,7 +591,8 @@ public class Sheets {
                     });
             addChip(modeChips, modeViews[i]);
         }
-        content.addView(modeChips);
+        // Three options do not always fit on one line once the user enlarges text.
+        content.addView(chipScroll(a, modeChips));
 
         none.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -781,7 +779,7 @@ public class Sheets {
                 Prefs.incomeAmount(a) > 0 ? Money.plain(Prefs.incomeAmount(a)) : "");
         content.addView(amount);
 
-        content.addView(Comp.label(a, a.getString(R.string.field_automatic)));
+        content.addView(Comp.label(a, a.getString(R.string.setup_income_mode)));
         LinearLayout chips = Comp.row(a);
         final boolean[] fixed = {"fixed".equals(Prefs.incomeMode(a))};
         final TextView auto = Comp.chip(a, a.getString(R.string.settings_income_fixed), fixed[0],
@@ -881,8 +879,21 @@ public class Sheets {
                 new Dlg.IndexResult() {
                     @Override
                     public void onIndex(int index) {
-                        Prefs.setCurrency(a, codes[index]);
-                        a.applyLookAndFeel();
+                        final String code = codes[index];
+                        if (code.equals(Prefs.currency(a))) {
+                            return;
+                        }
+                        // Stored amounts keep their numbers; only the symbol
+                        // changes. Say so before the user's money is relabelled.
+                        Dlg.confirm(a, a.getString(R.string.currency_dialog_title),
+                                a.getString(R.string.currency_change_body), code,
+                                new Dlg.Action() {
+                                    @Override
+                                    public void run() {
+                                        Prefs.setCurrency(a, code);
+                                        a.applyLookAndFeel();
+                                    }
+                                });
                     }
                 });
     }
@@ -915,10 +926,38 @@ public class Sheets {
                 Prefs.monthStart(a) - 1, new Dlg.IndexResult() {
                     @Override
                     public void onIndex(int index) {
-                        Prefs.setMonthStart(a, index + 1);
-                        Prefs.setLastMonth(a, MonthEngine.currentKey(a));
-                        a.render();
+                        final int day = index + 1;
+                        if (day == Prefs.monthStart(a)) {
+                            return;
+                        }
+                        // A different start day can re-key the month in either
+                        // direction. Say so before the app switches month.
+                        String last = Prefs.lastMonth(a);
+                        String next = MonthEngine.key(System.currentTimeMillis(), day);
+                        if (last == null || last.isEmpty() || next.equals(last)) {
+                            applyMonthStart(a, day);
+                            return;
+                        }
+                        boolean forward = next.compareTo(last) > 0;
+                        Dlg.confirm(a, a.getString(R.string.month_day_title),
+                                a.getString(forward
+                                        ? R.string.month_day_new_month
+                                        : R.string.month_day_back),
+                                a.getString(R.string.action_ok), new Dlg.Action() {
+                                    @Override
+                                    public void run() {
+                                        applyMonthStart(a, day);
+                                    }
+                                });
                     }
                 });
+    }
+
+    private static void applyMonthStart(MainActivity a, int day) {
+        Prefs.setMonthStart(a, day);
+        // The same transition a real month change runs, so the new key gets its
+        // income and its pool reset instead of sitting there empty.
+        MonthEngine.ensure(a);
+        a.render();
     }
 }

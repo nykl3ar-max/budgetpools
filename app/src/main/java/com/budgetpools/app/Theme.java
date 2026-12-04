@@ -32,9 +32,21 @@ public class Theme {
     public static int exact;
 
     /** Soft, consistent surfaces; one accent carries actions and selection. */
-    public static final float RADIUS_CARD = 16f;
-    public static final float RADIUS_CONTROL = 12f;
-    public static final float RADIUS_CHIP = 10f;
+    public static final float RADIUS_CARD = 12f;
+    public static final float RADIUS_CONTROL = 10f;
+    public static final float RADIUS_CHIP = 8f;
+
+    /**
+     * One type scale for the whole app: seven steps, no half sizes.
+     * 11 label · 12 meta · 14 control · 16 body · 20 heading · 28 title · 40 figure
+     */
+    public static final float T_LABEL = 11f;
+    public static final float T_META = 12f;
+    public static final float T_CONTROL = 14f;
+    public static final float T_BODY = 16f;
+    public static final float T_HEADING = 20f;
+    public static final float T_TITLE = 28f;
+    public static final float T_FIGURE = 40f;
 
     /** Muted ledger colours: slate, sage, clay, stone, ash and ocean. */
     public static final int[] POOL_COLORS_DARK = {
@@ -123,7 +135,11 @@ public class Theme {
         return Math.max(0L, budget - balance);
     }
 
-    /** 0 to 100, clamped. */
+    /**
+     * Share of the budget already spent. The single source for that number:
+     * rounded, at least 1 % as soon as something is spent, and not capped, so
+     * an overdrawn pool reads above 100.
+     */
     public static int percent(long balance, long budget) {
         if (budget <= 0) {
             return 0;
@@ -132,10 +148,11 @@ public class Theme {
         if (spent <= 0) {
             return 0;
         }
-        if (spent >= budget) {
-            return 100;
+        long pct = (spent * 100L + budget / 2) / budget;
+        if (pct == 0) {
+            pct = 1;
         }
-        return (int) (spent * 100L / budget);
+        return (int) Math.min(999L, pct);
     }
 
     /** Quiet green below 75 %, muted clay from 75 %, red from 90 % or overdrawn. */
@@ -162,20 +179,4 @@ public class Theme {
         return text;
     }
 
-    /** Status text only when attention is useful; zero means "no label". */
-    public static int statusRes(long balance, long budget) {
-        if (budget <= 0) {
-            return 0;
-        }
-        if (balance < 0) {
-            return R.string.status_over;
-        }
-        if (balance == 0) {
-            return R.string.status_exact;
-        }
-        if (balance * 5 <= budget) {
-            return R.string.status_low;
-        }
-        return 0;
-    }
 }
