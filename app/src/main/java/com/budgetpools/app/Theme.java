@@ -32,8 +32,8 @@ public class Theme {
     public static int exact;
 
     /** Soft, consistent surfaces; one accent carries actions and selection. */
-    public static final float RADIUS_CARD = 12f;
-    public static final float RADIUS_CONTROL = 10f;
+    public static final float RADIUS_CARD = 16f;
+    public static final float RADIUS_CONTROL = 12f;
     public static final float RADIUS_CHIP = 8f;
 
     /**
@@ -59,40 +59,40 @@ public class Theme {
     public static void init(boolean isDark) {
         dark = isDark;
         if (dark) {
-            bg = 0xFF0B0D12;
-            surface = 0xFF15181D;
-            raised = 0xFF1E232B;
+            bg = 0xFF111210;
+            surface = 0xFF1A1C19;
+            raised = 0xFF242723;
             line = 0x24FFFFFF;
             lineSoft = 0x12FFFFFF;
-            text = 0xFFF4F6F9;
-            muted = 0xFFA7AFBA;
-            faint = 0xFF7C8794;
+            text = 0xFFF3F3EE;
+            muted = 0xFFB0B1AA;
+            faint = 0xFF85877F;
             good = 0xFF45C08A;
             warn = 0xFFE0A34A;
             danger = 0xFFE06C67;
             exact = 0xFF6FA8FF;
             // Fill is darker than the readable accent so white labels keep AA.
-            accent = 0xFF3B66E0;
+            accent = 0xFF2C637E;
             onAccent = 0xFFFFFFFF;
         } else {
-            bg = 0xFFF4F6F9;
+            bg = 0xFFF7F6F2;
             surface = 0xFFFFFFFF;
-            raised = 0xFFEDF1F6;
-            line = 0x2410141A;
-            lineSoft = 0x1210141A;
-            text = 0xFF10141A;
-            muted = 0xFF5B6472;
-            faint = 0xFF646D7A;
+            raised = 0xFFF0EFEA;
+            line = 0x241C1D1A;
+            lineSoft = 0x121C1D1A;
+            text = 0xFF1C1D1A;
+            muted = 0xFF5F615B;
+            faint = 0xFF6C6E67;
             good = 0xFF0C6B41;
             warn = 0xFF8A5A0F;
             danger = 0xFFB83A3A;
             exact = 0xFF1F6FB2;
-            accent = 0xFF2F5FD0;
+            accent = 0xFF245A78;
             onAccent = 0xFFFFFFFF;
         }
         // Links and active labels need a lighter blue on the dark background;
         // filled buttons and chips use the stronger accent above.
-        action = dark ? 0xFF8FB3FF : accent;
+        action = dark ? 0xFF9AC8E3 : accent;
         onAction = onAccent;
     }
 

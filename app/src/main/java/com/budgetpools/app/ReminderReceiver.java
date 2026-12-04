@@ -39,7 +39,8 @@ public class ReminderReceiver extends BroadcastReceiver {
             }
             if (open > 0) {
                 notify(c, Reminders.ID_FIXED, c.getString(R.string.notif_fixed_title),
-                        c.getString(R.string.notif_fixed_body, open, Money.format(sum)));
+                        c.getResources().getQuantityString(R.plurals.notif_fixed_body,
+                                open, open, Money.format(sum)));
             }
         }
         if (Prefs.remindDaily(c)) {

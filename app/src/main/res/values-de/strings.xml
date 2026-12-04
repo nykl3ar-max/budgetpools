@@ -11,13 +11,13 @@
 
     <!-- Setup -->
     <string name="setup_welcome">Willkommen</string>
-    <string name="setup_profile_desc">Sprache, Name und wann dein Monat losgeht.</string>
+    <string name="setup_profile_desc">Wir richten nur das ein, was du für den Start brauchst.</string>
     <string name="setup_profile_hint">Name, Währung und Monatsstart kannst du später in den Einstellungen ändern.</string>
     <string name="setup_income_desc">Wie viel kommt im Monat rein? Wenn du es noch nicht weißt, kannst du es später eintragen.</string>
     <string name="setup_income_optional">Kannst du auch leer lassen.</string>
     <string name="setup_income_later">Später eintragen</string>
-    <string name="setup_pools_desc">Mach dir Pools für das, was du im Monat brauchst. Zwei reichen für den Anfang.</string>
-    <string name="setup_pools_hint_short">Leere Zeilen lasse ich weg.</string>
+    <string name="setup_pools_desc">Plane zuerst die zwei Dinge, für die du am häufigsten Geld ausgibst.</string>
+    <string name="setup_pools_hint_short">Lass Beträge oder Zeilen leer, wenn du noch nicht sicher bist.</string>
     <string name="setup_pool_suggestions">Schnellstart</string>
     <string name="setup_pool_budget_label">Budget</string>
     <string name="setup_review_title">Übersicht</string>
@@ -28,9 +28,10 @@
     <string name="setup_pool_name_hint">z. B. Lebensmittel</string>
     <string name="setup_pool_total">Verplant: %1$s</string>
     <string name="setup_finish_without_pools">Ohne Pools starten</string>
-    <string name="setup_intro">Erst Einkommen, dann Pools, dann Ausgaben. Du kannst alles später ändern.</string>
+    <string name="setup_intro">In drei kurzen Schritten ist dein Budget bereit. Alles lässt sich später ändern.</string>
     <string name="setup_name">Dein Name (optional)</string>
-    <string name="setup_name_hint">Name</string>
+    <string name="setup_name_hint">Wie dürfen wir dich nennen?</string>
+    <string name="setup_name_note">Damit dich die Startseite persönlich begrüßen kann. Du kannst das auch weglassen.</string>
     <string name="setup_skip">Überspringen</string>
 
     <!-- Greeting -->
@@ -265,7 +266,10 @@
     <string name="notif_channel">Erinnerungen</string>
     <string name="notif_channel_desc">Hinweise zu Fixkosten und Einträgen</string>
     <string name="notif_fixed_title">Noch offen: Fixkosten</string>
-    <string name="notif_fixed_body">%1$d Fixkosten offen, zusammen %2$s.</string>
+    <plurals name="notif_fixed_body">
+        <item quantity="one">1 Fixkostenposten ist offen, zusammen %2$s.</item>
+        <item quantity="other">%1$d Fixkostenposten sind offen, zusammen %2$s.</item>
+    </plurals>
     <string name="notif_daily_title">Was hast du ausgegeben?</string>
     <string name="notif_daily_body">Kurz eintragen, dann passt es wieder.</string>
     <string name="settings_start_setup">Einrichtung wiederholen</string>

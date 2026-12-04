@@ -57,9 +57,11 @@ public class HomePage {
         final long totalAvailable;
         final long perDay;
         final int days;
+        final java.util.LinkedHashMap<Long, Long> savedByPool;
 
         Data(MainActivity a) {
             pools = a.db.pools();
+            savedByPool = a.db.savedByPool();
             long budgets = 0;
             long balances = 0;
             for (Pool p : pools) {
@@ -92,9 +94,12 @@ public class HomePage {
 
     // ---------------------------------------------------------------- header
 
-    /** The month owns the title; the available amount gets the emphasis. */
+    /** The home screen greets a person first; the monthly context stays close by. */
     private static void addHeader(MainActivity a, LinearLayout col) {
-        col.addView(Comp.header(a, MonthEngine.label(a), null, null));
+        col.addView(Comp.header(a, greeting(a), null, null));
+        TextView month = Comp.muted(a, MonthEngine.label(a), Theme.T_CONTROL);
+        month.setPadding(0, Theme.dp(a, 2), 0, 0);
+        col.addView(month);
     }
 
     private static void addHero(final MainActivity a, LinearLayout col, final Data d) {
@@ -160,7 +165,7 @@ public class HomePage {
             if (i > 0) {
                 list.addView(Comp.divider(a));
             }
-            list.addView(poolCard(a, d.pools.get(i)));
+            list.addView(poolCard(a, d.pools.get(i), d));
         }
         col.addView(list);
     }
@@ -176,7 +181,7 @@ public class HomePage {
                 });
     }
 
-    private static View poolCard(MainActivity a, final Pool pool) {
+    private static View poolCard(MainActivity a, final Pool pool, Data d) {
         LinearLayout card = Comp.col(a);
         card.setPadding(Theme.dp(a, 16), Theme.dp(a, 16), Theme.dp(a, 16), Theme.dp(a, 16));
         int base = Marks.poolColor(pool);
@@ -230,12 +235,12 @@ public class HomePage {
         card.addView(barRow);
 
         if (pool.goal > 0) {
-            long saved = a.db.savedForPool(pool.id);
-            TextView goalLine = Comp.muted(a, a.getString(R.string.pool_goal_line,
-                    Money.format(saved), Money.format(pool.goal)), Theme.T_META);
+            Long savedValue = d.savedByPool.get(pool.id);
+            long saved = savedValue == null ? 0L : savedValue;
+            TextView goalLine = Comp.muted(a, Text.savedLine(a, saved, pool.goal), Theme.T_META);
             goalLine.setPadding(0, Theme.dp(a, 12), 0, Theme.dp(a, 8));
             card.addView(goalLine);
-            card.addView(Comp.progress(a, pool.goal - saved, pool.goal, base, 3));
+            card.addView(Comp.progressSaved(a, saved, pool.goal, base, 3));
         }
 
         card.setClickable(true);

@@ -6,13 +6,13 @@
     <string name="nav_fixed">Koszty stałe</string>
     <string name="nav_settings">Ustawienia</string>
     <string name="setup_welcome">Witaj</string>
-    <string name="setup_profile_desc">Język, imię i kiedy zaczyna się twój miesiąc.</string>
+    <string name="setup_profile_desc">Ustawimy tylko to, czego potrzebujesz na początek.</string>
     <string name="setup_profile_hint">Imię, walutę i początek miesiąca zmienisz później w ustawieniach.</string>
     <string name="setup_income_desc">Ile wpływa co miesiąc? Jeśli jeszcze nie wiesz, dodasz później.</string>
     <string name="setup_income_optional">Możesz zostawić puste.</string>
     <string name="setup_income_later">Dodam później</string>
-    <string name="setup_pools_desc">Zrób pule na to, czego potrzebujesz w miesiącu. Na start wystarczą dwie.</string>
-    <string name="setup_pools_hint_short">Puste wiersze pomijam.</string>
+    <string name="setup_pools_desc">Na początek zaplanuj dwie rzeczy, na które najczęściej wydajesz pieniądze.</string>
+    <string name="setup_pools_hint_short">Zostaw kwotę lub wiersz pusty, jeśli jeszcze nie masz pewności.</string>
     <string name="setup_pool_suggestions">Szybki start</string>
     <string name="setup_pool_budget_label">Budżet</string>
     <string name="setup_review_title">Podsumowanie</string>
@@ -23,9 +23,10 @@
     <string name="setup_pool_name_hint">np. Żywność</string>
     <string name="setup_pool_total">Zaplanowano: %1$s</string>
     <string name="setup_finish_without_pools">Zacznij bez pul</string>
-    <string name="setup_intro">Najpierw dochód, potem pule, potem wydatki. Wszystko zmienisz później.</string>
+    <string name="setup_intro">Twój budżet będzie gotowy w trzech krótkich krokach. Wszystko zmienisz później.</string>
     <string name="setup_name">Twoje imię (opcjonalnie)</string>
-    <string name="setup_name_hint">Imię</string>
+    <string name="setup_name_hint">Jak mamy się do ciebie zwracać?</string>
+    <string name="setup_name_note">Dzięki temu ekran startowy przywita cię po imieniu. Możesz zostawić puste.</string>
     <string name="setup_skip">Pomiń</string>
     <string name="greet_morning">Dzień dobry</string>
     <string name="greet_afternoon">Dobry dzień</string>
@@ -219,7 +220,12 @@
     <string name="notif_channel">Przypomnienia</string>
     <string name="notif_channel_desc">Informacje o kosztach stałych i wpisach</string>
     <string name="notif_fixed_title">Koszty stałe do zapłaty</string>
-    <string name="notif_fixed_body">Otwarte koszty stałe: %1$d, razem %2$s.</string>
+    <plurals name="notif_fixed_body">
+        <item quantity="one">1 koszt stały jest otwarty, razem %2$s.</item>
+        <item quantity="few">%1$d koszty stałe są otwarte, razem %2$s.</item>
+        <item quantity="many">%1$d kosztów stałych jest otwartych, razem %2$s.</item>
+        <item quantity="other">%1$d kosztu stałego jest otwartych, razem %2$s.</item>
+    </plurals>
     <string name="notif_daily_title">Co wydałeś?</string>
     <string name="notif_daily_body">Wpisz teraz i masz z głowy.</string>
     <string name="settings_start_setup">Przejdź konfigurację jeszcze raz</string>

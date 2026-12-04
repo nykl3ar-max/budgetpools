@@ -120,6 +120,11 @@ public class Text {
         return c.getResources().getQuantityString(R.plurals.days_left_count, days, days);
     }
 
+    /** "X von Y gespart" in the current language. */
+    public static String savedLine(Context c, long saved, long goal) {
+        return c.getString(R.string.pool_goal_line, Money.format(saved), Money.format(goal));
+    }
+
     /** Clock time for the booking rows. */
     public static String time(Context c, long ts) {
         Locale locale = c.getResources().getConfiguration().getLocales().get(0);

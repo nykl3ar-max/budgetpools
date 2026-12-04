@@ -11,13 +11,13 @@
 
     <!-- Setup -->
     <string name="setup_welcome">Welcome</string>
-    <string name="setup_profile_desc">Language, your name, and when your month starts.</string>
+    <string name="setup_profile_desc">We only set up what you need to get started.</string>
     <string name="setup_profile_hint">You can change your name, currency and month start in settings later.</string>
     <string name="setup_income_desc">How much comes in each month? If you don\'t know yet, add it later.</string>
     <string name="setup_income_optional">You can leave this empty.</string>
     <string name="setup_income_later">Add later</string>
-    <string name="setup_pools_desc">Make pools for what you need each month. Two is plenty to start.</string>
-    <string name="setup_pools_hint_short">Empty rows are skipped.</string>
+    <string name="setup_pools_desc">Start with the two things you spend money on most often.</string>
+    <string name="setup_pools_hint_short">Leave an amount or a row blank if you are not sure yet.</string>
     <string name="setup_pool_suggestions">Quick start</string>
     <string name="setup_pool_budget_label">Budget</string>
     <string name="setup_review_title">Overview</string>
@@ -28,9 +28,10 @@
     <string name="setup_pool_name_hint">e.g. Groceries</string>
     <string name="setup_pool_total">Planned: %1$s</string>
     <string name="setup_finish_without_pools">Start without pools</string>
-    <string name="setup_intro">Income first, then pools, then spending. You can change it all later.</string>
+    <string name="setup_intro">Your budget will be ready in three short steps. You can change everything later.</string>
     <string name="setup_name">Your name (optional)</string>
-    <string name="setup_name_hint">Name</string>
+    <string name="setup_name_hint">What should we call you?</string>
+    <string name="setup_name_note">This lets the home screen greet you personally. You can leave it blank.</string>
     <string name="setup_skip">Skip</string>
 
     <!-- Greeting -->
@@ -265,7 +266,10 @@
     <string name="notif_channel">Reminders</string>
     <string name="notif_channel_desc">Notes about fixed costs and entries</string>
     <string name="notif_fixed_title">Fixed costs still open</string>
-    <string name="notif_fixed_body">%1$d fixed costs open, %2$s in total.</string>
+    <plurals name="notif_fixed_body">
+        <item quantity="one">1 fixed cost is open, %2$s in total.</item>
+        <item quantity="other">%1$d fixed costs are open, %2$s in total.</item>
+    </plurals>
     <string name="notif_daily_title">What did you spend?</string>
     <string name="notif_daily_body">Add it now and you\'re done.</string>
     <string name="settings_start_setup">Run the setup again</string>

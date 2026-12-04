@@ -242,6 +242,10 @@ public class SetupFlow {
         nameField.setTextSize(Theme.T_HEADING);
         col.addView(nameField);
 
+        TextView nameNote = Comp.muted(a, a.getString(R.string.setup_name_note), Theme.T_META);
+        nameNote.setPadding(0, Theme.dp(a, 7), 0, 0);
+        col.addView(nameNote);
+
         final LinearLayout currencyRow = Comp.settingFlat(a,
                 a.getString(R.string.settings_currency),
                 Money.code() + "  " + Money.symbol(Money.code()), null);

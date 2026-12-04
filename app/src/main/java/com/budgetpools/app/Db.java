@@ -620,16 +620,17 @@ public class Db extends SQLiteOpenHelper {
         return out;
     }
 
-    /** All saving entries for one pool, across all months. */
-    public long savedForPool(long poolId) {
+    /** All saving entries per pool, across all months. */
+    public java.util.LinkedHashMap<Long, Long> savedByPool() {
+        java.util.LinkedHashMap<Long, Long> out = new java.util.LinkedHashMap<>();
         try (Cursor c = getReadableDatabase().rawQuery(
-                "SELECT SUM(amount) FROM entries WHERE type='saving' AND pool_id=?",
-                new String[]{Long.toString(poolId)})) {
-            if (c.moveToFirst()) {
-                return c.getLong(0);
+                "SELECT pool_id, SUM(amount) FROM entries WHERE type='saving' GROUP BY pool_id",
+                null)) {
+            while (c.moveToNext()) {
+                out.put(c.getLong(0), c.getLong(1));
             }
         }
-        return 0;
+        return out;
     }
     // ------------------------------------------------------------- fixed costs
 
@@ -851,5 +852,4 @@ public class Db extends SQLiteOpenHelper {
         Prefs.setLastMonth(ctx, "");
         Prefs.setIncomeBookedMonth(ctx, "");
     }
-    // ------------------------------------------------------- restore helpers
 }

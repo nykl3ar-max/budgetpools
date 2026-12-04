@@ -588,6 +588,12 @@ public class Comp {
         return bar;
     }
 
+    /** Savings bar: fills as the amount saved grows toward the goal. */
+    public static View progressSaved(Context c, long saved, long goal, int color, int heightDp) {
+        long gap = goal > 0 ? Math.max(0L, goal - saved) : 0L;
+        return progress(c, gap, goal, color, heightDp);
+    }
+
     static class Bar extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();

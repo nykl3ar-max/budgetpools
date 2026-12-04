@@ -466,10 +466,9 @@ public class Sheets {
         detail(a, content, a.getString(R.string.percent_spent_label),
                 Theme.percent(pool.balance, pool.budget) + " %");
         if (pool.goal > 0) {
-            long saved = a.db.savedForPool(pool.id);
+            Long saved = a.db.savedByPool().get(pool.id);
             detail(a, content, a.getString(R.string.pool_goal_label),
-                    a.getString(R.string.pool_goal_line, Money.format(saved),
-                            Money.format(pool.goal)));
+                    Text.savedLine(a, saved == null ? 0L : saved, pool.goal));
         }
         if (pool.categoryId > 0) {
             detail(a, content, a.getString(R.string.field_category),
