@@ -2,13 +2,16 @@ package com.budgetpools.app;
 
 import android.app.KeyguardManager;
 import android.content.Context;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CompoundButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Settings in clear, everyday groups. */
+import java.util.Locale;
+
+/** Settings in clear, everyday groups, led by a compact profile card. */
 public class SettingsPage {
 
     /** Guards the one reset question against a second tap or a rebuilt page. */
@@ -18,20 +21,11 @@ public class SettingsPage {
         LinearLayout col = Comp.col(a);
         col.addView(Comp.header(a, a.getString(R.string.settings_title), null, null));
 
+        addProfile(a, col);
+
         // ------------------------------------------------------------ general
         col.addView(Comp.sectionHeader(a, a.getString(R.string.settings_general), null, null));
         LinearLayout general = rows(a);
-
-        String nameValue = Prefs.name(a).trim().isEmpty()
-                ? a.getString(R.string.settings_name_none) : Prefs.name(a).trim();
-        general.addView(Comp.setting(a, a.getString(R.string.settings_name), nameValue,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        Sheets.name(a);
-                    }
-                }));
-        general.addView(Comp.divider(a));
 
         general.addView(Comp.setting(a, a.getString(R.string.settings_theme),
                 themeLabel(a), new View.OnClickListener() {
@@ -175,8 +169,8 @@ public class SettingsPage {
         data.addView(resetRow(a));
         col.addView(data);
 
-        // ------------------------------------------------------------- updates
-        col.addView(Comp.sectionHeader(a, a.getString(R.string.settings_updates), null, null));
+        // ----------------------------------------------------------------- app
+        col.addView(Comp.sectionHeader(a, a.getString(R.string.settings_app), null, null));
         LinearLayout updates = rows(a);
         updates.addView(Comp.setting(a, a.getString(R.string.settings_update_interval),
                 intervalLabel(a, Prefs.updateInterval(a)), new View.OnClickListener() {
@@ -200,6 +194,57 @@ public class SettingsPage {
 
         return Comp.page(a, col);
     }
+
+    // --------------------------------------------------------------- profile
+
+    private static void addProfile(final MainActivity a, LinearLayout col) {
+        String name = Prefs.name(a).trim();
+        String initial = name.isEmpty() ? "B"
+                : name.substring(0, 1).toUpperCase(Locale.GERMANY);
+
+        String income;
+        if ("fixed".equals(Prefs.incomeMode(a)) && Prefs.incomeAmount(a) > 0) {
+            income = a.getString(R.string.settings_profile_income,
+                    Money.format(Prefs.incomeAmount(a)));
+        } else if ("fixed".equals(Prefs.incomeMode(a))) {
+            income = a.getString(R.string.settings_profile_income_none);
+        } else {
+            income = a.getString(R.string.settings_profile_income_manual);
+        }
+        String meta = a.getString(R.string.settings_profile_meta,
+                income, Prefs.monthStart(a));
+
+        LinearLayout card = Comp.card(a);
+        LinearLayout row = Comp.row(a);
+        row.addView(Comp.avatar(a, initial, 44));
+        LinearLayout texts = Comp.col(a);
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        textParams.leftMargin = Theme.dp(a, 13);
+        texts.addView(Comp.display(a, name.isEmpty()
+                ? a.getString(R.string.settings_profile_no_name) : name, 19, Theme.text));
+        TextView sub = Comp.muted(a, meta, 11.5f);
+        sub.setPadding(0, Theme.dp(a, 4), 0, 0);
+        texts.addView(sub);
+        row.addView(texts, textParams);
+        row.addView(Comp.chevron(a));
+        card.addView(row);
+        card.setClickable(true);
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Sheets.name(a);
+            }
+        });
+        Comp.press(card);
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = Theme.dp(a, 16);
+        col.addView(card, params);
+    }
+
+    // ---------------------------------------------------------------- helpers
 
     private static LinearLayout rows(MainActivity a) {
         LinearLayout card = Comp.card(a);
@@ -248,11 +293,11 @@ public class SettingsPage {
 
     private static View resetRow(final MainActivity a) {
         LinearLayout row = Comp.col(a);
-        row.setPadding(Theme.dp(a, 14), Theme.dp(a, 10), Theme.dp(a, 10), Theme.dp(a, 10));
+        row.setPadding(Theme.dp(a, 14), Theme.dp(a, 12), Theme.dp(a, 10), Theme.dp(a, 12));
         row.addView(Comp.text(a, a.getString(R.string.settings_reset), Theme.T_BODY,
                 Theme.danger, false));
         TextView desc = Comp.muted(a, a.getString(R.string.settings_reset_desc), Theme.T_META);
-        desc.setPadding(0, Theme.dp(a, 3), 0, 0);
+        desc.setPadding(0, Theme.dp(a, 4), 0, 0);
         row.addView(desc);
         row.setClickable(true);
         row.setOnClickListener(new View.OnClickListener() {

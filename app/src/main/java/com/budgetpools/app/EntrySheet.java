@@ -129,14 +129,11 @@ public class EntrySheet {
             content.addView(segment, segmentParams);
         }
 
-        TextView requiredHint = Comp.muted(a, a.getString(R.string.entry_required_hint), 11);
-        requiredHint.setPadding(0, Theme.dp(a, 10), 0, 0);
-        content.addView(requiredHint);
-
         // ----------------------------------------------------------- amount
         content.addView(Comp.requiredLabel(a, a.getString(R.string.field_amount)));
         final EditText amount = Comp.amountCenter(a,
                 edit ? Money.plain(editTx.amount) : "");
+        amount.setContentDescription(a.getString(R.string.field_amount));
         content.addView(amountBox(a, amount));
 
         // ------------------------------------------------------------ pools
@@ -334,6 +331,8 @@ public class EntrySheet {
         }
 
         // ------------------------------------------------------ date and note
+        content.addView(Comp.sectionHeader(a, a.getString(R.string.entry_details),
+                null, null));
         final LinearLayout[] dateRow = new LinearLayout[1];
         dateRow[0] = Comp.settingFlat(a, a.getString(R.string.field_date),
                 Text.date(a, ts[0]), new View.OnClickListener() {
@@ -357,7 +356,6 @@ public class EntrySheet {
                         picker.show();
                     }
                 });
-        content.addView(Comp.divider(a));
         content.addView(dateRow[0]);
 
         content.addView(Comp.label(a, a.getString(R.string.field_note)));
@@ -584,7 +582,8 @@ public class EntrySheet {
                         picker.show();
                     }
                 });
-        content.addView(Comp.divider(a));
+        content.addView(Comp.sectionHeader(a, a.getString(R.string.entry_details),
+                null, null));
         content.addView(dateRow[0]);
 
         content.addView(Comp.label(a, a.getString(R.string.field_note)));
@@ -615,7 +614,7 @@ public class EntrySheet {
     private static LinearLayout amountBox(Context c, final EditText amount) {
         LinearLayout box = Comp.col(c);
         box.setBackground(Comp.shape(c, Theme.raised, Theme.RADIUS_CONTROL, Theme.line));
-        box.setPadding(Theme.dp(c, 16), Theme.dp(c, 12), Theme.dp(c, 16), Theme.dp(c, 12));
+        box.setPadding(Theme.dp(c, 18), Theme.dp(c, 14), Theme.dp(c, 18), Theme.dp(c, 14));
         box.setClickable(true);
         box.setOnClickListener(new View.OnClickListener() {
             @Override

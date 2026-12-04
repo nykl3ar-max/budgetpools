@@ -18,6 +18,7 @@ public class CategoriesPage {
         LinearLayout col = Comp.col(a);
 
         LinearLayout back = Comp.row(a);
+        back.setPadding(0, Theme.dp(a, 4), 0, 0);
         back.addView(Comp.link(a, "\u2039  " + a.getString(R.string.action_back), Theme.muted,
                 new View.OnClickListener() {
                     @Override
@@ -29,10 +30,11 @@ public class CategoriesPage {
         col.addView(back);
 
         TextView title = Comp.title(a, a.getString(R.string.categories_title));
-        title.setPadding(0, Theme.dp(a, 6), 0, 0);
+        title.setPadding(0, Theme.dp(a, 2), 0, 0);
         col.addView(title);
 
         TextView hint = Comp.muted(a, a.getString(R.string.categories_hint), 12);
+        hint.setLineSpacing(Theme.dp(a, 2), 1f);
         hint.setPadding(0, Theme.dp(a, 8), 0, 0);
         col.addView(hint);
 
@@ -112,7 +114,7 @@ public class CategoriesPage {
     private static View categoryRow(final MainActivity a, final Category c, boolean editable) {
         int color = Marks.categoryColor(c);
         LinearLayout row = Comp.row(a);
-        row.setMinimumHeight(Theme.dp(a, 60));
+        row.setMinimumHeight(Theme.dp(a, 56));
         row.setPadding(Theme.dp(a, 8), Theme.dp(a, 10), Theme.dp(a, 8), Theme.dp(a, 10));
 
         // A quiet colour mark replaces the old monogram ("A Auto"): the name
@@ -153,7 +155,9 @@ public class CategoriesPage {
                         a.render();
                     }
                 };
-        row.addView(Comp.switchView(a, !c.hidden, listener));
+        CompoundButton toggle = Comp.switchView(a, !c.hidden, listener);
+        toggle.setContentDescription(c.displayName(a));
+        row.addView(toggle);
 
         if (editable) {
             row.setClickable(true);

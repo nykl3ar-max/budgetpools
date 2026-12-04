@@ -57,6 +57,24 @@ public class Marks {
     }
 
     public static int poolColor(Pool pool) {
-        return pool.color == 0 ? Theme.muted : pool.color;
+        // 0 means "use the accent", so the default pool still has an identity
+        // instead of disappearing into the grey.
+        return pool.color == 0 ? Theme.action : displayColor(pool.color);
+    }
+
+    /**
+     * A colour picked in the other theme is remapped to the same slot of the
+     * active palette, so a sage pool stays sage instead of turning pale. The
+     * editor uses the same mapping so its selected swatch stays visible.
+     */
+    public static int displayColor(int color) {
+        int[] from = Theme.dark ? Theme.POOL_COLORS_LIGHT : Theme.POOL_COLORS_DARK;
+        int[] to = Theme.dark ? Theme.POOL_COLORS_DARK : Theme.POOL_COLORS_LIGHT;
+        for (int i = 0; i < from.length; i++) {
+            if (from[i] == color) {
+                return to[i];
+            }
+        }
+        return color;
     }
 }

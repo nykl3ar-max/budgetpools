@@ -94,13 +94,13 @@ public class Sheet {
         root.setClickable(true);
         GradientDrawable background = new GradientDrawable();
         background.setColor(Theme.surface);
-        float radius = Theme.dp(c, Theme.RADIUS_CARD);
+        float radius = Theme.dp(c, Theme.RADIUS_SHEET);
         background.setCornerRadii(new float[]{radius, radius, radius, radius, 0, 0, 0, 0});
         root.setBackground(background);
-        final int paddingLeft = Theme.dp(c, 24);
-        final int paddingTop = Theme.dp(c, 6);
-        final int paddingRight = Theme.dp(c, 24);
-        final int paddingBottom = Theme.dp(c, 24);
+        final int paddingLeft = Theme.dp(c, 22);
+        final int paddingTop = Theme.dp(c, 4);
+        final int paddingRight = Theme.dp(c, 22);
+        final int paddingBottom = Theme.dp(c, 22);
         root.setPadding(paddingLeft, paddingTop, paddingRight, paddingBottom);
 
         FrameLayout.LayoutParams rootParams = new FrameLayout.LayoutParams(
@@ -109,20 +109,39 @@ public class Sheet {
         container.addView(root, rootParams);
 
         View handle = new View(c);
-        handle.setBackground(Comp.shape(c, Theme.line, 1, null));
+        handle.setBackground(Comp.shape(c, Theme.line, 1.5f, null));
         LinearLayout.LayoutParams handleParams = new LinearLayout.LayoutParams(
-                Theme.dp(c, 34), Theme.dp(c, 2));
+                Theme.dp(c, 40), Theme.dp(c, 3));
         handleParams.gravity = Gravity.CENTER_HORIZONTAL;
         handleParams.topMargin = Theme.dp(c, 8);
         root.addView(handle, handleParams);
 
         if (title != null && !title.isEmpty()) {
+            LinearLayout head = Comp.row(c);
+            head.setPadding(0, Theme.dp(c, 14), 0, 0);
             TextView heading = Comp.display(c, title, Theme.T_TITLE, Theme.text);
-            heading.setPadding(0, Theme.dp(c, 18), 0, 0);
-            root.addView(heading);
+            Comp.oneLine(heading, 18, Theme.T_TITLE);
+            head.addView(heading, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            TextView close = Comp.text(c, "\u00D7", 22, Theme.muted, false);
+            close.setGravity(Gravity.CENTER);
+            close.setContentDescription(c.getString(R.string.a11y_close));
+            close.setClickable(true);
+            close.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    dialog.dismiss();
+                }
+            });
+            Comp.press(close);
+            head.addView(close, new LinearLayout.LayoutParams(
+                    Theme.dp(c, 44), Theme.dp(c, 44)));
+            root.addView(head);
         }
 
         final BodyScroll scroll = new BodyScroll(c);
+        // The clipped next row is the scroll cue; the platform bar drew a bright
+        // line across the right-hand chips and looked like a rendering fault.
         scroll.setVerticalScrollBarEnabled(false);
         scroll.addView(body);
         LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(

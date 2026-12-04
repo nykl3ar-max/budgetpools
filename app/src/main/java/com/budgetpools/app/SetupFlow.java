@@ -128,6 +128,8 @@ public class SetupFlow {
         ScrollView scroll = new ScrollView(a);
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         scroll.setBackgroundColor(Theme.bg);
         scroll.addView(content);
 
@@ -243,6 +245,7 @@ public class SetupFlow {
         nameField = Comp.field(a, d.name, a.getString(R.string.setup_name_hint),
                 InputType.TYPE_CLASS_TEXT);
         nameField.setTextSize(Theme.T_HEADING);
+        nameField.setContentDescription(a.getString(R.string.setup_name));
         col.addView(nameField);
 
         TextView nameNote = Comp.muted(a, a.getString(R.string.setup_name_note), Theme.T_META);
@@ -288,6 +291,7 @@ public class SetupFlow {
         plate.setGravity(Gravity.CENTER);
 
         incomeField = Comp.amountCenter(a, d.income > 0 ? Money.plain(d.income) : "");
+        incomeField.setContentDescription(a.getString(R.string.setup_income_title));
         LinearLayout amountRow = Comp.row(a);
         amountRow.setGravity(Gravity.CENTER);
         amountRow.addView(incomeField);
@@ -687,7 +691,7 @@ public class SetupFlow {
 
     // ---------------------------------------------------------------- capture
 
-    private static void capture(MainActivity a, int step) {
+    static void capture(MainActivity a, int step) {
         Draft d = draft(a);
         if (step == 0) {
             if (nameField != null) {

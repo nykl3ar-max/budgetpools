@@ -5,7 +5,8 @@
 
     <!-- Navigation -->
     <string name="nav_home">Start</string>
-    <string name="nav_records">Einträge</string>
+    <string name="nav_pools">Pools</string>
+    <string name="nav_records">Buchungen</string>
     <string name="nav_fixed">Fixkosten</string>
     <string name="nav_settings">Einstellungen</string>
 
@@ -14,7 +15,6 @@
     <string name="setup_counter">%1$d / %2$d</string>
     <string name="setup_income_title">Was kommt rein?</string>
     <string name="setup_pools_title">Wofür geht es raus?</string>
-    <string name="setup_welcome">Willkommen</string>
     <string name="setup_profile_desc">Drei kurze Schritte, dann steht dein Monat. Alles lässt sich später ändern.</string>
     <string name="setup_profile_hint">Name und Monatsstart kannst du später in den Einstellungen ändern. Beträge sind immer in Euro.</string>
     <string name="setup_income_desc">Ein Betrag reicht. Wenn du ihn noch nicht weißt, kannst du ihn später eintragen.</string>
@@ -22,7 +22,6 @@
     <string name="setup_income_later">Später eintragen</string>
     <string name="setup_pools_desc">Plane zuerst die zwei Dinge, für die du am häufigsten Geld ausgibst.</string>
     <string name="setup_pools_hint_short">Lass Beträge oder Zeilen leer, wenn du noch nicht sicher bist.</string>
-    <string name="setup_pool_suggestions">Schnellstart</string>
     <string name="setup_pool_budget_label">Im Monat</string>
     <string name="setup_review_title">Übersicht</string>
     <string name="setup_review_name">Name</string>
@@ -32,7 +31,6 @@
     <string name="setup_pool_name_hint">z. B. Lebensmittel</string>
     <string name="setup_pool_total">Verplant: %1$s</string>
     <string name="setup_finish_without_pools">Ohne Pools starten</string>
-    <string name="setup_intro">In drei kurzen Schritten ist dein Budget bereit. Alles lässt sich später ändern.</string>
     <string name="setup_name">Dein Name (optional)</string>
     <string name="setup_name_hint">Wie dürfen wir dich nennen?</string>
     <string name="setup_name_note">Damit dich die Startseite persönlich begrüßen kann. Du kannst das auch weglassen.</string>
@@ -47,12 +45,19 @@
     <!-- Home -->
     <string name="home_pools">Pools</string>
     <string name="home_new_pool">Neuer Pool</string>
+    <string name="home_per_day">Pro Tag übrig</string>
+    <string name="home_today_left">Heute übrig</string>
+    <string name="home_available_line">Gesamt verfügbar · %1$s</string>
+    <string name="home_total_line">Budgets zusammen · %1$s</string>
+    <string name="home_free">Frei verfügbar</string>
+    <string name="pools_spent_month">Ausgegeben</string>
+    <string name="pools_balance_total">Bestand</string>
+    <string name="pools_budget_total">Budgets</string>
     <string name="home_recent">Zuletzt eingetragen</string>
     <string name="home_all">Alle</string>
     <string name="home_no_pools_title">Noch keine Pools</string>
     <string name="home_no_pools_hint">Mach dir einen Pool für dein Monatsbudget.</string>
     <string name="home_no_activity">Noch nichts eingetragen.</string>
-    <string name="home_budget_line">Budgets zusammen: %1$s</string>
     <string name="home_quick">Schnell buchen</string>
 
     <!-- Actions -->
@@ -63,9 +68,7 @@
     <string name="action_ok">OK</string>
     <string name="action_close">Schließen</string>
     <string name="action_move">Geld verschieben</string>
-    <string name="action_hide">Ausblenden</string>
-    <string name="action_show">Einblenden</string>
-    <string name="action_add_entry">Neuer Eintrag</string>
+    <string name="action_add_entry">Neue Buchung</string>
     <string name="action_back">Zurück</string>
     <string name="action_remove">Entfernen</string>
     <string name="action_clear">Leeren</string>
@@ -78,7 +81,7 @@
     <string name="type_saving">Sparen</string>
     <string name="type_cash_in">Bargeld rein</string>
     <string name="type_cash_out">Bargeld raus</string>
-    <string name="type_transfer">Verschiebung</string>
+    <string name="type_transfer">Umbuchung</string>
 
     <!-- Pool dialogs -->
     <string name="pool_new_title">Neuer Pool</string>
@@ -87,13 +90,13 @@
     <string name="pool_of_budget">von %1$s</string>
     <string name="pool_spent_line">%1$s von %2$s ausgegeben</string>
     <string name="pool_spent_label">Ausgegeben</string>
+    <string name="pool_no_budget">Kein Budget</string>
     <string name="pool_spent_input">Schon ausgegeben (optional)</string>
     <string name="opening_balance_note">Anfangsstand</string>
     <string name="pool_goal">Sparziel (optional)</string>
     <string name="pool_goal_label">Sparziel</string>
     <string name="pool_goal_line">%1$s von %2$s gespart</string>
     <string name="pool_recent">Letzte Buchungen</string>
-    <string name="pool_setup_title">Deine Pools</string>
     <string name="field_name">Name</string>
     <string name="field_budget">Budget im Monat</string>
     <string name="field_amount">Betrag</string>
@@ -123,11 +126,11 @@
     <string name="no_pool">Kein Pool</string>
 
     <!-- Records -->
-    <string name="records_title">Einträge</string>
+    <string name="records_title">Buchungen</string>
     <string name="records_filter_all">Alle</string>
     <string name="records_search_action">Suchen</string>
     <string name="records_search_hint">Wonach suchst du?</string>
-    <string name="records_filter_transfer">Verschieben</string>
+    <string name="records_filter_transfer">Umbuchung</string>
     <string name="records_filter_expenses">Ausgaben</string>
     <string name="records_filter_income">Einnahmen</string>
     <string name="records_filter_savings">Sparen</string>
@@ -136,7 +139,8 @@
     <string name="records_empty_hint">Sobald du etwas einträgst, steht es hier.</string>
     <string name="records_empty_search">Nichts gefunden für „%1$s“.</string>
     <string name="records_list_title">Alle Einträge</string>
-    <string name="records_analysis">Übersicht</string>
+    <string name="records_view_list">Liste</string>
+    <string name="records_view_analysis">Auswertung</string>
     <string name="records_analysis_empty">Noch nichts ausgegeben.</string>
     <string name="records_balance">Übrig</string>
     <string name="records_no_pool">Ohne Pool</string>
@@ -145,6 +149,7 @@
     <string name="records_history">Verlauf</string>
     <string name="records_history_hint">Ausgaben der letzten sechs Monate.</string>
     <string name="records_by_category">Nach Kategorie</string>
+    <string name="records_by_pool">Nach Pool</string>
     <string name="records_more_categories">… und %1$d weitere</string>
     <string name="this_month">Dieser Monat</string>
     <string name="all_time">Alle Monate</string>
@@ -161,9 +166,9 @@
     <string name="fixed_mark_paid">Abhaken</string>
     <string name="fixed_badge_paid">Bezahlt</string>
     <string name="fixed_open_short">Offen</string>
-    <string name="fixed_list">Alle Fixkosten</string>
     <string name="fixed_empty">Noch keine Fixkosten.</string>
     <string name="fixed_empty_hint">Miete, Strom oder Abo einmal anlegen – dann jeden Monat abhaken.</string>
+    <string name="fixed_rule">Automatik</string>
     <string name="fixed_global_auto">Fixkosten automatisch abziehen</string>
     <string name="fixed_global_auto_desc">Gilt jeden Monat für Fixkosten, bei denen „wie eingestellt“ steht.</string>
     <string name="fixed_total_label">Im Monat</string>
@@ -178,7 +183,6 @@
 
     <!-- Cash -->
     <string name="cash_title">Bargeld</string>
-    <string name="cash_balance_title">Bargeld</string>
     <string name="cash_wallet_title">In der Tasche</string>
     <string name="cash_balance">Bargeld</string>
     <string name="cash_empty">Noch nichts mit Bargeld.</string>
@@ -193,8 +197,18 @@
     <!-- Settings -->
     <string name="settings_title">Einstellungen</string>
     <string name="settings_general">Allgemein</string>
-    <string name="settings_name">Name</string>
-    <string name="settings_name_none">Kein Name</string>
+    <string name="settings_profile_meta">%1$s · Monat ab Tag %2$d</string>
+    <string name="settings_profile_no_name">Dein Profil</string>
+    <string name="settings_profile_income_none">Kein festes Einkommen</string>
+    <string name="settings_profile_income">Festes Einkommen · %1$s</string>
+    <string name="settings_profile_income_manual">Einkommen wird manuell gebucht</string>
+    <string name="settings_app">App &amp; Updates</string>
+    <string name="entry_details">Details</string>
+    <string name="a11y_cash_in">Bargeld dazulegen</string>
+    <string name="a11y_cash_out">Bargeld rausnehmen</string>
+    <string name="a11y_close">Schließen</string>
+    <string name="a11y_color_accent">Akzentfarbe</string>
+    <string name="a11y_color_n">Farbe %1$d</string>
     <string name="settings_name_remove">Name löschen</string>
     <string name="settings_theme">Aussehen</string>
     <string name="settings_theme_light">Hell</string>
@@ -234,7 +248,6 @@
     <string name="export_empty">Noch keine Buchungen.</string>
     <string name="export_failed">Der Export hat nicht geklappt.</string>
 
-    <string name="settings_updates">Updates</string>
     <string name="settings_version">Version</string>
     <string name="settings_check_update">Nach Updates suchen</string>
     <string name="settings_update_desc">Geht nur online, wenn du hier tippst.</string>
@@ -257,21 +270,7 @@
 
     <string name="preset_rent">Miete</string>
     <string name="preset_groceries">Lebensmittel</string>
-    <string name="preset_household">Haushalt</string>
-    <string name="preset_utilities">Strom</string>
-    <string name="preset_insurance">Versicherungen</string>
-    <string name="preset_fuel">Tanken</string>
-    <string name="preset_subscriptions">Abos</string>
     <string name="preset_leisure">Freizeit</string>
-    <string name="preset_drugstore">Drogerie</string>
-    <string name="preset_clothing">Kleidung</string>
-    <string name="preset_tobacco">Tabak</string>
-    <string name="preset_reserve">Rücklagen</string>
-    <string name="preset_salary">Gehalt</string>
-    <string name="preset_side_job">Nebenjob</string>
-    <string name="preset_deposit_return">Pfand</string>
-    <string name="preset_refund">Rückzahlung</string>
-    <string name="preset_gift">Geschenk</string>
     <string name="uncategorized">Ohne Kategorie</string>
 
     <!-- Updates -->
@@ -312,8 +311,6 @@
     <string name="today">Heute</string>
     <string name="yesterday">Gestern</string>
     <string name="home_tasks">Noch offen</string>
-    <string name="home_today_available">Heute noch übrig</string>
-    <string name="home_total_short">Insgesamt: %1$s</string>
     <string name="home_no_income">Noch kein Einkommen eingetragen</string>
     <string name="home_recent_empty_hint">Sobald du etwas einträgst, taucht es hier auf.</string>
     <string name="home_calc">Wie gerechnet?</string>
@@ -337,8 +334,6 @@
     <string name="setup_next">Weiter</string>
     <string name="setup_finish">Fertig</string>
     <string name="setup_add_pool">+ Pool hinzufügen</string>
-    <string name="setup_step_of">Schritt %1$d von %2$d</string>
-    <string name="setup_step_income">Einkommen</string>
 
     <!-- Notifications -->
     <string name="notif_channel">Erinnerungen</string>

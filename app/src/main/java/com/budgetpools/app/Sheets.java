@@ -229,17 +229,21 @@ public class Sheets {
             }
         }
         final long[] categoryId = {p.categoryId};
-        final int[] color = {p.color};
+        // The stored ARGB may belong to the other theme; map it to the active
+        // palette so the matching swatch is ringed in this editor too.
+        final int[] color = {p.color == 0 ? 0 : Marks.displayColor(p.color)};
 
         LinearLayout content = body(a);
 
         content.addView(Comp.label(a, a.getString(R.string.field_name)));
         final EditText name = Comp.field(a, p.name, a.getString(R.string.field_name),
                 InputType.TYPE_CLASS_TEXT);
+        name.setContentDescription(a.getString(R.string.field_name));
         content.addView(name);
 
         content.addView(Comp.label(a, a.getString(R.string.field_budget)));
         final EditText budget = Comp.amount(a, edit ? Money.plain(p.budget) : "");
+        budget.setContentDescription(a.getString(R.string.field_budget));
         content.addView(budget);
 
         final EditText spent;
@@ -248,6 +252,7 @@ public class Sheets {
         } else {
             content.addView(Comp.label(a, a.getString(R.string.pool_spent_input)));
             spent = Comp.amount(a, "");
+            spent.setContentDescription(a.getString(R.string.pool_spent_input));
             content.addView(spent);
         }
 
@@ -296,22 +301,26 @@ public class Sheets {
         for (int i = 0; i < dotViews.length; i++) {
             final int index = i;
             final int value = colorValues[i];
-            final int shown = value == 0 ? Theme.muted : value;
+            final int shown = value == 0 ? Theme.action : value;
             final View dot = new View(a);
             dotViews[i] = dot;
             dot.setBackground(dotShape(a, shown, value == color[0]));
+            dot.setContentDescription(i == 0
+                    ? a.getString(R.string.a11y_color_accent)
+                    : a.getString(R.string.a11y_color_n, i));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    Theme.dp(a, 30), Theme.dp(a, 30));
-            params.rightMargin = Theme.dp(a, 10);
+                    Theme.dp(a, 40), Theme.dp(a, 40));
+            params.rightMargin = Theme.dp(a, 8);
             dot.setLayoutParams(params);
             dot.setClickable(true);
+            dot.setFocusable(true);
             dot.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     color[0] = value;
                     for (int k = 0; k < dotViews.length; k++) {
                         int shownColor = colorValues[k] == 0
-                                ? Theme.muted : colorValues[k];
+                                ? Theme.action : colorValues[k];
                         dotViews[k].setBackground(dotShape(a, shownColor, k == index));
                     }
                 }
@@ -471,7 +480,7 @@ public class Sheets {
         content.addView(Comp.muted(a, a.getString(R.string.pool_of_budget,
                 Money.format(pool.budget)), 12));
         View bar = Comp.progress(a, pool.budget - spentValue, pool.budget,
-                pool.color == 0 ? Theme.muted : pool.color, 5);
+                Marks.poolColor(pool), 5);
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(a, 5));
         barParams.topMargin = Theme.dp(a, 12);
@@ -484,7 +493,8 @@ public class Sheets {
             detail(a, content, a.getString(R.string.pool_goal_label),
                     Text.savedLine(a, a.db.savedForPool(pool.id), pool.goal));
         }
-        if (pool.categoryId > 0) {
+        if (pool.categoryId > 0
+                && !Text.categoryName(a, pool.categoryId).equalsIgnoreCase(pool.name)) {
             detail(a, content, a.getString(R.string.field_category),
                     Text.categoryName(a, pool.categoryId));
         }

@@ -10,6 +10,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** Recurring costs: what is paid, what is still open, one tap to book it. */
@@ -25,83 +26,114 @@ public class FixedPage {
         long paidSum = 0;
         long openSum = 0;
         int openCount = 0;
+        List<FixedCost> open = new ArrayList<FixedCost>();
+        List<FixedCost> paid = new ArrayList<FixedCost>();
         for (FixedCost f : fixed) {
             total += f.amount;
             if (isPaid(f, monthKey)) {
                 paidSum += f.amount;
-            }
-            if (isOpen(f, monthKey)) {
+                paid.add(f);
+            } else {
                 openCount++;
                 openSum += f.amount;
+                open.add(f);
             }
         }
 
         LinearLayout summary = Comp.card(a);
-        LinearLayout stats = Comp.row(a);
-        stats.addView(Comp.stat(a, a.getString(R.string.fixed_total_label),
-                        Money.format(total), Theme.text),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        stats.addView(Comp.stat(a, a.getString(R.string.fixed_paid),
-                        Money.format(paidSum), Theme.good),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        stats.addView(Comp.stat(a, a.getString(R.string.fixed_open_short),
-                        Money.format(openSum), openCount > 0 ? Theme.warn : Theme.good),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        summary.addView(stats);
+        summary.addView(Comp.statStrip(a,
+                new String[]{
+                        a.getString(R.string.fixed_total_label),
+                        a.getString(R.string.fixed_paid),
+                        a.getString(R.string.fixed_open_short)
+                },
+                new String[]{
+                        Money.format(total),
+                        Money.format(paidSum),
+                        Money.format(openSum)
+                },
+                new int[]{
+                        Theme.text,
+                        Theme.good,
+                        openCount > 0 ? Theme.warn : Theme.good
+                }));
         LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        summaryParams.topMargin = Theme.dp(a, 18);
+        summaryParams.topMargin = Theme.dp(a, 16);
         col.addView(summary, summaryParams);
 
-        // Stacked actions keep the wide, tracked primary label readable on
-        // narrow screens; side by side it would compete with the secondary.
-        LinearLayout actions = Comp.col(a);
-        LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        actionsParams.topMargin = Theme.dp(a, 12);
-        actions.addView(Comp.primary(a, a.getString(R.string.fixed_new),
+        TextView add = Comp.primary(a, a.getString(R.string.fixed_new),
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
                         Sheets.fixed(a, null);
                     }
-                }), new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        if (openCount > 0) {
-            TextView payAll = Comp.secondary(a, a.getString(R.string.action_pay_all),
+                });
+        LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        addParams.topMargin = Theme.dp(a, 12);
+        col.addView(add, addParams);
+
+        if (fixed.isEmpty()) {
+            LinearLayout.LayoutParams emptyParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            emptyParams.topMargin = Theme.dp(a, 16);
+            col.addView(Comp.empty(a, a.getString(R.string.fixed_empty),
+                    a.getString(R.string.fixed_empty_hint), null, null), emptyParams);
+            addRuleCard(a, col);
+            return Comp.page(a, col);
+        }
+
+        if (!open.isEmpty()) {
+            col.addView(Comp.sectionHeader(a, a.getString(R.string.fixed_open_short),
+                    openCount > 1 ? a.getString(R.string.action_pay_all) : null,
                     new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
                             payAllOpen(a);
                         }
-                    });
-            LinearLayout.LayoutParams payParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            payParams.topMargin = Theme.dp(a, 8);
-            actions.addView(payAll, payParams);
-        }
-        col.addView(actions, actionsParams);
-
-        col.addView(Comp.sectionHeader(a, a.getString(R.string.fixed_list), null, null));
-
-        if (fixed.isEmpty()) {
-            // The primary "Neue Fixkosten" action above already covers this;
-            // a second identical button here would read as a duplicate.
-            col.addView(Comp.empty(a, a.getString(R.string.fixed_empty),
-                    a.getString(R.string.fixed_empty_hint), null, null));
-        } else {
-            LinearLayout card = Comp.card(a);
-            card.setPadding(Theme.dp(a, 16), Theme.dp(a, 2), Theme.dp(a, 16), Theme.dp(a, 2));
-            for (int i = 0; i < fixed.size(); i++) {
+                    }));
+            LinearLayout card = Comp.listCard(a);
+            for (int i = 0; i < open.size(); i++) {
                 if (i > 0) {
                     card.addView(Comp.divider(a));
                 }
-                card.addView(fixedRow(a, fixed.get(i), monthKey));
+                card.addView(fixedRow(a, open.get(i), monthKey, false));
+            }
+            col.addView(card);
+        } else {
+            col.addView(Comp.sectionHeader(a, a.getString(R.string.fixed_open_short),
+                    null, null));
+            LinearLayout done = Comp.card(a);
+            TextView title = Comp.text(a, a.getString(R.string.fixed_all_paid),
+                    Theme.T_BODY, Theme.text, true);
+            done.addView(title);
+            TextView sub = Comp.muted(a, a.getString(R.string.fixed_total_label) + ": "
+                    + Money.format(total), 11.5f);
+            sub.setPadding(0, Theme.dp(a, 4), 0, 0);
+            done.addView(sub);
+            col.addView(done);
+        }
+
+        if (!paid.isEmpty()) {
+            col.addView(Comp.sectionHeader(a, a.getString(R.string.fixed_paid), null, null));
+            LinearLayout card = Comp.listCard(a);
+            for (int i = 0; i < paid.size(); i++) {
+                if (i > 0) {
+                    card.addView(Comp.divider(a));
+                }
+                card.addView(fixedRow(a, paid.get(i), monthKey, true));
             }
             col.addView(card);
         }
 
-        // The global rule is a preference, not a task, so it follows the list.
+        addRuleCard(a, col);
+        ScrollView scroll = Comp.page(a, col);
+        return scroll;
+    }
+
+    private static void addRuleCard(MainActivity a, LinearLayout col) {
+        col.addView(Comp.sectionHeader(a, a.getString(R.string.fixed_rule), null, null));
         LinearLayout ruleCard = Comp.card(a);
         ruleCard.addView(Comp.settingsSwitch(a, a.getString(R.string.fixed_global_auto),
                 a.getString(R.string.fixed_global_auto_desc), Prefs.autoFixed(a),
@@ -112,13 +144,7 @@ public class FixedPage {
                         a.render();
                     }
                 }));
-        LinearLayout.LayoutParams ruleParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ruleParams.topMargin = Theme.dp(a, 18);
-        col.addView(ruleCard, ruleParams);
-
-        ScrollView scroll = Comp.page(a, col);
-        return scroll;
+        col.addView(ruleCard);
     }
 
     private static boolean isPaid(FixedCost f, String monthKey) {
@@ -127,12 +153,12 @@ public class FixedPage {
         return monthKey.equals(f.paidMonth);
     }
 
-    private static View fixedRow(final MainActivity a, final FixedCost f, final String monthKey) {
+    private static View fixedRow(final MainActivity a, final FixedCost f, final String monthKey,
+                                 boolean paid) {
         boolean automatic = f.auto == 1 || (f.auto == -1 && Prefs.autoFixed(a));
-        boolean paid = isPaid(f, monthKey);
 
         LinearLayout row = Comp.row(a);
-        row.setPadding(0, Theme.dp(a, 12), 0, Theme.dp(a, 12));
+        row.setPadding(0, Theme.dp(a, 10), 0, Theme.dp(a, 10));
 
         // Every row can be settled for this month, including an automatic rule;
         // otherwise a cost added mid-month would sit "open" with no action.
@@ -163,7 +189,7 @@ public class FixedPage {
         row.addView(text, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView value = Comp.money(a, Money.format(f.amount), Theme.T_BODY,
+        TextView value = Comp.money(a, Money.format(f.amount), 14.5f,
                 paid ? Theme.muted : Theme.text, true);
         value.setPadding(Theme.dp(a, 10), 0, Theme.dp(a, 2), 0);
         row.addView(value);
@@ -182,7 +208,7 @@ public class FixedPage {
     private static LinearLayout.LayoutParams checkParams(MainActivity a) {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 Theme.dp(a, 48), Theme.dp(a, 48));
-        params.rightMargin = Theme.dp(a, 8);
+        params.rightMargin = Theme.dp(a, 6);
         return params;
     }
 
@@ -192,7 +218,7 @@ public class FixedPage {
         box.setGravity(Gravity.CENTER);
         final GradientDrawable shape = new GradientDrawable();
         shape.setShape(GradientDrawable.RECTANGLE);
-        shape.setCornerRadius(Theme.dp(a, Theme.RADIUS_CHIP));
+        shape.setCornerRadius(Theme.dp(a, 9));
         shape.setColor(checked ? Theme.good : android.graphics.Color.TRANSPARENT);
         shape.setStroke(Math.max(1, Theme.dp(a, 1)), checked ? Theme.good : Theme.faint);
         box.setBackground(shape);

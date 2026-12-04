@@ -9,6 +9,7 @@ import android.graphics.Color;
 import android.graphics.Insets;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,19 +22,23 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import java.util.Locale;
 
-/** App shell: four tabs, the setup flow and the lock screen. */
+/** App shell: five tabs, the setup flow and the lock screen. */
 public class MainActivity extends Activity {
 
     public static final String EXTRA_UPDATE_CHECK = "check_update";
     public static final String EXTRA_UPDATE_TOKEN = "check_update_token";
 
     public static final int TAB_HOME = 0;
-    public static final int TAB_RECORDS = 1;
-    public static final int TAB_FIXED = 2;
-    public static final int TAB_SETTINGS = 3;
+    public static final int TAB_POOLS = 1;
+    public static final int TAB_RECORDS = 2;
+    public static final int TAB_FIXED = 3;
+    public static final int TAB_SETTINGS = 4;
+    private static final int TAB_COUNT = 5;
 
     private static final int REQ_LOCK = 41;
 
@@ -62,9 +67,10 @@ public class MainActivity extends Activity {
     private LinearLayout navWrap;
     private View navDivider;
     private LinearLayout nav;
-    private final TextView[] navLabels = new TextView[4];
-    private final ImageView[] navIcons = new ImageView[4];
-    private final View[] navLines = new View[4];
+    private final TextView[] navLabels = new TextView[TAB_COUNT];
+    private final ImageView[] navIcons = new ImageView[TAB_COUNT];
+    private final android.graphics.drawable.GradientDrawable[] navPills =
+            new android.graphics.drawable.GradientDrawable[TAB_COUNT];
     private int lastRenderedTab = -1;
     private boolean lastCategoriesOpen;
 
@@ -120,6 +126,7 @@ public class MainActivity extends Activity {
         }
         buildShell();
         applySystemBars();
+        registerBackNavigation();
         // The lock must win over setup: a reset must not expose the setup flow
         // without the device credential when app locking is enabled.
         if (Prefs.lock(this)) {
@@ -286,40 +293,55 @@ public class MainActivity extends Activity {
 
         String[] labels = {
                 getString(R.string.nav_home),
+                getString(R.string.nav_pools),
                 getString(R.string.nav_records),
                 getString(R.string.nav_fixed),
                 getString(R.string.nav_settings)
         };
-        int[] icons = {R.drawable.ic_home, R.drawable.ic_list, R.drawable.ic_clock,
-                R.drawable.ic_sliders};
+        int[] icons = {R.drawable.ic_home, R.drawable.ic_wallet, R.drawable.ic_list,
+                R.drawable.ic_repeat, R.drawable.ic_sliders};
         for (int i = 0; i < labels.length; i++) {
             final int index = i;
             LinearLayout item = Comp.col(this);
             item.setGravity(Gravity.CENTER);
-            ImageView icon = Comp.icon(this, icons[i], Theme.muted, 20);
-            item.addView(icon, new LinearLayout.LayoutParams(
-                    Theme.dp(this, 20), Theme.dp(this, 20)));
-            TextView label = Comp.text(this, labels[i], Theme.T_LABEL, Theme.muted, false);
+
+            // The active tab gets a soft pill behind its icon: one accent
+            // signal, readable at a glance, without a second toolbar.
+            FrameLayout iconBox = new FrameLayout(this);
+            android.graphics.drawable.GradientDrawable pill =
+                    new android.graphics.drawable.GradientDrawable();
+            pill.setCornerRadius(Theme.dp(this, 12));
+            pill.setColor(Color.TRANSPARENT);
+            iconBox.setBackground(pill);
+            ImageView icon = Comp.icon(this, icons[i], Theme.muted, 21);
+            FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(
+                    Theme.dp(this, 21), Theme.dp(this, 21));
+            iconParams.gravity = Gravity.CENTER;
+            iconBox.addView(icon, iconParams);
+            LinearLayout.LayoutParams boxParams = new LinearLayout.LayoutParams(
+                    Theme.dp(this, 46), Theme.dp(this, 30));
+            item.addView(iconBox, boxParams);
+
+            TextView label = Comp.text(this, labels[i], 10.5f, Theme.muted, false);
             label.setGravity(Gravity.CENTER);
+            // The longest label must survive a large system font without an
+            // ellipsis; the tab bar never wraps to a second line.
+            if (Build.VERSION.SDK_INT >= 26) {
+                label.setAutoSizeTextTypeUniformWithConfiguration(
+                        7, 11, 1, TypedValue.COMPLEX_UNIT_SP);
+            }
             // One line per tab, as a native bar does, instead of a word broken
             // over two lines at a large text size. maxLines, not setSingleLine:
             // the latter would let the label measure past its column.
             label.setMaxLines(1);
             label.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            label.setPadding(0, Theme.dp(this, 4), 0, 0);
-            item.addView(label);
+            label.setPadding(Theme.dp(this, 1), Theme.dp(this, 3),
+                    Theme.dp(this, 1), 0);
+            item.addView(label, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
 
-            // A short accent line under the label, not a pill: the bar belongs
-            // to this app and stays quiet while reading.
-            View line = new View(this);
-            line.setBackgroundColor(Theme.accent);
-            LinearLayout.LayoutParams lineParams = new LinearLayout.LayoutParams(
-                    Theme.dp(this, 14), Math.max(1, Theme.dp(this, 2)));
-            lineParams.topMargin = Theme.dp(this, 4);
-            line.setVisibility(View.INVISIBLE);
-            item.addView(line, lineParams);
-
-            item.setPadding(0, Theme.dp(this, 4), 0, 0);
+            item.setPadding(0, Theme.dp(this, 5), 0, Theme.dp(this, 6));
             item.setClickable(true);
             item.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -330,7 +352,7 @@ public class MainActivity extends Activity {
             Comp.press(item);
             navLabels[i] = label;
             navIcons[i] = icon;
-            navLines[i] = line;
+            navPills[i] = pill;
             nav.addView(item, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
@@ -381,7 +403,8 @@ public class MainActivity extends Activity {
             navLabels[i].setTextColor(active ? Theme.text : Theme.muted);
             navLabels[i].setTypeface(active ? Theme.medium() : Theme.sans());
             navIcons[i].setColorFilter(active ? Theme.action : Theme.muted);
-            navLines[i].setVisibility(active ? View.VISIBLE : View.INVISIBLE);
+            navPills[i].setColor(active ? Theme.alpha(Theme.action, 0.13f)
+                    : Color.TRANSPARENT);
         }
     }
 
@@ -415,6 +438,8 @@ public class MainActivity extends Activity {
         View view;
         if (categoriesOpen) {
             view = CategoriesPage.build(this);
+        } else if (tab == TAB_POOLS) {
+            view = PoolsPage.build(this);
         } else if (tab == TAB_RECORDS) {
             view = TxPage.build(this);
         } else if (tab == TAB_FIXED) {
@@ -443,7 +468,7 @@ public class MainActivity extends Activity {
         styleNav();
     }
 
-    /** The first scroll container, including the home root with its sticky CTA. */
+    /** The first scroll container, so a re-render can restore its position. */
     private static android.widget.ScrollView findScroll(View root) {
         if (root instanceof android.widget.ScrollView) {
             return (android.widget.ScrollView) root;
@@ -648,10 +673,35 @@ public class MainActivity extends Activity {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }
 
-    @Override
-    public void onBackPressed() {
+    private void registerBackNavigation() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                    new OnBackInvokedCallback() {
+                        @Override
+                        public void onBackInvoked() {
+                            handleBack();
+                        }
+                    });
+        }
+    }
+
+    /**
+     * One back path for both the gesture and the button. The activity's
+     * onBackPressed is not called on API 33+ when predictive back is enabled,
+     * so the dispatcher callback is the real entry point there.
+     */
+    private void handleBack() {
+        if (locked) {
+            // Never show the app behind the lock; leaving the task is safe.
+            moveTaskToBack(true);
+            return;
+        }
         if (setupActive) {
             if (setupStep > 0) {
+                // The footer's back link captures the step; system back must
+                // do the same or edits disappear when the step is rebuilt.
+                SetupFlow.capture(this, setupStep);
                 startSetup(setupStep - 1);
                 return;
             }
@@ -659,7 +709,7 @@ public class MainActivity extends Activity {
                 finishSetup();
                 return;
             }
-            super.onBackPressed();
+            finish();
             return;
         }
         if (categoriesOpen) {
@@ -671,6 +721,11 @@ public class MainActivity extends Activity {
             setTab(TAB_HOME);
             return;
         }
-        super.onBackPressed();
+        finish();
+    }
+
+    @Override
+    public void onBackPressed() {
+        handleBack();
     }
 }

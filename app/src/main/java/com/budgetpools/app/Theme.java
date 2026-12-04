@@ -31,24 +31,30 @@ public class Theme {
     public static int warn;
     public static int danger;
     public static int exact;
+    /** The quiet accent wash behind the one hero card on the start screen. */
+    public static int hero;
+    public static int heroLine;
 
     /** Soft, consistent surfaces; one accent carries actions and selection. */
-    public static final float RADIUS_CARD = 16f;
-    public static final float RADIUS_CONTROL = 12f;
-    public static final float RADIUS_CHIP = 8f;
+    public static final float RADIUS_CARD = 20f;
+    public static final float RADIUS_CONTROL = 14f;
+    public static final float RADIUS_CHIP = 10f;
+    public static final float RADIUS_SHEET = 24f;
 
     /**
      * One type scale for the whole app. Money and page titles are set in the
      * platform serif, the rest in the platform sans.
-     * 11 label · 12 meta · 13 control · 15 body · 19 heading · 26 title · 38 figure
+     * 11 label · 12 meta · 13 control · 15 body · 17 section · 19 heading ·
+     * 26 title · 40 figure
      */
     public static final float T_LABEL = 11f;
     public static final float T_META = 12f;
     public static final float T_CONTROL = 13f;
     public static final float T_BODY = 15f;
+    public static final float T_SECTION = 17f;
     public static final float T_HEADING = 19f;
     public static final float T_TITLE = 26f;
-    public static final float T_FIGURE = 38f;
+    public static final float T_FIGURE = 40f;
 
     private static final Typeface SANS = Typeface.create("sans-serif", Typeface.NORMAL);
     private static final Typeface SANS_MEDIUM =
@@ -73,50 +79,53 @@ public class Theme {
         }
     }
 
-    /** Muted ledger colours: slate, sage, clay, stone, ash and ocean. */
+    /** Quiet ledger colours: slate, sage, clay, rose, violet and petrol. */
     public static final int[] POOL_COLORS_DARK = {
-            0xFFA9B1B9, 0xFF8FAF9D, 0xFFB7A6A2, 0xFF8C9DAA, 0xFFA8A49D, 0xFF7F9FA5
+            0xFF7FA8D9, 0xFF7FB99A, 0xFFD3A878, 0xFFC78D8D, 0xFFA99BD4, 0xFF7DBAC2
     };
     public static final int[] POOL_COLORS_LIGHT = {
-            0xFF5A6672, 0xFF4A6D56, 0xFF7C5D59, 0xFF4F6070, 0xFF625F58, 0xFF4B6C70
+            0xFF3E6599, 0xFF3B7A5B, 0xFF97662C, 0xFF9C4F4F, 0xFF6D5AA5, 0xFF39757D
     };
 
     public static void init(boolean isDark) {
         dark = isDark;
         if (dark) {
-            bg = 0xFF111210;
-            surface = 0xFF1A1C19;
-            raised = 0xFF242723;
-            line = 0x24FFFFFF;
+            bg = 0xFF0D0E0C;
+            surface = 0xFF161815;
+            raised = 0xFF21241F;
+            line = 0x26FFFFFF;
             lineSoft = 0x12FFFFFF;
             text = 0xFFF3F3EE;
-            muted = 0xFFB0B1AA;
-            faint = 0xFF85877F;
-            good = 0xFF45C08A;
-            warn = 0xFFE0A34A;
-            danger = 0xFFE06C67;
-            exact = 0xFF6FA8FF;
+            muted = 0xFFADB0A7;
+            faint = 0xFF7D8178;
+            good = 0xFF4DC58E;
+            warn = 0xFFE4A74F;
+            danger = 0xFFE4746C;
+            exact = 0xFF77ADF7;
             // Fill is darker than the readable accent so white labels keep AA.
-            accent = 0xFF2C637E;
+            accent = 0xFF2F6A85;
             onAccent = 0xFFFFFFFF;
+            hero = 0xFF181F1F;
         } else {
-            bg = 0xFFF7F6F2;
+            bg = 0xFFF6F5F1;
             surface = 0xFFFFFFFF;
-            raised = 0xFFF0EFEA;
-            line = 0x241C1D1A;
+            raised = 0xFFEFEEE8;
+            line = 0x261C1D1A;
             lineSoft = 0x121C1D1A;
-            text = 0xFF1C1D1A;
-            muted = 0xFF5F615B;
-            faint = 0xFF6C6E67;
-            good = 0xFF0C6B41;
+            text = 0xFF1B1C19;
+            muted = 0xFF5C5E57;
+            faint = 0xFF64665F;
+            good = 0xFF0B6A40;
             warn = 0xFF8A5A0F;
-            danger = 0xFFB83A3A;
+            danger = 0xFFB03A37;
             exact = 0xFF1F6FB2;
-            accent = 0xFF245A78;
+            accent = 0xFF235A77;
             onAccent = 0xFFFFFFFF;
+            hero = 0xFFEDF2F1;
         }
-        action = dark ? 0xFF9AC8E3 : accent;
+        action = dark ? 0xFFA7D3E9 : accent;
         onAction = onAccent;
+        heroLine = alpha(action, dark ? 0.18f : 0.22f);
     }
 
     public static Typeface sans() {
@@ -130,6 +139,11 @@ public class Theme {
     /** The platform serif: headings, money and the wordmark. */
     public static Typeface serif() {
         return SERIF;
+    }
+
+    /** Bold serif for the few figures that must carry the screen. */
+    public static Typeface serifBold() {
+        return Typeface.create(SERIF, Typeface.BOLD);
     }
 
     public static int poolColors(int index) {
@@ -151,6 +165,15 @@ public class Theme {
     public static int alpha(int color, float fraction) {
         int a = Math.max(0, Math.min(255, Math.round(255 * fraction)));
         return (color & 0x00FFFFFF) | (a << 24);
+    }
+
+    /** Blends a translucent accent over an opaque surface, for quiet washes. */
+    public static int blend(int base, int over, float fraction) {
+        float f = Math.max(0f, Math.min(1f, fraction));
+        int r = Math.round(((over >> 16) & 0xFF) * f + ((base >> 16) & 0xFF) * (1f - f));
+        int g = Math.round(((over >> 8) & 0xFF) * f + ((base >> 8) & 0xFF) * (1f - f));
+        int b = Math.round((over & 0xFF) * f + (base & 0xFF) * (1f - f));
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
 
     /** Dark ink on light actions, paper white on dark actions. */
@@ -183,7 +206,7 @@ public class Theme {
         return (int) Math.min(999L, pct);
     }
 
-    /** Quiet green below 75 %, muted clay from 75 %, red from 90 %. */
+    /** Quiet green below 75 %, amber from 75 %, red from 90 %. */
     public static int usageColorFor(long spent, long budget, int base) {
         if (budget > 0 && spent > 0) {
             long pct = spent * 100L / budget;
