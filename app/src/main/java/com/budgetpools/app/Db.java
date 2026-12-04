@@ -719,13 +719,29 @@ public class Db extends SQLiteOpenHelper {
         }
         if (spent == 0) {
             // Pools made before the opening spend was booked only carry it in
-            // their balance. Once something is booked the ledger is the truth.
+            // their balance. Only trust that while the pool has no bookings at
+            // all this month: a saving also lowers the balance and must never
+            // read as spending.
             Pool p = pool(poolId);
-            if (p != null && p.balance < p.budget) {
+            if (p != null && p.balance < p.budget
+                    && !hasEntriesThisMonth(poolId, monthKey)) {
                 spent = p.budget - p.balance;
             }
         }
         return spent;
+    }
+
+    private boolean hasEntriesThisMonth(long poolId, String monthKey) {
+        boolean hasMonth = monthKey != null && !monthKey.isEmpty();
+        String sql = "SELECT 1 FROM entries WHERE parent_id=0"
+                + " AND (pool_id=? OR dst_pool_id=?)"
+                + (hasMonth ? " AND month_key=?" : "") + " LIMIT 1";
+        String[] args = hasMonth
+                ? new String[]{Long.toString(poolId), Long.toString(poolId), monthKey}
+                : new String[]{Long.toString(poolId), Long.toString(poolId)};
+        try (Cursor c = getReadableDatabase().rawQuery(sql, args)) {
+            return c.moveToFirst();
+        }
     }
 
     /** Saved amount of one pool, without summing every pool. */
