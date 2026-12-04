@@ -411,7 +411,7 @@ public class Sheets {
                         if (edit) {
                             balanceValue = p.balance + (budgetValue - p.budget);
                         }
-                        p.budget = budgetValue;
+                        p.budget = Math.max(0L, budgetValue);
                         p.balance = balanceValue;
                         Long goalValue = parse(goal);
                         if (goalValue == null) {
@@ -421,7 +421,7 @@ public class Sheets {
                             }
                             goalValue = 0L;
                         }
-                        p.goal = goalValue;
+                        p.goal = Math.max(0L, goalValue);
                         p.color = color[0];
                         p.categoryId = categoryId[0];
                         p.rollover = rollover[0];
@@ -466,13 +466,24 @@ public class Sheets {
         detail(a, content, a.getString(R.string.percent_spent_label),
                 Theme.percent(pool.balance, pool.budget) + " %");
         if (pool.goal > 0) {
-            Long saved = a.db.savedByPool().get(pool.id);
             detail(a, content, a.getString(R.string.pool_goal_label),
-                    Text.savedLine(a, saved == null ? 0L : saved, pool.goal));
+                    Text.savedLine(a, a.db.savedForPool(pool.id), pool.goal));
         }
         if (pool.categoryId > 0) {
             detail(a, content, a.getString(R.string.field_category),
                     Text.categoryName(a, pool.categoryId));
+        }
+
+        List<Tx> recent = a.db.recentForPool(pool.id, 4);
+        if (!recent.isEmpty()) {
+            content.addView(Comp.sectionHeader(a, a.getString(R.string.pool_recent),
+                    null, null));
+            for (int i = 0; i < recent.size(); i++) {
+                if (i > 0) {
+                    content.addView(Comp.divider(a));
+                }
+                content.addView(TxPage.row(a, recent.get(i), false));
+            }
         }
         LinearLayout actions = Comp.row(a);
         actions.setPadding(0, Theme.dp(a, 16), 0, 0);
@@ -566,6 +577,69 @@ public class Sheets {
         }
         content.addView(chipScroll(a, poolChips));
 
+        content.addView(Comp.label(a, a.getString(R.string.field_category)));
+        final List<Category> fixedCats = a.db.categories("expense", false);
+        final long[] fixedCategory = {f.categoryId > 0 ? f.categoryId
+                : Categories.byKeyword(a.db, f.name)};
+        LinearLayout fixedCatRow = Comp.row(a);
+        final TextView[] fixedCatViews = new TextView[fixedCats.size() + 1];
+        final boolean[] catTouched = {false};
+        fixedCatViews[0] = Comp.chip(a, a.getString(R.string.field_none),
+                fixedCategory[0] == 0, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        catTouched[0] = true;
+                        fixedCategory[0] = 0;
+                        stylePoolChip(a, fixedCatViews[0], true);
+                        for (int k = 1; k < fixedCatViews.length; k++) {
+                            stylePoolChip(a, fixedCatViews[k], false);
+                        }
+                    }
+                });
+        addChip(fixedCatRow, fixedCatViews[0]);
+        for (int i = 0; i < fixedCats.size(); i++) {
+            final Category cat = fixedCats.get(i);
+            final int index = i + 1;
+            fixedCatViews[index] = Comp.chip(a, cat.displayName(a),
+                    fixedCategory[0] == cat.id, new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            catTouched[0] = true;
+                            fixedCategory[0] = cat.id;
+                            for (int k = 0; k < fixedCatViews.length; k++) {
+                                stylePoolChip(a, fixedCatViews[k], k == index);
+                            }
+                        }
+                    });
+            addChip(fixedCatRow, fixedCatViews[index]);
+        }
+        content.addView(chipScroll(a, fixedCatRow));
+
+        // "Miete" typed into the name should light up the rent chip, the same
+        // way the entry sheet reads the note. A manual pick still wins.
+        name.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (catTouched[0]) {
+                    return;
+                }
+                long guess = Categories.byKeyword(a.db, s.toString());
+                fixedCategory[0] = guess;
+                stylePoolChip(a, fixedCatViews[0], guess == 0);
+                for (int i = 0; i < fixedCats.size(); i++) {
+                    stylePoolChip(a, fixedCatViews[i + 1], fixedCats.get(i).id == guess);
+                }
+            }
+        });
+
         content.addView(Comp.label(a, a.getString(R.string.field_automatic)));
         LinearLayout modeChips = Comp.row(a);
         final int[] mode = {f.auto};
@@ -653,6 +727,7 @@ public class Sheets {
                         f.amount = cents;
                         f.poolId = poolId[0];
                         f.auto = mode[0];
+                        f.categoryId = fixedCategory[0];
                         if (edit) {
                             a.db.updateFixed(f);
                             if (bookingChanged) {
@@ -715,12 +790,9 @@ public class Sheets {
             addChip(kindChips, incChip);
             content.addView(kindChips);
         }
-        content.addView(Comp.label(a, a.getString(R.string.field_german_name)));
+        content.addView(Comp.label(a, a.getString(R.string.field_name)));
         final EditText de = Comp.field(a, cat.nameDe, "", InputType.TYPE_CLASS_TEXT);
         content.addView(de);
-        content.addView(Comp.label(a, a.getString(R.string.field_english_name)));
-        final EditText en = Comp.field(a, cat.nameEn, "", InputType.TYPE_CLASS_TEXT);
-        content.addView(en);
 
         Sheet.show(a, edit ? a.getString(R.string.categories_edit_title)
                         : a.getString(R.string.categories_new), content,
@@ -744,19 +816,12 @@ public class Sheets {
                     @Override
                     public boolean ok() {
                         String german = de.getText().toString().trim();
-                        String english = en.getText().toString().trim();
-                        if (german.isEmpty() && english.isEmpty()) {
+                        if (german.isEmpty()) {
                             a.toast(a.getString(R.string.err_name_required));
                             return false;
                         }
-                        if (german.isEmpty()) {
-                            german = english;
-                        }
-                        if (english.isEmpty()) {
-                            english = german;
-                        }
                         cat.nameDe = german;
-                        cat.nameEn = english;
+                        cat.nameEn = german;
                         cat.kind = kind[0];
                         if (edit) {
                             a.db.updateCategory(cat);
@@ -841,58 +906,6 @@ public class Sheets {
                         Prefs.setName(a, field.getText().toString());
                         a.render();
                         return true;
-                    }
-                });
-    }
-
-    public static void language(final MainActivity a) {
-        final String[] codes = {"de", "en", "pl"};
-        String[] items = {"Deutsch", "English", "Polski"};
-        int selected = 0;
-        for (int i = 0; i < codes.length; i++) {
-            if (codes[i].equals(Prefs.lang(a))) {
-                selected = i;
-            }
-        }
-        Dlg.choose(a, a.getString(R.string.settings_language), items, selected,
-                new Dlg.IndexResult() {
-                    @Override
-                    public void onIndex(int index) {
-                        Prefs.setLang(a, codes[index]);
-                        a.applyLanguage();
-                    }
-                });
-    }
-
-    public static void currency(final MainActivity a) {
-        final String[] codes = Money.CODES;
-        String[] items = new String[codes.length];
-        int selected = 0;
-        for (int i = 0; i < codes.length; i++) {
-            items[i] = codes[i] + "   " + Money.symbol(codes[i]);
-            if (codes[i].equals(Prefs.currency(a))) {
-                selected = i;
-            }
-        }
-        Dlg.choose(a, a.getString(R.string.currency_dialog_title), items, selected,
-                new Dlg.IndexResult() {
-                    @Override
-                    public void onIndex(int index) {
-                        final String code = codes[index];
-                        if (code.equals(Prefs.currency(a))) {
-                            return;
-                        }
-                        // Stored amounts keep their numbers; only the symbol
-                        // changes. Say so before the user's money is relabelled.
-                        Dlg.confirm(a, a.getString(R.string.currency_dialog_title),
-                                a.getString(R.string.currency_change_body), code,
-                                new Dlg.Action() {
-                                    @Override
-                                    public void run() {
-                                        Prefs.setCurrency(a, code);
-                                        a.applyLookAndFeel();
-                                    }
-                                });
                     }
                 });
     }

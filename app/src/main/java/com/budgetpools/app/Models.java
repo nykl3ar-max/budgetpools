@@ -36,6 +36,7 @@ class FixedCost {
     int auto = -1; // -1 global, 0 manual, 1 automatic
     String paidMonth = "";
     long paidEntryId; // booking created when the item was ticked off
+    long categoryId;  // own category, so rent does not inherit its pool's
 }
 
 class Category {
@@ -47,25 +48,8 @@ class Category {
     boolean hidden;
     int pos;
 
-    String name(boolean german) {
-        if (german) {
-            return nameDe;
-        }
-        return nameEn == null || nameEn.trim().isEmpty() ? nameDe : nameEn;
-    }
-
-    /** Display name in the active language, including Polish presets. */
+    /** Category names are deliberately German throughout the app. */
     String displayName(Context c) {
-        String lang = Prefs.lang(c);
-        if ("de".equals(lang)) {
-            return nameDe;
-        }
-        if ("pl".equals(lang) && presetKey != null) {
-            int res = Text.presetRes(presetKey);
-            if (res != 0) {
-                return c.getString(res);
-            }
-        }
-        return nameEn == null || nameEn.trim().isEmpty() ? nameDe : nameEn;
+        return nameDe;
     }
 }

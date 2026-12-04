@@ -2,14 +2,13 @@ package com.budgetpools.app;
 
 import android.content.ContentValues;
 import android.content.Context;
-import android.content.res.Configuration;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Local SQLite storage. No financial data leaves the device; this is the
@@ -18,7 +17,7 @@ import java.util.Locale;
 public class Db extends SQLiteOpenHelper {
 
     private static final String NAME = "budgetpools.db";
-    private static final int VERSION = 7;
+    private static final int VERSION = 9;
     private static Db instance;
 
     private final Context ctx;
@@ -51,7 +50,7 @@ public class Db extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE fixed_costs ("
                 + "_id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, amount INTEGER NOT NULL,"
                 + " pool_id INTEGER NOT NULL DEFAULT 0, auto INTEGER NOT NULL DEFAULT -1, paid_month TEXT,"
-                + " paid_entry_id INTEGER NOT NULL DEFAULT 0)");
+                + " paid_entry_id INTEGER NOT NULL DEFAULT 0, category_id INTEGER NOT NULL DEFAULT 0)");
         db.execSQL("CREATE TABLE categories ("
                 + "_id INTEGER PRIMARY KEY AUTOINCREMENT, name_de TEXT NOT NULL, name_en TEXT NOT NULL,"
                 + " preset_key TEXT, kind TEXT NOT NULL DEFAULT 'expense',"
@@ -68,67 +67,84 @@ public class Db extends SQLiteOpenHelper {
             db.execSQL("ALTER TABLE pools ADD COLUMN goal INTEGER NOT NULL DEFAULT 0");
             db.execSQL("ALTER TABLE fixed_costs ADD COLUMN paid_entry_id INTEGER NOT NULL DEFAULT 0");
         }
-        if (oldVersion < 4) {
-            db.execSQL("INSERT INTO categories (name_de, name_en, preset_key, hidden, pos)"
-                    + " SELECT 'Kleidung', 'Clothing', 'clothing', 0, 5"
-                    + " WHERE NOT EXISTS (SELECT 1 FROM categories WHERE preset_key='clothing')");
-        }
-        if (oldVersion < 5) {
-            db.execSQL("INSERT INTO categories (name_de, name_en, preset_key, hidden, pos)"
-                    + " SELECT 'Drogerie', 'Drugstore', 'drugstore', 0, 6"
-                    + " WHERE NOT EXISTS (SELECT 1 FROM categories WHERE preset_key='drugstore')");
-            db.execSQL("INSERT INTO categories (name_de, name_en, preset_key, hidden, pos)"
-                    + " SELECT 'Rücklagen', 'Reserve', 'reserve', 0, 7"
-                    + " WHERE NOT EXISTS (SELECT 1 FROM categories WHERE preset_key='reserve')");
-        }
         if (oldVersion < 6) {
             db.execSQL("ALTER TABLE categories ADD COLUMN kind TEXT NOT NULL DEFAULT 'expense'");
-            seedIncomeCategories(db);
         }
         if (oldVersion < 7) {
             db.execSQL("ALTER TABLE entries ADD COLUMN parent_id INTEGER NOT NULL DEFAULT 0");
         }
+        if (oldVersion < 9) {
+            // Fixed costs carry their own category now, so "Miete" no longer
+            // inherits whatever category its pool happened to have.
+            db.execSQL("ALTER TABLE fixed_costs ADD COLUMN category_id INTEGER NOT NULL DEFAULT 0");
+            seedAllPresets(db);
+            // The app speaks German only. Keep the column for compatibility but
+            // stop carrying a second, unused name.
+            db.execSQL("UPDATE categories SET name_en = name_de");
+            reorderPresets(db);
+            // Repair the reported misfiling: an expense of a rent pool that was
+            // stored as leisure becomes rent again. Only this exact, wrong
+            // combination is touched.
+            db.execSQL("UPDATE entries SET category_id ="
+                    + " (SELECT _id FROM categories WHERE preset_key='rent')"
+                    + " WHERE category_id = (SELECT _id FROM categories WHERE preset_key='leisure')"
+                    + " AND EXISTS (SELECT 1 FROM categories WHERE preset_key='rent')"
+                    + " AND pool_id IN (SELECT _id FROM pools WHERE LOWER(name) LIKE '%miete%'"
+                    + " OR LOWER(name) LIKE '%wohnung%')");
+            db.execSQL("UPDATE fixed_costs SET category_id ="
+                    + " (SELECT _id FROM categories WHERE preset_key='rent')"
+                    + " WHERE category_id=0 AND LOWER(name) LIKE '%miete%'"
+                    + " AND EXISTS (SELECT 1 FROM categories WHERE preset_key='rent')");
+        }
+    }
+
+    private static void seedPreset(SQLiteDatabase db, String key, String name, String kind, int pos) {
+        db.execSQL("INSERT INTO categories (name_de, name_en, preset_key, kind, hidden, pos)"
+                        + " SELECT ?, ?, ?, ?, 0, ?"
+                        + " WHERE NOT EXISTS (SELECT 1 FROM categories WHERE preset_key=?)",
+                new Object[]{name, name, key, kind, pos, key});
+    }
+
+    private static void seedAllPresets(SQLiteDatabase db) {
+        // Positions are the display order in the booking sheet: the costs of a
+        // household first, wants later. Rent used to sit far below "Freizeit",
+        // which is how a rent booking ended up looking like leisure.
+        seedPreset(db, "rent", "Miete", "expense", 0);
+        seedPreset(db, "groceries", "Lebensmittel", "expense", 1);
+        seedPreset(db, "household", "Haushalt", "expense", 2);
+        seedPreset(db, "utilities", "Strom", "expense", 3);
+        seedPreset(db, "insurance", "Versicherungen", "expense", 4);
+        seedPreset(db, "fuel", "Tanken", "expense", 5);
+        seedPreset(db, "subscriptions", "Abos", "expense", 6);
+        seedPreset(db, "leisure", "Freizeit", "expense", 7);
+        seedPreset(db, "drugstore", "Drogerie", "expense", 8);
+        seedPreset(db, "clothing", "Kleidung", "expense", 9);
+        seedPreset(db, "tobacco", "Tabak", "expense", 10);
+        seedPreset(db, "reserve", "Rücklagen", "expense", 11);
+        seedPreset(db, "salary", "Gehalt", "income", 20);
+        seedPreset(db, "side_job", "Nebenjob", "income", 21);
+        seedPreset(db, "deposit_return", "Pfand", "income", 22);
+        seedPreset(db, "refund", "Rückzahlung", "income", 23);
+        seedPreset(db, "gift", "Geschenk", "income", 24);
+    }
+
+    private static void reorderPresets(SQLiteDatabase db) {
+        String[][] order = {
+                {"rent", "0"}, {"groceries", "1"}, {"household", "2"},
+                {"utilities", "3"}, {"insurance", "4"}, {"fuel", "5"},
+                {"subscriptions", "6"}, {"leisure", "7"}, {"drugstore", "8"},
+                {"clothing", "9"}, {"tobacco", "10"}, {"reserve", "11"},
+                {"salary", "20"}, {"side_job", "21"}, {"deposit_return", "22"},
+                {"refund", "23"}, {"gift", "24"}
+        };
+        for (String[] row : order) {
+            db.execSQL("UPDATE categories SET pos=? WHERE preset_key=?",
+                    new Object[]{Integer.parseInt(row[1]), row[0]});
+        }
     }
 
     private static void seedCategories(SQLiteDatabase db) {
-        String[][] presets = {
-                {"fuel", "Tanken", "Fuel"},
-                {"groceries", "Lebensmittel", "Groceries"},
-                {"tobacco", "Tabak", "Tobacco"},
-                {"leisure", "Freizeit", "Leisure"},
-                {"subscriptions", "Abos", "Subscriptions"},
-                {"clothing", "Kleidung", "Clothing"},
-                {"drugstore", "Drogerie", "Drugstore"},
-                {"reserve", "Rücklagen", "Reserve"}
-        };
-        for (int i = 0; i < presets.length; i++) {
-            ContentValues v = new ContentValues();
-            v.put("name_de", presets[i][1]);
-            v.put("name_en", presets[i][2]);
-            v.put("preset_key", presets[i][0]);
-            v.put("kind", "expense");
-            v.put("hidden", 0);
-            v.put("pos", i);
-            db.insert("categories", null, v);
-        }
-        seedIncomeCategories(db);
-    }
-
-    private static void seedIncomeCategories(SQLiteDatabase db) {
-        String[][] incomePresets = {
-                {"salary", "Gehalt", "Salary"},
-                {"side_job", "Nebenjob", "Side job"},
-                {"deposit_return", "Pfand", "Bottle deposit"},
-                {"refund", "Rückzahlung", "Refund"},
-                {"gift", "Geschenk", "Gift"}
-        };
-        for (int i = 0; i < incomePresets.length; i++) {
-            db.execSQL("INSERT INTO categories (name_de, name_en, preset_key, kind, hidden, pos)"
-                    + " SELECT ?, ?, ?, 'income', 0, ?"
-                    + " WHERE NOT EXISTS (SELECT 1 FROM categories WHERE preset_key=?)",
-                    new Object[]{incomePresets[i][1], incomePresets[i][2], incomePresets[i][0],
-                            20 + i, incomePresets[i][0]});
-        }
+        seedAllPresets(db);
     }
 
     // ---------------------------------------------------------------- settings
@@ -166,7 +182,6 @@ public class Db extends SQLiteOpenHelper {
         put(key, Long.toString(value));
     }
 
-
     public boolean getBool(String key, boolean def) {
         String v = get(key, null);
         if (v == null) {
@@ -182,7 +197,7 @@ public class Db extends SQLiteOpenHelper {
     // ------------------------------------------------------------------- pools
 
     public List<Pool> pools() {
-        List<Pool> out = new ArrayList<>();
+        List<Pool> out = new ArrayList<Pool>();
         try (Cursor c = getReadableDatabase().rawQuery(
                 "SELECT _id, name, budget, balance, color, rollover, category_id, goal, pos"
                         + " FROM pools ORDER BY pos, _id", null)) {
@@ -227,12 +242,12 @@ public class Db extends SQLiteOpenHelper {
     private ContentValues poolValues(Pool p) {
         ContentValues v = new ContentValues();
         v.put("name", p.name);
-        v.put("budget", p.budget);
+        v.put("budget", Math.max(0L, p.budget));
         v.put("balance", p.balance);
         v.put("color", p.color);
         v.put("rollover", p.rollover);
         v.put("category_id", p.categoryId);
-        v.put("goal", p.goal);
+        v.put("goal", Math.max(0L, p.goal));
         return v;
     }
 
@@ -282,6 +297,7 @@ public class Db extends SQLiteOpenHelper {
         v.put("balance", balance);
         getWritableDatabase().update("pools", v, "_id=?", new String[]{Long.toString(id)});
     }
+
     // ----------------------------------------------------------------- entries
 
     /** Runs a group of writes as one transaction; nested addEntry calls participate. */
@@ -451,11 +467,11 @@ public class Db extends SQLiteOpenHelper {
     }
 
     public List<Tx> entries(String filter, long poolId, String monthKey, int limit, String query) {
-        List<Tx> out = new ArrayList<>();
+        List<Tx> out = new ArrayList<Tx>();
         StringBuilder sql = new StringBuilder(
                 "SELECT _id, type, amount, pool_id, dst_pool_id, category_id, note, ts, month_key, parent_id"
                         + " FROM entries WHERE 1=1");
-        List<String> args = new ArrayList<>();
+        List<String> args = new ArrayList<String>();
         if ("cash".equals(filter)) {
             // Cash children are visible here; every other filter hides them.
             sql.append(" AND (type='cash_in' OR type='cash_out')");
@@ -486,9 +502,8 @@ public class Db extends SQLiteOpenHelper {
             String like = "%" + query.trim() + "%";
             sql.append(" AND (IFNULL(note,'') LIKE ? OR CAST(amount AS TEXT) LIKE ?")
                     .append(" OR pool_id IN (SELECT _id FROM pools WHERE name LIKE ?)")
-                    .append(" OR category_id IN (SELECT _id FROM categories")
-                    .append(" WHERE name_de LIKE ? OR name_en LIKE ?)");
-            for (int i = 0; i < 5; i++) {
+                    .append(" OR category_id IN (SELECT _id FROM categories WHERE name_de LIKE ?)");
+            for (int i = 0; i < 4; i++) {
                 args.add(like);
             }
             Long parsed = null;
@@ -511,6 +526,50 @@ public class Db extends SQLiteOpenHelper {
         try (Cursor c = getReadableDatabase().rawQuery(sql.toString(), args.toArray(new String[0]))) {
             while (c.moveToNext()) {
                 out.add(readTx(c));
+            }
+        }
+        return out;
+    }
+
+    /** Last bookings of one pool, newest first, including money moved into it. */
+    public List<Tx> recentForPool(long poolId, int limit) {
+        List<Tx> out = new ArrayList<Tx>();
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT _id, type, amount, pool_id, dst_pool_id, category_id, note, ts, month_key, parent_id"
+                        + " FROM entries WHERE parent_id=0 AND (pool_id=? OR dst_pool_id=?)"
+                        + " ORDER BY ts DESC, _id DESC LIMIT ?",
+                new String[]{Long.toString(poolId), Long.toString(poolId),
+                        Integer.toString(Math.max(1, limit))})) {
+            while (c.moveToNext()) {
+                out.add(readTx(c));
+            }
+        }
+        return out;
+    }
+
+    /** Every booking for the CSV export, oldest first. */
+    public List<Tx> allEntries() {
+        List<Tx> out = new ArrayList<Tx>();
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT _id, type, amount, pool_id, dst_pool_id, category_id, note, ts, month_key, parent_id"
+                        + " FROM entries ORDER BY ts ASC, _id ASC", null)) {
+            while (c.moveToNext()) {
+                out.add(readTx(c));
+            }
+        }
+        return out;
+    }
+
+    /** Pool ids by how often they were used for an expense, most used first. */
+    public List<Long> mostUsedPools(int limit) {
+        List<Long> out = new ArrayList<Long>();
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT pool_id, COUNT(*) AS uses FROM entries"
+                        + " WHERE type='expense' AND pool_id>0 GROUP BY pool_id"
+                        + " ORDER BY uses DESC, MAX(ts) DESC LIMIT ?",
+                new String[]{Integer.toString(Math.max(1, limit))})) {
+            while (c.moveToNext()) {
+                out.add(c.getLong(0));
             }
         }
         return out;
@@ -578,11 +637,9 @@ public class Db extends SQLiteOpenHelper {
         }
         // Backfill the marker for updates from 2.1.0, where the generated income
         // entry was identified by its note instead of a dedicated setting.
-        String[] autoNotes = autoIncomeNotes(context);
         try (Cursor c = getReadableDatabase().rawQuery(
-                "SELECT 1 FROM entries WHERE type='income' AND month_key=?"
-                        + " AND note IN (?,?,?) LIMIT 1",
-                new String[]{monthKey, autoNotes[0], autoNotes[1], autoNotes[2]})) {
+                "SELECT 1 FROM entries WHERE type='income' AND month_key=? AND note=? LIMIT 1",
+                new String[]{monthKey, context.getString(R.string.auto_income_note)})) {
             if (c.moveToFirst()) {
                 Prefs.setIncomeBookedMonth(context, monthKey);
                 return booked;
@@ -591,23 +648,9 @@ public class Db extends SQLiteOpenHelper {
         return booked + planned;
     }
 
-    /** The generated-income note in every supported language, for 2.1.x backfill. */
-    private static String[] autoIncomeNotes(Context context) {
-        Locale[] locales = {Locale.GERMAN, Locale.ENGLISH, new Locale("pl")};
-        String[] notes = new String[locales.length];
-        Configuration base = new Configuration(context.getResources().getConfiguration());
-        for (int i = 0; i < locales.length; i++) {
-            Configuration config = new Configuration(base);
-            config.setLocale(locales[i]);
-            Context localized = context.createConfigurationContext(config);
-            notes[i] = localized.getString(R.string.auto_income_note);
-        }
-        return notes;
-    }
-
     /** Expenses per pool for one financial month, largest first. */
-    public java.util.LinkedHashMap<Long, Long> expensesByPool(String monthKey) {
-        java.util.LinkedHashMap<Long, Long> out = new java.util.LinkedHashMap<>();
+    public LinkedHashMap<Long, Long> expensesByPool(String monthKey) {
+        LinkedHashMap<Long, Long> out = new LinkedHashMap<Long, Long>();
         boolean hasMonth = monthKey != null && !monthKey.isEmpty();
         String sql = "SELECT pool_id, SUM(amount) FROM entries WHERE type='expense'"
                 + (hasMonth ? " AND month_key=?" : "") + " GROUP BY pool_id ORDER BY SUM(amount) DESC";
@@ -620,9 +663,35 @@ public class Db extends SQLiteOpenHelper {
         return out;
     }
 
+    /** Expenses per category for one financial month, largest first. */
+    public LinkedHashMap<Long, Long> expensesByCategory(String monthKey) {
+        LinkedHashMap<Long, Long> out = new LinkedHashMap<Long, Long>();
+        boolean hasMonth = monthKey != null && !monthKey.isEmpty();
+        String sql = "SELECT category_id, SUM(amount) FROM entries WHERE type='expense'"
+                + (hasMonth ? " AND month_key=?" : "") + " GROUP BY category_id ORDER BY SUM(amount) DESC";
+        try (Cursor c = getReadableDatabase().rawQuery(sql,
+                hasMonth ? new String[]{monthKey} : null)) {
+            while (c.moveToNext()) {
+                out.put(c.getLong(0), c.getLong(1));
+            }
+        }
+        return out;
+    }
+
+    /** Expense totals for the last months, oldest first. */
+    public long[] monthlyExpenses(int count) {
+        int n = Math.max(1, count);
+        long[] values = new long[n];
+        for (int i = 0; i < n; i++) {
+            String key = MonthEngine.keyForOffset(ctx, i - (n - 1));
+            values[i] = sumFor("expense", key);
+        }
+        return values;
+    }
+
     /** All saving entries per pool, across all months. */
-    public java.util.LinkedHashMap<Long, Long> savedByPool() {
-        java.util.LinkedHashMap<Long, Long> out = new java.util.LinkedHashMap<>();
+    public LinkedHashMap<Long, Long> savedByPool() {
+        LinkedHashMap<Long, Long> out = new LinkedHashMap<Long, Long>();
         try (Cursor c = getReadableDatabase().rawQuery(
                 "SELECT pool_id, SUM(amount) FROM entries WHERE type='saving' GROUP BY pool_id",
                 null)) {
@@ -632,26 +701,46 @@ public class Db extends SQLiteOpenHelper {
         }
         return out;
     }
+
+    /** Saved amount of one pool, without summing every pool. */
+    public long savedForPool(long poolId) {
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT SUM(amount) FROM entries WHERE type='saving' AND pool_id=?",
+                new String[]{Long.toString(poolId)})) {
+            if (c.moveToFirst()) {
+                return c.getLong(0);
+            }
+        }
+        return 0;
+    }
+
     // ------------------------------------------------------------- fixed costs
 
+    private static final String FIXED_COLUMNS =
+            "SELECT _id, name, amount, pool_id, auto, paid_month, paid_entry_id, category_id"
+                    + " FROM fixed_costs ORDER BY _id";
+
     public List<FixedCost> fixedCosts() {
-        List<FixedCost> out = new ArrayList<>();
-        try (Cursor c = getReadableDatabase().rawQuery(
-                "SELECT _id, name, amount, pool_id, auto, paid_month, paid_entry_id"
-                        + " FROM fixed_costs ORDER BY _id", null)) {
+        List<FixedCost> out = new ArrayList<FixedCost>();
+        try (Cursor c = getReadableDatabase().rawQuery(FIXED_COLUMNS, null)) {
             while (c.moveToNext()) {
-                FixedCost f = new FixedCost();
-                f.id = c.getLong(0);
-                f.name = c.getString(1);
-                f.amount = c.getLong(2);
-                f.poolId = c.getLong(3);
-                f.auto = c.getInt(4);
-                f.paidMonth = c.getString(5) == null ? "" : c.getString(5);
-                f.paidEntryId = c.getLong(6);
-                out.add(f);
+                out.add(readFixed(c));
             }
         }
         return out;
+    }
+
+    private static FixedCost readFixed(Cursor c) {
+        FixedCost f = new FixedCost();
+        f.id = c.getLong(0);
+        f.name = c.getString(1);
+        f.amount = c.getLong(2);
+        f.poolId = c.getLong(3);
+        f.auto = c.getInt(4);
+        f.paidMonth = c.getString(5) == null ? "" : c.getString(5);
+        f.paidEntryId = c.getLong(6);
+        f.categoryId = c.getLong(7);
+        return f;
     }
 
     public long insertFixed(FixedCost f) {
@@ -667,11 +756,12 @@ public class Db extends SQLiteOpenHelper {
     private ContentValues fixedValues(FixedCost f) {
         ContentValues v = new ContentValues();
         v.put("name", f.name);
-        v.put("amount", f.amount);
+        v.put("amount", Math.max(0L, f.amount));
         v.put("pool_id", f.poolId);
         v.put("auto", f.auto);
         v.put("paid_month", f.paidMonth);
         v.put("paid_entry_id", f.paidEntryId);
+        v.put("category_id", f.categoryId);
         return v;
     }
 
@@ -711,22 +801,13 @@ public class Db extends SQLiteOpenHelper {
             return null;
         }
         try (Cursor c = getReadableDatabase().rawQuery(
-                "SELECT _id, name, amount, pool_id, auto, paid_month, paid_entry_id"
-                        + " FROM fixed_costs WHERE paid_entry_id=? LIMIT 1",
+                FIXED_COLUMNS.replace("ORDER BY _id", "WHERE paid_entry_id=? LIMIT 1"),
                 new String[]{Long.toString(entryId)})) {
-            if (!c.moveToFirst()) {
-                return null;
+            if (c.moveToFirst()) {
+                return readFixed(c);
             }
-            FixedCost f = new FixedCost();
-            f.id = c.getLong(0);
-            f.name = c.getString(1);
-            f.amount = c.getLong(2);
-            f.poolId = c.getLong(3);
-            f.auto = c.getInt(4);
-            f.paidMonth = c.getString(5) == null ? "" : c.getString(5);
-            f.paidEntryId = c.getLong(6);
-            return f;
         }
+        return null;
     }
 
     // -------------------------------------------------------------- categories
@@ -736,10 +817,10 @@ public class Db extends SQLiteOpenHelper {
     }
 
     public List<Category> categories(String kind, boolean includeHidden) {
-        List<Category> out = new ArrayList<>();
+        List<Category> out = new ArrayList<Category>();
         StringBuilder sql = new StringBuilder(
                 "SELECT _id, name_de, name_en, preset_key, kind, hidden, pos FROM categories WHERE 1=1");
-        List<String> args = new ArrayList<>();
+        List<String> args = new ArrayList<String>();
         if (kind != null) {
             sql.append(" AND kind=?");
             args.add(kind);
@@ -791,7 +872,7 @@ public class Db extends SQLiteOpenHelper {
     public long insertCategory(Category cat) {
         ContentValues v = new ContentValues();
         v.put("name_de", cat.nameDe);
-        v.put("name_en", cat.nameEn);
+        v.put("name_en", cat.nameDe);
         v.put("preset_key", cat.presetKey);
         v.put("kind", cat.kind == null ? "expense" : cat.kind);
         v.put("hidden", cat.hidden ? 1 : 0);
@@ -802,7 +883,7 @@ public class Db extends SQLiteOpenHelper {
     public void updateCategory(Category cat) {
         ContentValues v = new ContentValues();
         v.put("name_de", cat.nameDe);
-        v.put("name_en", cat.nameEn);
+        v.put("name_en", cat.nameDe);
         v.put("kind", cat.kind == null ? "expense" : cat.kind);
         v.put("hidden", cat.hidden ? 1 : 0);
         getWritableDatabase().update("categories", v, "_id=?", new String[]{Long.toString(cat.id)});
@@ -815,9 +896,10 @@ public class Db extends SQLiteOpenHelper {
             ContentValues v = new ContentValues();
             v.put("category_id", 0);
             db.update("entries", v, "category_id=?", new String[]{Long.toString(id)});
-            // Pools may use the category as their default; do not leave a
-            // dangling reference that would make the pool unopenable.
+            // Pools and fixed costs may use the category as their default; do not
+            // leave a dangling reference that would make them unopenable.
             db.update("pools", v, "category_id=?", new String[]{Long.toString(id)});
+            db.update("fixed_costs", v, "category_id=?", new String[]{Long.toString(id)});
             db.delete("categories", "_id=?", new String[]{Long.toString(id)});
             db.setTransactionSuccessful();
         } finally {
@@ -845,6 +927,7 @@ public class Db extends SQLiteOpenHelper {
             db.delete("fixed_costs", null, null);
             db.delete("categories", "preset_key IS NULL", null);
             db.execSQL("UPDATE categories SET hidden=0");
+            db.execSQL("UPDATE categories SET name_en = name_de");
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();

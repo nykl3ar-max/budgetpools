@@ -26,8 +26,6 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 
-import java.util.Locale;
-
 /** The component set every screen is built from. */
 public class Comp {
 
@@ -46,7 +44,7 @@ public class Comp {
         return l;
     }
 
-    /** A page that scrolls, with the app's 16 dp gutter and 8 dp rhythm. */
+    /** A page that scrolls, with the app's 16 dp gutter and 6 dp rhythm. */
     public static ScrollView page(Context c, LinearLayout col) {
         ScrollView scroll = new ScrollView(c);
         scroll.setBackgroundColor(Theme.bg);
@@ -54,7 +52,7 @@ public class Comp {
         scroll.setClipToPadding(false);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        col.setPadding(Theme.dp(c, 16), Theme.dp(c, 24), Theme.dp(c, 16), Theme.dp(c, 32));
+        col.setPadding(Theme.dp(c, 16), Theme.dp(c, 18), Theme.dp(c, 16), Theme.dp(c, 26));
         scroll.addView(col);
         return scroll;
     }
@@ -73,6 +71,15 @@ public class Comp {
         return v;
     }
 
+    /** A hairline that fills the space it is given. */
+    public static View rule(Context c, int color) {
+        View v = new View(c);
+        v.setBackgroundColor(color);
+        v.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Theme.dp(c, 1))));
+        return v;
+    }
+
     // -------------------------------------------------------------------- text
 
     public static TextView text(Context c, String value, float size, int color, boolean bold) {
@@ -80,18 +87,19 @@ public class Comp {
         t.setText(value);
         t.setTextSize(size);
         t.setTextColor(color);
-        // A medium cuts give the interface a calmer, more editorial hierarchy
-        // than the platform's default bold.
-        t.setTypeface(Typeface.create(bold ? "sans-serif-medium" : "sans-serif",
-                Typeface.NORMAL));
+        t.setTypeface(bold ? Theme.medium() : Theme.sans());
         t.setIncludeFontPadding(false);
         return t;
     }
 
-    /** Sans-serif display for screen titles and the largest money figures. */
+    /** Serif display for screen titles, section leads and the money figures. */
     public static TextView display(Context c, String value, float size, int color) {
-        TextView t = text(c, value, size, color, false);
-        t.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        TextView t = new TextView(c);
+        t.setText(value);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        t.setTypeface(Theme.serif());
+        t.setIncludeFontPadding(false);
         Theme.tabular(t);
         return t;
     }
@@ -100,7 +108,7 @@ public class Comp {
         TextView t = display(c, value, Theme.T_TITLE, Theme.text);
         // One line; it shrinks to fit and truncates only when even the smallest
         // step cannot hold the word (a doubled text size next to a header action).
-        oneLine(t, 18, Theme.T_TITLE);
+        oneLine(t, 17, Theme.T_TITLE);
         return t;
     }
 
@@ -129,7 +137,7 @@ public class Comp {
     public static LinearLayout header(Context c, String value, String action,
                                       View.OnClickListener click) {
         LinearLayout r = row(c);
-        r.setMinimumHeight(Theme.dp(c, 48));
+        r.setMinimumHeight(Theme.dp(c, 46));
         TextView t = title(c, value);
         t.setPadding(0, 0, Theme.dp(c, 12), 0);
         r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -149,7 +157,10 @@ public class Comp {
     }
 
     public static TextView money(Context c, String value, float size, int color, boolean bold) {
-        TextView t = text(c, value, size, color, bold);
+        TextView t = display(c, value, size, color);
+        if (bold) {
+            t.setTypeface(Typeface.create("serif", Typeface.BOLD));
+        }
         Theme.tabular(t);
         return t;
     }
@@ -162,7 +173,7 @@ public class Comp {
         l.setEllipsize(TextUtils.TruncateAt.END);
         box.addView(l);
         TextView v = display(c, value, Theme.T_HEADING, color);
-        v.setPadding(0, Theme.dp(c, 4), Theme.dp(c, 4), 0);
+        v.setPadding(0, Theme.dp(c, 3), Theme.dp(c, 4), 0);
         // Shrink before truncating, and keep the currency symbol when it has to.
         oneLine(v, 12, Theme.T_HEADING);
         box.addView(v);
@@ -171,14 +182,14 @@ public class Comp {
 
     public static TextView label(Context c, String value) {
         TextView t = text(c, value, Theme.T_LABEL, Theme.muted, false);
-        t.setPadding(0, Theme.dp(c, 16), 0, Theme.dp(c, 8));
+        t.setPadding(0, Theme.dp(c, 14), 0, Theme.dp(c, 6));
         return t;
     }
 
     /** A label with the same rhythm plus a visible required marker. */
     public static LinearLayout requiredLabel(Context c, String value) {
         LinearLayout row = row(c);
-        row.setPadding(0, Theme.dp(c, 18), 0, Theme.dp(c, 8));
+        row.setPadding(0, Theme.dp(c, 16), 0, Theme.dp(c, 6));
         row.addView(text(c, value, Theme.T_LABEL, Theme.muted, false));
         TextView mark = text(c, "*", Theme.T_META, Theme.action, true);
         mark.setPadding(Theme.dp(c, 3), 0, 0, 0);
@@ -192,7 +203,7 @@ public class Comp {
     public static LinearLayout card(Context c) {
         LinearLayout l = col(c);
         l.setBackground(shape(c, Theme.surface, Theme.RADIUS_CARD, Theme.lineSoft));
-        l.setPadding(Theme.dp(c, 16), Theme.dp(c, 16), Theme.dp(c, 16), Theme.dp(c, 16));
+        l.setPadding(Theme.dp(c, 14), Theme.dp(c, 14), Theme.dp(c, 14), Theme.dp(c, 14));
         return l;
     }
 
@@ -223,8 +234,8 @@ public class Comp {
         TextView t = text(c, value, Theme.T_BODY, Theme.onAction, true);
         t.setGravity(Gravity.CENTER);
         t.setBackground(shape(c, Theme.accent, Theme.RADIUS_CONTROL, null));
-        t.setMinHeight(Theme.dp(c, 52));
-        t.setPadding(Theme.dp(c, 24), Theme.dp(c, 14), Theme.dp(c, 24), Theme.dp(c, 14));
+        t.setMinHeight(Theme.dp(c, 50));
+        t.setPadding(Theme.dp(c, 24), Theme.dp(c, 13), Theme.dp(c, 24), Theme.dp(c, 13));
         t.setClickable(true);
         t.setOnClickListener(click);
         press(t);
@@ -235,8 +246,8 @@ public class Comp {
         TextView t = text(c, value, Theme.T_CONTROL, Theme.text, true);
         t.setGravity(Gravity.CENTER);
         t.setBackground(shape(c, Theme.raised, Theme.RADIUS_CONTROL, Theme.line));
-        t.setMinHeight(Theme.dp(c, 48));
-        t.setPadding(Theme.dp(c, 16), Theme.dp(c, 12), Theme.dp(c, 16), Theme.dp(c, 12));
+        t.setMinHeight(Theme.dp(c, 46));
+        t.setPadding(Theme.dp(c, 16), Theme.dp(c, 11), Theme.dp(c, 16), Theme.dp(c, 11));
         t.setClickable(true);
         t.setOnClickListener(click);
         press(t);
@@ -262,8 +273,8 @@ public class Comp {
         t.setSelected(active);
         t.setBackground(shape(c, active ? Theme.accent : Theme.raised,
                 Theme.RADIUS_CHIP, active ? null : Theme.line));
-        t.setMinHeight(Theme.dp(c, 48));
-        t.setPadding(Theme.dp(c, 14), Theme.dp(c, 10), Theme.dp(c, 14), Theme.dp(c, 10));
+        t.setMinHeight(Theme.dp(c, 46));
+        t.setPadding(Theme.dp(c, 13), Theme.dp(c, 9), Theme.dp(c, 13), Theme.dp(c, 9));
         if (click != null) {
             t.setClickable(true);
             t.setOnClickListener(click);
@@ -293,6 +304,7 @@ public class Comp {
 
         private final TextView[] views;
         private int selected;
+        private int accentColor;
 
         public Segment(Context c, String[] options, int selected, final OnSelect callback) {
             super(c);
@@ -302,14 +314,15 @@ public class Comp {
                     Theme.RADIUS_CONTROL, Theme.line));
             setPadding(Theme.dp(c, 3), Theme.dp(c, 3), Theme.dp(c, 3), Theme.dp(c, 3));
             this.selected = selected;
+            this.accentColor = Theme.accent;
             views = new TextView[options.length];
             for (int i = 0; i < options.length; i++) {
                 final int index = i;
-                float optionSize = options.length > 3 ? 13f : 14f;
+                float optionSize = options.length > 3 ? 12.5f : 13f;
                 TextView option = text(c, options[i], optionSize, Theme.muted, false);
                 option.setGravity(Gravity.CENTER);
-                option.setMinHeight(Theme.dp(c, 48));
-                option.setPadding(0, Theme.dp(c, 10), 0, Theme.dp(c, 10));
+                option.setMinHeight(Theme.dp(c, 44));
+                option.setPadding(0, Theme.dp(c, 9), 0, Theme.dp(c, 9));
                 oneLine(option, 10, optionSize);
                 option.setClickable(callback != null);
                 if (callback != null) {
@@ -328,6 +341,12 @@ public class Comp {
             style();
         }
 
+        /** Lets a screen tint the selected pill without changing the component. */
+        public void setAccent(int color) {
+            accentColor = color;
+            style();
+        }
+
         public void setSelected(int index) {
             selected = Math.max(0, Math.min(views.length - 1, index));
             style();
@@ -337,11 +356,10 @@ public class Comp {
             for (int i = 0; i < views.length; i++) {
                 boolean active = i == selected;
                 views[i].setSelected(active);
-                views[i].setTextColor(active ? Theme.onAccent : Theme.muted);
-                views[i].setTypeface(Typeface.create(active
-                        ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
+                views[i].setTextColor(active ? Theme.onAction : Theme.muted);
+                views[i].setTypeface(active ? Theme.medium() : Theme.sans());
                 views[i].setBackground(active
-                        ? shape(getContext(), Theme.accent, Theme.RADIUS_CONTROL, null) : null);
+                        ? shape(getContext(), accentColor, Theme.RADIUS_CONTROL, null) : null);
             }
         }
     }
@@ -357,25 +375,48 @@ public class Comp {
         e.setSingleLine(true);
         e.setTextColor(Theme.text);
         e.setHintTextColor(Theme.faint);
-        e.setBackground(shape(c, Theme.raised, Theme.RADIUS_CONTROL, Theme.line));
-        e.setPadding(Theme.dp(c, 16), Theme.dp(c, 14), Theme.dp(c, 16), Theme.dp(c, 14));
+        e.setBackground(shape(c, Theme.raised, Theme.RADIUS_CHIP, Theme.line));
+        e.setPadding(Theme.dp(c, 14), Theme.dp(c, 12), Theme.dp(c, 14), Theme.dp(c, 12));
         e.setSelectAllOnFocus(true);
         return e;
     }
 
     public static EditText amount(Context c, String value) {
-        return field(c, value, "0,00",
+        EditText e = field(c, value, "0,00",
                 InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        formatOnBlur(e);
+        return e;
     }
 
-    /** Banking-style amount input: centred, large, tabular, no box. */
+    /** "900" becomes "900,00" once the field is left, like a printed form. */
+    static void formatOnBlur(final EditText e) {
+        e.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override
+            public void onFocusChange(View v, boolean hasFocus) {
+                if (hasFocus) {
+                    return;
+                }
+                String raw = e.getText().toString().trim();
+                if (raw.isEmpty() || raw.endsWith(",")) {
+                    return;
+                }
+                try {
+                    e.setText(Money.plain(Money.parse(raw)));
+                } catch (Exception ignored) {
+                    // Leave what was typed; the save step reports the error.
+                }
+            }
+        });
+    }
+
+    /** Banking-style amount input: centred, large, serif, no box. */
     public static EditText amountCenter(Context c, String value) {
         EditText e = new EditText(c);
         e.setText(value == null ? "" : value);
         e.setHint("0");
         e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         e.setTextSize(Theme.T_FIGURE);
-        e.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        e.setTypeface(Theme.serif());
         Theme.tabular(e);
         e.setTextColor(Theme.text);
         e.setHintTextColor(Theme.alpha(Theme.text, 0.25f));
@@ -383,11 +424,12 @@ public class Comp {
         e.setGravity(Gravity.CENTER);
         e.setSingleLine(true);
         e.setSelectAllOnFocus(true);
-        e.setPadding(0, Theme.dp(c, 8), 0, Theme.dp(c, 8));
+        e.setPadding(0, Theme.dp(c, 6), 0, Theme.dp(c, 6));
         e.setMinWidth(0);
         e.setMinimumWidth(0);
         e.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        formatOnBlur(e);
         return e;
     }
 
@@ -396,8 +438,8 @@ public class Comp {
     public static LinearLayout setting(Context c, String title, String value,
                                        View.OnClickListener click) {
         LinearLayout r = row(c);
-        r.setMinimumHeight(Theme.dp(c, 56));
-        r.setPadding(Theme.dp(c, 16), Theme.dp(c, 14), Theme.dp(c, 12), Theme.dp(c, 14));
+        r.setMinimumHeight(Theme.dp(c, 54));
+        r.setPadding(Theme.dp(c, 14), Theme.dp(c, 12), Theme.dp(c, 10), Theme.dp(c, 12));
         r.addView(text(c, title, Theme.T_BODY, Theme.text, false),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (value != null && !value.isEmpty()) {
@@ -428,12 +470,12 @@ public class Comp {
     public static LinearLayout settingNote(Context c, String title, String note,
                                            View.OnClickListener click) {
         LinearLayout r = row(c);
-        r.setMinimumHeight(Theme.dp(c, 56));
-        r.setPadding(Theme.dp(c, 16), Theme.dp(c, 14), Theme.dp(c, 12), Theme.dp(c, 14));
+        r.setMinimumHeight(Theme.dp(c, 54));
+        r.setPadding(Theme.dp(c, 14), Theme.dp(c, 12), Theme.dp(c, 10), Theme.dp(c, 12));
         LinearLayout texts = col(c);
         texts.addView(text(c, title, Theme.T_BODY, Theme.text, false));
         TextView n = muted(c, note, Theme.T_META);
-        n.setPadding(0, Theme.dp(c, 4), 0, 0);
+        n.setPadding(0, Theme.dp(c, 3), 0, 0);
         texts.addView(n);
         r.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         r.addView(chevron(c));
@@ -447,7 +489,7 @@ public class Comp {
     public static LinearLayout settingFlat(Context c, String title, String value,
                                            View.OnClickListener click) {
         LinearLayout row = setting(c, title, value, click);
-        row.setPadding(0, Theme.dp(c, 14), 0, Theme.dp(c, 14));
+        row.setPadding(0, Theme.dp(c, 12), 0, Theme.dp(c, 12));
         return row;
     }
 
@@ -455,7 +497,7 @@ public class Comp {
                                       boolean checked,
                                       CompoundButton.OnCheckedChangeListener listener) {
         LinearLayout box = col(c);
-        box.setPadding(Theme.dp(c, 16), Theme.dp(c, 12), Theme.dp(c, 12), Theme.dp(c, 12));
+        box.setPadding(Theme.dp(c, 14), Theme.dp(c, 10), Theme.dp(c, 10), Theme.dp(c, 10));
         LinearLayout top = row(c);
         top.addView(text(c, title, Theme.T_BODY, Theme.text, false),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -463,7 +505,7 @@ public class Comp {
         box.addView(top);
         if (description != null && !description.isEmpty()) {
             TextView d = muted(c, description, Theme.T_META);
-            d.setPadding(0, Theme.dp(c, 4), Theme.dp(c, 12), 0);
+            d.setPadding(0, Theme.dp(c, 3), Theme.dp(c, 12), 0);
             box.addView(d);
         }
         return box;
@@ -485,15 +527,30 @@ public class Comp {
         return toggle;
     }
 
+    /**
+     * A section lead: label, then a hairline to the edge, then the action.
+     * Replaces the separate section heading and keeps one rule for all screens.
+     */
     public static LinearLayout sectionHeader(Context c, String title, String action,
                                              View.OnClickListener click) {
         LinearLayout r = row(c);
-        r.addView(section(c, title),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        r.setPadding(0, Theme.dp(c, 22), 0, Theme.dp(c, 6));
+        TextView label = section(c, title);
+        label.setSingleLine(true);
+        r.addView(label, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        View line = new View(c);
+        line.setBackgroundColor(Theme.lineSoft);
+        LinearLayout.LayoutParams lineParams = new LinearLayout.LayoutParams(
+                0, Math.max(1, Theme.dp(c, 1)), 1f);
+        lineParams.leftMargin = Theme.dp(c, 10);
+        lineParams.rightMargin = Theme.dp(c, 10);
+        r.addView(line, lineParams);
         if (action != null && click != null) {
-            r.addView(link(c, action, Theme.action, click));
+            TextView a = link(c, action, Theme.action, click);
+            a.setPadding(Theme.dp(c, 4), 0, 0, Theme.dp(c, 4));
+            r.addView(a);
         }
-        r.setPadding(0, Theme.dp(c, 32), 0, Theme.dp(c, 8));
         return r;
     }
 
@@ -511,7 +568,7 @@ public class Comp {
                                      String action, View.OnClickListener click) {
         LinearLayout box = card(c);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.setPadding(Theme.dp(c, 24), Theme.dp(c, 24), Theme.dp(c, 24), Theme.dp(c, 24));
+        box.setPadding(Theme.dp(c, 20), Theme.dp(c, 20), Theme.dp(c, 20), Theme.dp(c, 20));
         TextView head = display(c, title, Theme.T_HEADING, Theme.text);
         head.setGravity(Gravity.CENTER);
         box.addView(head);
@@ -525,7 +582,7 @@ public class Comp {
             TextView button = secondary(c, action, click);
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            p.topMargin = Theme.dp(c, 20);
+            p.topMargin = Theme.dp(c, 16);
             box.addView(button, p);
         }
         return box;
@@ -569,6 +626,33 @@ public class Comp {
         haptic(box);
         if (after != null) {
             box.postDelayed(after, 140);
+        }
+    }
+
+    /** Fade and lift a block in; delay keeps a short list from arriving at once. */
+    public static void reveal(View v, int delayMs) {
+        v.setAlpha(0f);
+        v.setTranslationY(Theme.dp(v.getContext(), 6));
+        v.animate().alpha(1f).translationY(0f)
+                .setStartDelay(delayMs)
+                .setDuration(220)
+                .setInterpolator(new DecelerateInterpolator())
+                .start();
+    }
+
+    /** Reveal a whole block and its direct children, staggered by 35 ms. */
+    public static void revealList(final ViewGroup group) {
+        group.setAlpha(0f);
+        group.animate().alpha(1f).setDuration(160).start();
+        for (int i = 0; i < group.getChildCount(); i++) {
+            final View child = group.getChildAt(i);
+            child.setAlpha(0f);
+            child.setTranslationY(Theme.dp(group.getContext(), 5));
+            child.animate().alpha(1f).translationY(0f)
+                    .setStartDelay(40L + i * 35L)
+                    .setDuration(200)
+                    .setInterpolator(new DecelerateInterpolator())
+                    .start();
         }
     }
 
@@ -652,7 +736,7 @@ public class Comp {
 
         @Override
         protected void onDraw(Canvas canvas) {
-            float radius = 0f;
+            float radius = Theme.dp(getContext(), 1.5f);
             rect.set(0, 0, getWidth(), getHeight());
             paint.setColor(track);
             canvas.drawRoundRect(rect, radius, radius, paint);
@@ -664,5 +748,4 @@ public class Comp {
             canvas.drawRoundRect(rect, radius, radius, paint);
         }
     }
-
 }

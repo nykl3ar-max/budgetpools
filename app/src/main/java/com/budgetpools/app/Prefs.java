@@ -2,14 +2,9 @@ package com.budgetpools.app;
 
 import android.content.Context;
 
-import java.util.Locale;
-
 /** Typed access to the settings table. */
 public class Prefs {
 
-    public static final String LANG = "lang";
-    public static final String CURRENCY = "currency";
-    public static final String CURRENCY_NOTICE = "currency_notice";
     public static final String NAME = "name";
     public static final String THEME = "theme";
     public static final String MONTH_START = "month_start";
@@ -28,45 +23,6 @@ public class Prefs {
     public static final String UPDATE_NOTIFIED_VERSION = "update_notified_version";
     public static final String UPDATE_INTENT_TOKEN = "update_intent_token";
     public static final String CASH_ENABLED = "cash_enabled";
-
-    /** The app always starts in German, independent of the system language. */
-    public static String lang(Context c) {
-        String v = Db.get(c).get(LANG, null);
-        if (v == null || v.isEmpty()) {
-            return "de";
-        }
-        return v;
-    }
-    public static void setLang(Context c, String code) {
-        Db.get(c).put(LANG, code);
-    }
-    public static String currency(Context c) {
-        return Db.get(c).get(CURRENCY, "EUR");
-    }
-
-    public static void setCurrency(Context c, String code) {
-        boolean supported = Money.isSupported(code);
-        Db.get(c).put(CURRENCY, supported ? code : "EUR");
-        // An explicit supported choice supersedes a pending migration notice.
-        if (supported) {
-            clearCurrencyNotice(c);
-        }
-    }
-
-    /** A retired currency code waiting to be disclosed after startup. */
-    public static String currencyNotice(Context c) {
-        return Db.get(c).get(CURRENCY_NOTICE, "");
-    }
-
-    public static void setCurrencyNotice(Context c, String code) {
-        if (code != null && !code.isEmpty()) {
-            Db.get(c).put(CURRENCY_NOTICE, code);
-        }
-    }
-
-    public static void clearCurrencyNotice(Context c) {
-        Db.get(c).put(CURRENCY_NOTICE, "");
-    }
 
     public static String name(Context c) {
         return Db.get(c).get(NAME, "");

@@ -10,7 +10,9 @@ Ein einfacher Budgetplaner für Android. Du verteilst dein Monatsgeld auf Pools 
 - Ausgaben, Einnahmen, Sparen, Umbuchungen und Bargeld
 - Sparziele für Pools festlegen und den Fortschritt direkt auf der Startseite sehen
 - Buchungen, Suche und Auswertung
-- Deutsch, Englisch und Polnisch
+- Verlauf der letzten sechs Monate und Auswertung nach Kategorie
+- Schnellbuchung für die häufigsten Pools, CSV-Export für Tabellen
+- Deutsch, Beträge immer in Euro
 - Optionale Erinnerungen und App-Sperre
 
 ## Datenschutz

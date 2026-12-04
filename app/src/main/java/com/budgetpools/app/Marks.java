@@ -8,21 +8,21 @@ public class Marks {
         if (key == null) {
             return Theme.poolColors(0);
         }
-        if ("fuel".equals(key) || "side_job".equals(key)) {
+        if ("fuel".equals(key) || "side_job".equals(key) || "utilities".equals(key)) {
             return Theme.poolColors(0);
         }
         if ("groceries".equals(key) || "salary".equals(key)
                 || "drugstore".equals(key)) {
             return Theme.poolColors(1);
         }
-        if ("leisure".equals(key)) {
+        if ("leisure".equals(key) || "household".equals(key)) {
             return Theme.poolColors(2);
         }
-        if ("clothing".equals(key) || "gift".equals(key)) {
+        if ("clothing".equals(key) || "gift".equals(key) || "insurance".equals(key)) {
             return Theme.poolColors(3);
         }
         if ("tobacco".equals(key) || "refund".equals(key)
-                || "reserve".equals(key)) {
+                || "reserve".equals(key) || "rent".equals(key)) {
             return Theme.poolColors(4);
         }
         return Theme.poolColors(5);

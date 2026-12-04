@@ -10,9 +10,10 @@ android {
         applicationId "com.budgetpools.app"
         minSdk 24
         targetSdk 34
-        versionCode 25
-        versionName "2.4.0"
-        resourceConfigurations += ["en", "de", "pl"]
+        versionCode 26
+        versionName "1.2"
+        // Budgetpools is intentionally a German, euro-only app.
+        resourceConfigurations += ["de"]
     }
 
     signingConfigs {

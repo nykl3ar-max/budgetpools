@@ -6,11 +6,13 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CompoundButton;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 /** Settings in clear, everyday groups. */
 public class SettingsPage {
+
+    /** Guards the one reset question against a second tap or a rebuilt page. */
+    private static boolean resetPromptOpen;
 
     static View build(final MainActivity a) {
         LinearLayout col = Comp.col(a);
@@ -20,17 +22,6 @@ public class SettingsPage {
         col.addView(Comp.sectionHeader(a, a.getString(R.string.settings_general), null, null));
         LinearLayout general = rows(a);
 
-        String langValue = "de".equals(Prefs.lang(a)) ? "Deutsch"
-                : "pl".equals(Prefs.lang(a)) ? "Polski" : "English";
-        general.addView(Comp.setting(a, a.getString(R.string.settings_language), langValue,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        Sheets.language(a);
-                    }
-                }));
-        general.addView(Comp.divider(a));
-
         String nameValue = Prefs.name(a).trim().isEmpty()
                 ? a.getString(R.string.settings_name_none) : Prefs.name(a).trim();
         general.addView(Comp.setting(a, a.getString(R.string.settings_name), nameValue,
@@ -38,16 +29,6 @@ public class SettingsPage {
                     @Override
                     public void onClick(View v) {
                         Sheets.name(a);
-                    }
-                }));
-        general.addView(Comp.divider(a));
-
-        general.addView(Comp.setting(a, a.getString(R.string.settings_currency),
-                Money.code() + "  " + Money.symbol(Money.code()),
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        Sheets.currency(a);
                     }
                 }));
         general.addView(Comp.divider(a));
@@ -180,6 +161,20 @@ public class SettingsPage {
                 }));
         col.addView(reminders);
 
+        // ---------------------------------------------------------------- data
+        col.addView(Comp.sectionHeader(a, a.getString(R.string.settings_data), null, null));
+        LinearLayout data = rows(a);
+        data.addView(Comp.settingNote(a, a.getString(R.string.export_title),
+                a.getString(R.string.export_desc), new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        Export.share(a);
+                    }
+                }));
+        data.addView(Comp.divider(a));
+        data.addView(resetRow(a));
+        col.addView(data);
+
         // ------------------------------------------------------------- updates
         col.addView(Comp.sectionHeader(a, a.getString(R.string.settings_updates), null, null));
         LinearLayout updates = rows(a);
@@ -202,12 +197,6 @@ public class SettingsPage {
         updates.addView(Comp.setting(a, a.getString(R.string.settings_version),
                 "v" + BuildConfig.VERSION_NAME, null));
         col.addView(updates);
-
-        // ---------------------------------------------------------------- data
-        col.addView(Comp.sectionHeader(a, a.getString(R.string.settings_data), null, null));
-        LinearLayout data = rows(a);
-        data.addView(resetRow(a));
-        col.addView(data);
 
         return Comp.page(a, col);
     }
@@ -259,8 +248,9 @@ public class SettingsPage {
 
     private static View resetRow(final MainActivity a) {
         LinearLayout row = Comp.col(a);
-        row.setPadding(Theme.dp(a, 16), Theme.dp(a, 12), Theme.dp(a, 12), Theme.dp(a, 12));
-        row.addView(Comp.text(a, a.getString(R.string.settings_reset), Theme.T_BODY, Theme.danger, false));
+        row.setPadding(Theme.dp(a, 14), Theme.dp(a, 10), Theme.dp(a, 10), Theme.dp(a, 10));
+        row.addView(Comp.text(a, a.getString(R.string.settings_reset), Theme.T_BODY,
+                Theme.danger, false));
         TextView desc = Comp.muted(a, a.getString(R.string.settings_reset_desc), Theme.T_META);
         desc.setPadding(0, Theme.dp(a, 3), 0, 0);
         row.addView(desc);
@@ -288,20 +278,27 @@ public class SettingsPage {
         return a.getString(R.string.update_never);
     }
 
+    /**
+     * Exactly one question. A second tap while the sheet is open does nothing,
+     * and the flag is cleared with the sheet, not with the destructive action.
+     */
     private static void confirmReset(final MainActivity a) {
-        Dlg.confirm(a, a.getString(R.string.reset_title), a.getString(R.string.reset_body),
+        if (resetPromptOpen) {
+            return;
+        }
+        resetPromptOpen = true;
+        Dlg.confirmWithDismiss(a, a.getString(R.string.reset_title),
+                a.getString(R.string.reset_body),
                 a.getString(R.string.reset_confirm), new Dlg.Action() {
                     @Override
                     public void run() {
-                        Dlg.confirm(a, a.getString(R.string.reset_title),
-                                a.getString(R.string.reset_second),
-                                a.getString(R.string.reset_confirm), new Dlg.Action() {
-                                    @Override
-                                    public void run() {
-                                        a.db.resetFinancialData();
-                                        a.restartFresh();
-                                    }
-                                });
+                        a.db.resetFinancialData();
+                        a.restartFresh();
+                    }
+                }, new Runnable() {
+                    @Override
+                    public void run() {
+                        resetPromptOpen = false;
                     }
                 });
     }

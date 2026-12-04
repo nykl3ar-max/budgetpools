@@ -5,14 +5,13 @@ import android.content.Context;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
-import java.util.List;
 import java.util.Locale;
 
 /** Financial month calculation, month rollover and automatic booking of income and fixed costs. */
 public class MonthEngine {
 
     public static Calendar startOf(long ts, int startDay) {
-        Calendar cal = Calendar.getInstance();
+        Calendar cal = Calendar.getInstance(Locale.GERMANY);
         cal.setTimeInMillis(ts);
         int day = startDay;
         int max = cal.getActualMaximum(Calendar.DAY_OF_MONTH);
@@ -32,7 +31,8 @@ public class MonthEngine {
 
     public static String key(long ts, int startDay) {
         Calendar cal = startOf(ts, startDay);
-        return String.format(Locale.US, "%04d-%02d", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1);
+        return String.format(Locale.GERMANY, "%04d-%02d",
+                cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1);
     }
 
     public static String currentKey(Context c) {
@@ -43,35 +43,29 @@ public class MonthEngine {
     public static String keyForOffset(Context c, int offset) {
         Calendar cal = startOf(System.currentTimeMillis(), Prefs.monthStart(c));
         cal.add(Calendar.MONTH, offset);
-        return String.format(Locale.US, "%04d-%02d",
+        return String.format(Locale.GERMANY, "%04d-%02d",
                 cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1);
     }
 
     public static String labelForOffset(Context c, int offset) {
         Calendar cal = startOf(System.currentTimeMillis(), Prefs.monthStart(c));
         cal.add(Calendar.MONTH, offset);
-        Locale locale = c.getResources().getConfiguration().getLocales().get(0);
-        if (locale == null) {
-            locale = Locale.getDefault();
-        }
-        SimpleDateFormat format = new SimpleDateFormat("LLLL yyyy", locale);
-        String text = format.format(new Date(cal.getTimeInMillis()));
+        return format(cal);
+    }
+
+    public static String label(Context c) {
+        return format(startOf(System.currentTimeMillis(), Prefs.monthStart(c)));
+    }
+
+    private static String format(Calendar cal) {
+        SimpleDateFormat formatter = new SimpleDateFormat("LLLL yyyy", Locale.GERMANY);
+        String text = formatter.format(new Date(cal.getTimeInMillis()));
         if (!text.isEmpty()) {
-            text = text.substring(0, 1).toUpperCase(locale) + text.substring(1);
+            text = text.substring(0, 1).toUpperCase(Locale.GERMANY) + text.substring(1);
         }
         return text;
     }
 
-    public static String label(Context c) {
-        Calendar cal = startOf(System.currentTimeMillis(), Prefs.monthStart(c));
-        Locale locale = c.getResources().getConfiguration().getLocales().get(0);
-        SimpleDateFormat f = new SimpleDateFormat("LLLL yyyy", locale == null ? Locale.getDefault() : locale);
-        String text = f.format(new Date(cal.getTimeInMillis()));
-        if (!text.isEmpty()) {
-            text = text.substring(0, 1).toUpperCase(locale == null ? Locale.getDefault() : locale) + text.substring(1);
-        }
-        return text;
-    }
     /** Days left in the current financial month, at least one. */
     public static int remainingDays(Context c) {
         Calendar start = startOf(System.currentTimeMillis(), Prefs.monthStart(c));
@@ -113,6 +107,11 @@ public class MonthEngine {
                     boolean carry = p.rollover == 1 || (p.rollover == -1 && globalRollover);
                     if (!carry) {
                         db.setPoolBalance(p.id, p.budget);
+                    } else if (p.budget > 0) {
+                        // "Keep the rest" means the rest plus the new month's
+                        // budget. Keeping only the rest silently dropped the
+                        // budget for every following month.
+                        db.setPoolBalance(p.id, p.balance + p.budget);
                     }
                 }
                 long now = System.currentTimeMillis();
@@ -137,10 +136,8 @@ public class MonthEngine {
                     // Fixed costs without a pool are covered by the free buffer,
                     // so they never produce a pool expense (counted twice).
                     if (f.poolId > 0) {
-                        Pool pool = db.pool(f.poolId);
-                        long categoryId = pool == null ? 0 : pool.categoryId;
                         entryId = db.addEntry("expense", f.amount, f.poolId, 0,
-                                categoryId,
+                                Categories.forFixed(db, f),
                                 c.getString(R.string.auto_fixed_note, f.name), monthStart);
                     }
                     db.markFixedPaid(f.id, current, entryId);

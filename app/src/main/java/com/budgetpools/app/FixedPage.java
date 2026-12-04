@@ -242,10 +242,8 @@ public class FixedPage {
             public void run() {
                 long entryId = 0;
                 if (f.poolId > 0) {
-                    Pool pool = a.db.pool(f.poolId);
-                    long categoryId = pool == null ? 0 : pool.categoryId;
                     entryId = a.db.addEntry("expense", f.amount, f.poolId, 0,
-                            categoryId,
+                            Categories.forFixed(a.db, f),
                             a.getString(R.string.auto_fixed_note, f.name), now);
                 }
                 a.db.markFixedPaid(f.id, monthKey, entryId);
@@ -309,10 +307,8 @@ public class FixedPage {
                     }
                     long entryId = 0;
                     if (f.poolId > 0) {
-                        Pool pool = a.db.pool(f.poolId);
-                        long categoryId = pool == null ? 0 : pool.categoryId;
                         entryId = a.db.addEntry("expense", f.amount, f.poolId, 0,
-                                categoryId,
+                                Categories.forFixed(a.db, f),
                                 a.getString(R.string.auto_fixed_note, f.name), now);
                     }
                     a.db.markFixedPaid(f.id, monthKey, entryId);

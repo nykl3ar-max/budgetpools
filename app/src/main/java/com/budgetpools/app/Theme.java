@@ -1,13 +1,14 @@
 package com.budgetpools.app;
 
 import android.content.Context;
+import android.graphics.Typeface;
 import android.util.TypedValue;
 import android.widget.TextView;
 
 /**
- * Calm finance UI: neutral surfaces, one blue accent for primary actions and
- * selection, status colours only for status, and tabular figures. Every screen
- * reads its colours from here.
+ * The app's one design system: warm paper, a single petrol accent, serif
+ * figures for money and headings, sans for everything you operate. Colours,
+ * radii and the two theme modes are the app's identity and live only here.
  */
 public class Theme {
 
@@ -37,16 +38,40 @@ public class Theme {
     public static final float RADIUS_CHIP = 8f;
 
     /**
-     * One type scale for the whole app: seven steps, no half sizes.
-     * 11 label · 12 meta · 14 control · 16 body · 20 heading · 28 title · 40 figure
+     * One type scale for the whole app. Money and page titles are set in the
+     * platform serif, the rest in the platform sans.
+     * 11 label · 12 meta · 13 control · 15 body · 19 heading · 26 title · 38 figure
      */
     public static final float T_LABEL = 11f;
     public static final float T_META = 12f;
-    public static final float T_CONTROL = 14f;
-    public static final float T_BODY = 16f;
-    public static final float T_HEADING = 20f;
-    public static final float T_TITLE = 28f;
-    public static final float T_FIGURE = 40f;
+    public static final float T_CONTROL = 13f;
+    public static final float T_BODY = 15f;
+    public static final float T_HEADING = 19f;
+    public static final float T_TITLE = 26f;
+    public static final float T_FIGURE = 38f;
+
+    private static final Typeface SANS = Typeface.create("sans-serif", Typeface.NORMAL);
+    private static final Typeface SANS_MEDIUM =
+            Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    private static final Typeface PLATFORM_SERIF =
+            Typeface.create("serif", Typeface.NORMAL);
+    /** Lora, bundled so the whole app looks the same on every phone. */
+    private static Typeface SERIF = PLATFORM_SERIF;
+
+    /**
+     * Loads the bundled serif once. Everything falls back to the platform font
+     * if the asset is ever missing, so a broken build still shows its figures.
+     */
+    public static void loadFonts(Context c) {
+        if (SERIF != PLATFORM_SERIF) {
+            return;
+        }
+        try {
+            SERIF = Typeface.createFromAsset(c.getAssets(), "lora.ttf");
+        } catch (Exception e) {
+            SERIF = PLATFORM_SERIF;
+        }
+    }
 
     /** Muted ledger colours: slate, sage, clay, stone, ash and ocean. */
     public static final int[] POOL_COLORS_DARK = {
@@ -90,10 +115,21 @@ public class Theme {
             accent = 0xFF245A78;
             onAccent = 0xFFFFFFFF;
         }
-        // Links and active labels need a lighter blue on the dark background;
-        // filled buttons and chips use the stronger accent above.
         action = dark ? 0xFF9AC8E3 : accent;
         onAction = onAccent;
+    }
+
+    public static Typeface sans() {
+        return SANS;
+    }
+
+    public static Typeface medium() {
+        return SANS_MEDIUM;
+    }
+
+    /** The platform serif: headings, money and the wordmark. */
+    public static Typeface serif() {
+        return SERIF;
     }
 
     public static int poolColors(int index) {
@@ -178,5 +214,4 @@ public class Theme {
         }
         return text;
     }
-
 }

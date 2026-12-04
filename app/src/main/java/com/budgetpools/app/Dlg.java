@@ -40,17 +40,33 @@ public class Dlg {
 
     public static void confirm(Context c, String title, String text, String positive,
                                final Action ok) {
+        confirmWithDismiss(c, title, text, positive, ok, null);
+    }
+
+    /** Same question, with a hook that runs when the sheet is gone. */
+    public static Dialog confirmWithDismiss(Context c, String title, String text,
+                                            String positive, final Action ok,
+                                            final Runnable onDismiss) {
         LinearLayout body = Comp.col(c);
         TextView t = Comp.text(c, text, Theme.T_BODY, Theme.muted, false);
         t.setLineSpacing(Theme.dp(c, 3), 1f);
         body.addView(t);
-        Sheet.show(c, title, body, positive, new Check() {
+        Dialog dialog = Sheet.show(c, title, body, positive, new Check() {
             @Override
             public boolean ok() {
                 ok.run();
                 return true;
             }
         });
+        if (onDismiss != null) {
+            dialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
+                @Override
+                public void onDismiss(android.content.DialogInterface d) {
+                    onDismiss.run();
+                }
+            });
+        }
+        return dialog;
     }
 
     public static void choose(Context c, String title, String[] items, int selected,

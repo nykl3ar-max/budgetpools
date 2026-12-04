@@ -7,7 +7,7 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 
-/** Localized labels derived from stored values. */
+/** Labels derived from stored values, always in German. */
 public class Text {
 
     public static int typeRes(String type) {
@@ -50,59 +50,15 @@ public class Text {
         return cat.displayName(c);
     }
 
-    /** Resource of a preset category name, used for the Polish translation. */
-    static int presetRes(String key) {
-        if ("fuel".equals(key)) {
-            return R.string.preset_fuel;
-        }
-        if ("groceries".equals(key)) {
-            return R.string.preset_groceries;
-        }
-        if ("tobacco".equals(key)) {
-            return R.string.preset_tobacco;
-        }
-        if ("leisure".equals(key)) {
-            return R.string.preset_leisure;
-        }
-        if ("subscriptions".equals(key)) {
-            return R.string.preset_subscriptions;
-        }
-        if ("clothing".equals(key)) {
-            return R.string.preset_clothing;
-        }
-        if ("drugstore".equals(key)) {
-            return R.string.preset_drugstore;
-        }
-        if ("reserve".equals(key)) {
-            return R.string.preset_reserve;
-        }
-        if ("salary".equals(key)) {
-            return R.string.preset_salary;
-        }
-        if ("side_job".equals(key)) {
-            return R.string.preset_side_job;
-        }
-        if ("deposit_return".equals(key)) {
-            return R.string.preset_deposit_return;
-        }
-        if ("refund".equals(key)) {
-            return R.string.preset_refund;
-        }
-        if ("gift".equals(key)) {
-            return R.string.preset_gift;
-        }
-        return 0;
-    }
-
     /** Today, yesterday or the date, used for day headers in the history. */
     public static String dayLabel(Context c, long ts) {
-        Calendar now = Calendar.getInstance();
-        Calendar day = Calendar.getInstance();
+        Calendar now = Calendar.getInstance(Locale.GERMANY);
+        Calendar day = Calendar.getInstance(Locale.GERMANY);
         day.setTimeInMillis(ts);
         if (sameDay(now, day)) {
             return c.getString(R.string.today);
         }
-        Calendar yesterday = Calendar.getInstance();
+        Calendar yesterday = Calendar.getInstance(Locale.GERMANY);
         yesterday.add(Calendar.DAY_OF_YEAR, -1);
         if (sameDay(yesterday, day)) {
             return c.getString(R.string.yesterday);
@@ -120,23 +76,27 @@ public class Text {
         return c.getResources().getQuantityString(R.plurals.days_left_count, days, days);
     }
 
-    /** "X von Y gespart" in the current language. */
+    /** "X von Y gespart". */
     public static String savedLine(Context c, long saved, long goal) {
         return c.getString(R.string.pool_goal_line, Money.format(saved), Money.format(goal));
     }
 
-    /** Clock time for the booking rows. */
     public static String time(Context c, long ts) {
-        Locale locale = c.getResources().getConfiguration().getLocales().get(0);
-        DateFormat f = DateFormat.getTimeInstance(DateFormat.SHORT,
-                locale == null ? Locale.getDefault() : locale);
+        DateFormat f = DateFormat.getTimeInstance(DateFormat.SHORT, Locale.GERMANY);
         return f.format(new Date(ts));
     }
 
     public static String date(Context c, long ts) {
-        Locale locale = c.getResources().getConfiguration().getLocales().get(0);
-        DateFormat f = DateFormat.getDateInstance(DateFormat.MEDIUM,
-                locale == null ? Locale.getDefault() : locale);
+        DateFormat f = DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.GERMANY);
         return f.format(new Date(ts));
+    }
+
+    /** Short month name for the history bars. */
+    public static String shortMonth(Context c, int offset) {
+        Calendar cal = MonthEngine.startOf(System.currentTimeMillis(), Prefs.monthStart(c));
+        cal.add(Calendar.MONTH, offset);
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("MMM", Locale.GERMANY);
+        String value = f.format(new Date(cal.getTimeInMillis()));
+        return value.replace(".", "");
     }
 }

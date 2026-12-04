@@ -47,6 +47,7 @@ public class MainActivity extends Activity {
 
     boolean setupActive;
     int setupStep;
+    private int setupDirection = 1;
     private int lastSetupStep = -1;
     private int pendingPermission = 0;
 
@@ -57,14 +58,13 @@ public class MainActivity extends Activity {
     private LinearLayout nav;
     private final TextView[] navLabels = new TextView[4];
     private final ImageView[] navIcons = new ImageView[4];
-    private final FrameLayout[] navPills = new FrameLayout[4];
+    private final View[] navLines = new View[4];
     private int lastRenderedTab = -1;
     private boolean lastCategoriesOpen;
 
     @Override
     protected void attachBaseContext(Context base) {
-        String lang = Prefs.lang(base);
-        Locale locale = new Locale(lang);
+        Locale locale = Locale.GERMANY;
         Locale.setDefault(locale);
         Configuration cfg = new Configuration(base.getResources().getConfiguration());
         cfg.setLocale(locale);
@@ -102,6 +102,7 @@ public class MainActivity extends Activity {
         applyPrivacyFlags();
         db = Db.get(this);
         Money.configure(this);
+        Theme.loadFonts(this);
         Theme.init(isDarkMode(this));
         applySystemBars();
         MonthEngine.ensure(this);
@@ -119,17 +120,11 @@ public class MainActivity extends Activity {
             showLock();
             return;
         }
-        if (!Prefs.onboarded(this) || SetupFlowActive()) {
+        if (!Prefs.onboarded(this) || setupActive) {
             showSetup();
-            showCurrencyNotice();
             return;
         }
         render();
-        showCurrencyNotice();
-    }
-
-    private boolean SetupFlowActive() {
-        return setupActive;
     }
 
     @Override
@@ -170,13 +165,11 @@ public class MainActivity extends Activity {
         handleUpdateIntent();
         if (!Prefs.onboarded(this) && !setupActive) {
             showSetup();
-            showCurrencyNotice();
             return;
         }
         Money.configure(this);
         MonthEngine.ensure(this);
         render();
-        showCurrencyNotice();
     }
 
     @Override
@@ -244,8 +237,8 @@ public class MainActivity extends Activity {
 
         nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
-        nav.setPadding(Theme.dp(this, 4), Theme.dp(this, 8), Theme.dp(this, 4),
-                Theme.dp(this, 10));
+        nav.setPadding(Theme.dp(this, 4), Theme.dp(this, 7), Theme.dp(this, 4),
+                Theme.dp(this, 8));
 
         String[] labels = {
                 getString(R.string.nav_home),
@@ -259,14 +252,9 @@ public class MainActivity extends Activity {
             final int index = i;
             LinearLayout item = Comp.col(this);
             item.setGravity(Gravity.CENTER);
-            FrameLayout pill = new FrameLayout(this);
-            ImageView icon = Comp.icon(this, icons[i], Theme.muted, 21);
-            FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(
-                    Theme.dp(this, 21), Theme.dp(this, 21));
-            iconParams.gravity = Gravity.CENTER;
-            pill.addView(icon, iconParams);
-            item.addView(pill, new LinearLayout.LayoutParams(
-                    Theme.dp(this, 52), Theme.dp(this, 28)));
+            ImageView icon = Comp.icon(this, icons[i], Theme.muted, 20);
+            item.addView(icon, new LinearLayout.LayoutParams(
+                    Theme.dp(this, 20), Theme.dp(this, 20)));
             TextView label = Comp.text(this, labels[i], Theme.T_LABEL, Theme.muted, false);
             label.setGravity(Gravity.CENTER);
             // One line per tab, as a native bar does, instead of a word broken
@@ -274,10 +262,20 @@ public class MainActivity extends Activity {
             // the latter would let the label measure past its column.
             label.setMaxLines(1);
             label.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            label.setPadding(0, Theme.dp(this, 5), 0, 0);
+            label.setPadding(0, Theme.dp(this, 4), 0, 0);
             item.addView(label);
 
-            item.setPadding(0, Theme.dp(this, 6), 0, Theme.dp(this, 2));
+            // A short accent line under the label, not a pill: the bar belongs
+            // to this app and stays quiet while reading.
+            View line = new View(this);
+            line.setBackgroundColor(Theme.accent);
+            LinearLayout.LayoutParams lineParams = new LinearLayout.LayoutParams(
+                    Theme.dp(this, 14), Math.max(1, Theme.dp(this, 2)));
+            lineParams.topMargin = Theme.dp(this, 4);
+            line.setVisibility(View.INVISIBLE);
+            item.addView(line, lineParams);
+
+            item.setPadding(0, Theme.dp(this, 4), 0, 0);
             item.setClickable(true);
             item.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -288,7 +286,7 @@ public class MainActivity extends Activity {
             Comp.press(item);
             navLabels[i] = label;
             navIcons[i] = icon;
-            navPills[i] = pill;
+            navLines[i] = line;
             nav.addView(item, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
@@ -301,9 +299,9 @@ public class MainActivity extends Activity {
             public android.view.WindowInsets onApplyWindowInsets(View v,
                                                                 android.view.WindowInsets insets) {
                 int bottom = insets.getSystemWindowInsetBottom();
-                nav.setPadding(Theme.dp(MainActivity.this, 4), Theme.dp(MainActivity.this, 8),
+                nav.setPadding(Theme.dp(MainActivity.this, 4), Theme.dp(MainActivity.this, 7),
                         Theme.dp(MainActivity.this, 4),
-                        Theme.dp(MainActivity.this, 10) + bottom);
+                        Theme.dp(MainActivity.this, 8) + bottom);
                 return insets;
             }
         });
@@ -316,17 +314,10 @@ public class MainActivity extends Activity {
             boolean active = !categoriesOpen && tab == i;
             navLabels[i].setSelected(active);
             navIcons[i].setSelected(active);
-            navLabels[i].setTextColor(active ? Theme.action : Theme.muted);
-            navLabels[i].setTypeface(active
-                    ? android.graphics.Typeface.create("sans-serif-medium",
-                            android.graphics.Typeface.NORMAL)
-                    : android.graphics.Typeface.create("sans-serif",
-                            android.graphics.Typeface.NORMAL));
+            navLabels[i].setTextColor(active ? Theme.text : Theme.muted);
+            navLabels[i].setTypeface(active ? Theme.medium() : Theme.sans());
             navIcons[i].setColorFilter(active ? Theme.action : Theme.muted);
-            navPills[i].setBackground(active
-                    ? Comp.shape(this, Theme.alpha(Theme.accent, 0.12f),
-                            Theme.RADIUS_CHIP, null)
-                    : null);
+            navLines[i].setVisibility(active ? View.VISIBLE : View.INVISIBLE);
         }
     }
 
@@ -405,20 +396,12 @@ public class MainActivity extends Activity {
         return null;
     }
 
-    private void showCurrencyNotice() {
-        String retired = Prefs.currencyNotice(this);
-        if (retired.isEmpty()) {
-            return;
-        }
-        Prefs.clearCurrencyNotice(this);
-        Dlg.message(this, getString(R.string.currency_notice_title),
-                getString(R.string.currency_notice_body, retired));
-    }
-
     // ------------------------------------------------------------------- setup
 
     private void showSetup() {
         setupActive = true;
+        lastSetupStep = -1;
+        setupDirection = 1;
         // Keep a restored step after a configuration change; otherwise resume
         // the step held by the draft.
         setupStep = Math.max(setupStep, SetupFlow.resumeStep());
@@ -426,18 +409,20 @@ public class MainActivity extends Activity {
     }
 
     public void startSetup(int step) {
+        int target = Math.max(0, Math.min(SetupFlow.STEPS - 1, step));
+        setupDirection = target >= setupStep ? 1 : -1;
         setupActive = true;
-        setupStep = Math.max(0, Math.min(SetupFlow.STEPS - 1, step));
+        setupStep = target;
         render();
     }
 
     public void finishSetup() {
         setupActive = false;
         setupStep = 0;
+        setupDirection = 1;
         lastSetupStep = -1;
         SetupFlow.reset();
         render();
-        showCurrencyNotice();
     }
 
     private void renderSetup() {
@@ -446,16 +431,15 @@ public class MainActivity extends Activity {
         }
         nav.setVisibility(View.GONE);
         content.removeAllViews();
-        View stepView = SetupFlow.build(this, setupStep);
+        View stepView = SetupFlow.build(this, setupStep, setupDirection);
         content.addView(stepView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        if (lastSetupStep != setupStep) {
-            lastSetupStep = setupStep;
-        }
+        lastSetupStep = setupStep;
     }
 
     public void applyLookAndFeel() {
         Money.configure(this);
+        Theme.loadFonts(this);
         Theme.init(isDarkMode(this));
         applySystemBars();
         if (root != null) {
@@ -469,12 +453,6 @@ public class MainActivity extends Activity {
         }
         lastSetupStep = -1;
         render();
-        showCurrencyNotice();
-    }
-
-    public void applyLanguage() {
-        Money.configure(this);
-        recreate();
     }
 
     // -------------------------------------------------------------------- lock
@@ -502,7 +480,7 @@ public class MainActivity extends Activity {
         col.setPadding(Theme.dp(this, 28), 0, Theme.dp(this, 28), 0);
         col.setBackgroundColor(Theme.bg);
 
-        TextView title = Comp.heading(this, getString(R.string.lock_title));
+        TextView title = Comp.display(this, getString(R.string.lock_title), Theme.T_TITLE, Theme.text);
         title.setGravity(Gravity.CENTER);
         col.addView(title);
 
@@ -570,7 +548,6 @@ public class MainActivity extends Activity {
                 locked = false;
                 unlocked = true;
                 render();
-                showCurrencyNotice();
                 handleUpdateIntent();
             } else {
                 showLock();

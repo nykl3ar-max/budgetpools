@@ -76,6 +76,10 @@ public class EntrySheet {
         }
         final long[] dstId = {initialDst};
         final long[] categoryId = {edit ? editTx.categoryId : 0};
+        // A guessed category may fill an empty field; a tap on a chip wins.
+        final boolean[] categoryTouched = {edit};
+        final Runnable[] defaultCategory = new Runnable[1];
+        final EditText[] noteField = new EditText[1];
         final boolean[] useCash = {edit && a.db.cashChildId(editTx.id) > 0};
         final long[] ts = {edit ? editTx.ts : System.currentTimeMillis()};
 
@@ -113,6 +117,8 @@ public class EntrySheet {
                             poolChosen[0] = false;
                             poolId[0] = 0;
                             dstId[0] = 0;
+                            categoryTouched[0] = false;
+                            categoryId[0] = 0;
                             if (resetPoolUi[0] != null) {
                                 resetPoolUi[0].run();
                             }
@@ -145,6 +151,9 @@ public class EntrySheet {
                         for (int k = 0; k < poolViews.length; k++) {
                             styleChoice(a, poolViews[k], k == 0);
                         }
+                        if (defaultCategory[0] != null) {
+                            defaultCategory[0].run();
+                        }
                         preview[0].run();
                     }
                 });
@@ -160,6 +169,9 @@ public class EntrySheet {
                             poolId[0] = pool.id;
                             for (int k = 0; k < poolViews.length; k++) {
                                 styleChoice(a, poolViews[k], k == viewIndex);
+                            }
+                            if (defaultCategory[0] != null) {
+                                defaultCategory[0].run();
                             }
                             preview[0].run();
                         }
@@ -210,6 +222,7 @@ public class EntrySheet {
         // -------------------------------------------------------- categories
         final LinearLayout catChips = Comp.col(a);
         final String[] lastKind = {"init"};
+        final Runnable[] paintCats = new Runnable[1];
         fillCats[0] = new Runnable() {
             @Override
             public void run() {
@@ -245,6 +258,7 @@ public class EntrySheet {
                         new View.OnClickListener() {
                             @Override
                             public void onClick(View v) {
+                                categoryTouched[0] = true;
                                 categoryId[0] = 0;
                                 for (int k = 0; k < views.length; k++) {
                                     styleChoice(a, views[k], k == 0);
@@ -260,28 +274,29 @@ public class EntrySheet {
                             new View.OnClickListener() {
                                 @Override
                                 public void onClick(View v) {
+                                    categoryTouched[0] = true;
                                     categoryId[0] = cat.id;
                                     for (int k = 0; k < views.length; k++) {
                                         styleChoice(a, views[k], k == index);
                                     }
-                                    if ("expense".equals(current[0]) && !poolChosen[0]) {
-                                        for (int k = 0; k < pools.size(); k++) {
-                                            if (pools.get(k).categoryId == cat.id) {
-                                                poolId[0] = pools.get(k).id;
-                                                poolChosen[0] = true;
-                                                for (int j = 0; j < poolViews.length; j++) {
-                                                    styleChoice(a, poolViews[j],
-                                                            j == k + 1);
-                                                }
-                                                break;
-                                            }
-                                        }
-                                    }
+                                    // A category describes the purchase; it must never silently
+                                    // choose the budget pool. Rent and leisure can share a
+                                    // category history, but they are separate money decisions.
                                     preview[0].run();
                                 }
                             });
                     addGridChip(catChips, views[index], cell[0]++);
                 }
+                paintCats[0] = new Runnable() {
+                    @Override
+                    public void run() {
+                        styleChoice(a, views[0], categoryId[0] == 0);
+                        for (int i = 0; i < list.size(); i++) {
+                            styleChoice(a, views[i + 1],
+                                    categoryId[0] == list.get(i).id);
+                        }
+                    }
+                };
                 if (cell[0] % 2 == 1) {
                     // Keep the last category at half width instead of letting it
                     // stretch across the whole grid.
@@ -346,9 +361,56 @@ public class EntrySheet {
         content.addView(dateRow[0]);
 
         content.addView(Comp.label(a, a.getString(R.string.field_note)));
-        final EditText note = Comp.field(a, edit ? editTx.note : "", "",
+        noteField[0] = Comp.field(a, edit ? editTx.note : "", "",
                 InputType.TYPE_CLASS_TEXT);
+        final EditText note = noteField[0];
         content.addView(note);
+
+        // Fill an empty category from the pool or from what was typed. This is
+        // how "Miete" stops being filed under "Freizeit".
+        defaultCategory[0] = new Runnable() {
+            @Override
+            public void run() {
+                if (categoryTouched[0] || !"expense".equals(current[0])) {
+                    return;
+                }
+                Pool chosen = null;
+                for (Pool p : pools) {
+                    if (p.id == poolId[0]) {
+                        chosen = p;
+                    }
+                }
+                // What was typed is the strongest signal, then the pool name,
+                // then the pool's stored default.
+                long guess = noteField[0] == null ? 0
+                        : Categories.byKeyword(a.db, noteField[0].getText().toString());
+                if (guess == 0) {
+                    guess = Categories.forPool(a.db, chosen);
+                }
+                if (guess != categoryId[0]) {
+                    categoryId[0] = guess;
+                    if (paintCats[0] != null) {
+                        paintCats[0].run();
+                    }
+                }
+            }
+        };
+        note.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (defaultCategory[0] != null) {
+                    defaultCategory[0].run();
+                }
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
 
         // ----------------------------------------------------------- preview
         final TextView previewView = Comp.muted(a, "", 12);
@@ -398,6 +460,7 @@ public class EntrySheet {
         syncBlocks(current[0], poolBlock, toBlock, catBlock, paymentBlock, previewView,
                 cashOn, !pools.isEmpty());
         preview[0].run();
+        defaultCategory[0].run();
 
         amount.addTextChangedListener(new TextWatcher() {
             @Override

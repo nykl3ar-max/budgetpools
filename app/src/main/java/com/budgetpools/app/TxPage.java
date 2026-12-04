@@ -268,11 +268,21 @@ public class TxPage {
         summaryParams.topMargin = Theme.dp(a, 18);
         col.addView(summary, summaryParams);
 
-        if (a.recordsAnalysisOpen && !analysisEmpty) {
-            LinearLayout.LayoutParams analysisParams = new LinearLayout.LayoutParams(
+        if (a.recordsAnalysisOpen) {
+            LinearLayout.LayoutParams firstParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            analysisParams.topMargin = Theme.dp(a, 12);
-            col.addView(donutCard(a, byPool, spentTotal), analysisParams);
+            firstParams.topMargin = Theme.dp(a, 12);
+            col.addView(historyCard(a), firstParams);
+            if (!analysisEmpty) {
+                LinearLayout.LayoutParams donutParams = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                donutParams.topMargin = Theme.dp(a, 12);
+                col.addView(donutCard(a, byPool, spentTotal), donutParams);
+                LinearLayout.LayoutParams categoryParams = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                categoryParams.topMargin = Theme.dp(a, 12);
+                col.addView(categoryCard(a, monthKey, spentTotal), categoryParams);
+            }
         }
 
         // ----------------------------------------------------------- search
@@ -448,6 +458,66 @@ public class TxPage {
         return scroll;
     }
 
+    // -------------------------------------------------------------- history
+
+    private static View historyCard(MainActivity a) {
+        LinearLayout card = Comp.card(a);
+        card.addView(Comp.section(a, a.getString(R.string.records_history)));
+        HistoryChart chart = new HistoryChart(a);
+        chart.setValues(a.db.monthlyExpenses(6));
+        LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(a, 124));
+        chartParams.topMargin = Theme.dp(a, 8);
+        card.addView(chart, chartParams);
+        TextView hint = Comp.muted(a, a.getString(R.string.records_history_hint), 11);
+        hint.setPadding(0, Theme.dp(a, 4), 0, 0);
+        card.addView(hint);
+        return card;
+    }
+
+    /** Where the money actually went, in plain rows under the pool donut. */
+    private static View categoryCard(MainActivity a, String monthKey, long total) {
+        java.util.LinkedHashMap<Long, Long> byCategory = a.db.expensesByCategory(monthKey);
+        LinearLayout card = Comp.card(a);
+        card.addView(Comp.section(a, a.getString(R.string.records_by_category)));
+        int shown = 0;
+        for (Map.Entry<Long, Long> entry : byCategory.entrySet()) {
+            if (shown >= 4) {
+                break;
+            }
+            long amount = entry.getValue();
+            if (amount <= 0) {
+                continue;
+            }
+            if (shown > 0) {
+                card.addView(Comp.divider(a));
+            }
+            long categoryId = entry.getKey();
+            LinearLayout row = Comp.row(a);
+            row.setPadding(0, Theme.dp(a, 9), 0, Theme.dp(a, 9));
+            TextView name = Comp.text(a, categoryId > 0
+                            ? Text.categoryName(a, categoryId)
+                            : a.getString(R.string.uncategorized),
+                    Theme.T_CONTROL, Theme.text, false);
+            name.setSingleLine(true);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            row.addView(name, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            long pct = total > 0 ? amount * 100L / total : 0;
+            row.addView(Comp.text(a, pct + " %", Theme.T_LABEL, Theme.muted, false));
+            TextView value = Comp.money(a, Money.format(amount), Theme.T_CONTROL,
+                    Theme.text, false);
+            value.setPadding(Theme.dp(a, 10), 0, 0, 0);
+            row.addView(value);
+            card.addView(row);
+            shown++;
+        }
+        if (shown == 0) {
+            card.addView(Comp.muted(a, a.getString(R.string.records_analysis_empty), 12));
+        }
+        return card;
+    }
+
     // ---------------------------------------------------------------- donut
 
     private static View donutCard(MainActivity a, Map<Long, Long> byPool, long total) {
@@ -476,12 +546,12 @@ public class TxPage {
 
         FrameLayout chart = new FrameLayout(a);
         LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(a, 196));
+                ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(a, 168));
         card.addView(chart, chartParams);
 
         final DonutView donut = new DonutView(a);
         FrameLayout.LayoutParams donutParams = new FrameLayout.LayoutParams(
-                Theme.dp(a, 196), Theme.dp(a, 196));
+                Theme.dp(a, 168), Theme.dp(a, 168));
         donutParams.gravity = Gravity.CENTER_HORIZONTAL;
         chart.addView(donut, donutParams);
         donut.setData(data, palette);
