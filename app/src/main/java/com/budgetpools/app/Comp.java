@@ -682,56 +682,22 @@ public class Comp {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
         private float fraction;
-        private float target;
         private int fill;
         private int track;
-        private ValueAnimator animator;
 
         Bar(Context c) {
             super(c);
         }
 
+        /**
+         * Drawn immediately. The earlier version animated from zero on attach,
+         * which left every bar on the start screen empty.
+         */
         void set(float value, int fillColor, int trackColor) {
-            target = value;
+            fraction = Math.max(0f, Math.min(1f, value));
             fill = fillColor;
             track = trackColor;
-            if (isAttachedToWindow()) {
-                animateTo();
-            } else {
-                fraction = 0f;
-            }
             invalidate();
-        }
-
-        private void animateTo() {
-            if (animator != null) {
-                animator.cancel();
-            }
-            animator = ValueAnimator.ofFloat(0f, target);
-            animator.setDuration(420);
-            animator.setInterpolator(new DecelerateInterpolator());
-            animator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
-                @Override
-                public void onAnimationUpdate(ValueAnimator animation) {
-                    fraction = (float) animation.getAnimatedValue();
-                    invalidate();
-                }
-            });
-            animator.start();
-        }
-
-        @Override
-        protected void onAttachedToWindow() {
-            super.onAttachedToWindow();
-            animateTo();
-        }
-
-        @Override
-        protected void onDetachedFromWindow() {
-            if (animator != null) {
-                animator.cancel();
-            }
-            super.onDetachedFromWindow();
         }
 
         @Override

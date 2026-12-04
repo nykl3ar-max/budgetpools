@@ -144,6 +144,7 @@
     <string name="records_history">Verlauf</string>
     <string name="records_history_hint">Ausgaben der letzten sechs Monate.</string>
     <string name="records_by_category">Nach Kategorie</string>
+    <string name="records_more_categories">… und %1$d weitere</string>
     <string name="this_month">Dieser Monat</string>
     <string name="all_time">Alle Monate</string>
     <string name="tx_detail_title">Eintrag</string>

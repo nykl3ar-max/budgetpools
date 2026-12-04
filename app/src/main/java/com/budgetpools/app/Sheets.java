@@ -450,21 +450,26 @@ public class Sheets {
     public static void poolDetail(final MainActivity a, final Pool pool) {
         final android.app.Dialog[] holder = new android.app.Dialog[1];
         LinearLayout content = body(a);
+        String month = MonthEngine.currentKey(a);
+        long spentValue = a.db.spentForPool(pool.id, month);
+        if (spentValue == 0 && pool.balance < pool.budget) {
+            spentValue = pool.budget - pool.balance;
+        }
         TextView value = Comp.display(a, Money.format(pool.balance), Theme.T_TITLE,
                 Theme.spentColor(pool.balance, pool.budget));
         content.addView(value);
         content.addView(Comp.muted(a, a.getString(R.string.pool_of_budget,
                 Money.format(pool.budget)), 12));
-        View bar = Comp.progress(a, pool.balance, pool.budget,
+        View bar = Comp.progress(a, pool.budget - spentValue, pool.budget,
                 pool.color == 0 ? Theme.muted : pool.color, 5);
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(a, 5));
         barParams.topMargin = Theme.dp(a, 12);
         content.addView(bar, barParams);
         detail(a, content, a.getString(R.string.pool_spent_label),
-                Money.format(Theme.spent(pool.balance, pool.budget)));
+                Money.format(spentValue));
         detail(a, content, a.getString(R.string.percent_spent_label),
-                Theme.percent(pool.balance, pool.budget) + " %");
+                Theme.percentOf(spentValue, pool.budget) + " %");
         if (pool.goal > 0) {
             detail(a, content, a.getString(R.string.pool_goal_label),
                     Text.savedLine(a, a.db.savedForPool(pool.id), pool.goal));

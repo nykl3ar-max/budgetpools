@@ -752,10 +752,11 @@ public class SetupFlow {
         if (first) {
             String month = MonthEngine.currentKey(a);
             Prefs.setLastMonth(a, month);
-            // The first month has no transition, so its planned income would
-            // exist only in memory. Book it once so the ledger and the figures
-            // on the start screen tell the same story.
-            if ("fixed".equals(d.incomeMode) && d.income > 0) {
+            // The first month has no transition, so the amount typed here would
+            // exist only in memory. Book it once in both modes, so the ledger and
+            // the figures on the start screen tell the same story. "Manuell"
+            // only means the coming months are not booked automatically.
+            if (d.income > 0) {
                 a.db.addEntry("income", d.income, 0, 0,
                         a.db.categoryIdByPreset("salary"),
                         a.getString(R.string.auto_income_note), System.currentTimeMillis());

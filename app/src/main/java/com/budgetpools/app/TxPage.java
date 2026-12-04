@@ -481,12 +481,18 @@ public class TxPage {
         LinearLayout card = Comp.card(a);
         card.addView(Comp.section(a, a.getString(R.string.records_by_category)));
         int shown = 0;
+        long rest = 0;
+        int restCount = 0;
         for (Map.Entry<Long, Long> entry : byCategory.entrySet()) {
-            if (shown >= 4) {
-                break;
-            }
             long amount = entry.getValue();
             if (amount <= 0) {
+                continue;
+            }
+            if (shown >= 4) {
+                // Percentages are of the whole month, so the tail needs a row of
+                // its own instead of silently vanishing.
+                rest += amount;
+                restCount++;
                 continue;
             }
             if (shown > 0) {
@@ -511,6 +517,23 @@ public class TxPage {
             row.addView(value);
             card.addView(row);
             shown++;
+        }
+        if (restCount > 0) {
+            card.addView(Comp.divider(a));
+            LinearLayout row = Comp.row(a);
+            row.setPadding(0, Theme.dp(a, 9), 0, Theme.dp(a, 9));
+            row.addView(Comp.text(a,
+                    a.getString(R.string.records_more_categories, restCount),
+                    Theme.T_CONTROL, Theme.muted, false),
+                    new LinearLayout.LayoutParams(
+                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            long pct = total > 0 ? rest * 100L / total : 0;
+            row.addView(Comp.text(a, pct + " %", Theme.T_LABEL, Theme.muted, false));
+            TextView restValue = Comp.money(a, Money.format(rest), Theme.T_CONTROL,
+                    Theme.muted, false);
+            restValue.setPadding(Theme.dp(a, 10), 0, 0, 0);
+            row.addView(restValue);
+            card.addView(row);
         }
         if (shown == 0) {
             card.addView(Comp.muted(a, a.getString(R.string.records_analysis_empty), 12));

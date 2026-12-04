@@ -547,12 +547,14 @@ public class Db extends SQLiteOpenHelper {
         return out;
     }
 
-    /** Every booking for the CSV export, oldest first. */
+    /** Every real booking for the CSV export, oldest first. */
     public List<Tx> allEntries() {
         List<Tx> out = new ArrayList<Tx>();
+        // Cash purchases create a technical cash_out child; exporting both would
+        // count the same euro twice when the column is summed.
         try (Cursor c = getReadableDatabase().rawQuery(
                 "SELECT _id, type, amount, pool_id, dst_pool_id, category_id, note, ts, month_key, parent_id"
-                        + " FROM entries ORDER BY ts ASC, _id ASC", null)) {
+                        + " FROM entries WHERE parent_id=0 ORDER BY ts ASC, _id ASC", null)) {
             while (c.moveToNext()) {
                 out.add(readTx(c));
             }
@@ -700,6 +702,21 @@ public class Db extends SQLiteOpenHelper {
             }
         }
         return out;
+    }
+
+    /** Expenses of one pool in one financial month, straight from the ledger. */
+    public long spentForPool(long poolId, String monthKey) {
+        boolean hasMonth = monthKey != null && !monthKey.isEmpty();
+        String sql = "SELECT SUM(amount) FROM entries WHERE type='expense' AND parent_id=0"
+                + " AND pool_id=?" + (hasMonth ? " AND month_key=?" : "");
+        String[] args = hasMonth ? new String[]{Long.toString(poolId), monthKey}
+                : new String[]{Long.toString(poolId)};
+        try (Cursor c = getReadableDatabase().rawQuery(sql, args)) {
+            if (c.moveToFirst()) {
+                return c.getLong(0);
+            }
+        }
+        return 0;
     }
 
     /** Saved amount of one pool, without summing every pool. */

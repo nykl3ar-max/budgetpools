@@ -177,11 +177,12 @@ public class Theme {
      * an overdrawn pool reads above 100.
      */
     public static int percent(long balance, long budget) {
-        if (budget <= 0) {
-            return 0;
-        }
-        long spent = budget - balance;
-        if (spent <= 0) {
+        return percentOf(spent(balance, budget), budget);
+    }
+
+    /** Share of the budget spent, from a real ledger figure. */
+    public static int percentOf(long spent, long budget) {
+        if (budget <= 0 || spent <= 0) {
             return 0;
         }
         long pct = (spent * 100L + budget / 2) / budget;
@@ -193,16 +194,17 @@ public class Theme {
 
     /** Quiet green below 75 %, muted clay from 75 %, red from 90 % or overdrawn. */
     public static int usageColor(long balance, long budget, int base) {
-        if (budget > 0) {
-            long spent = budget - balance;
-            if (spent > 0) {
-                long pct = spent * 100L / budget;
-                if (balance < 0 || pct >= 90) {
-                    return danger;
-                }
-                if (pct >= 75) {
-                    return warn;
-                }
+        return usageColorFor(spent(balance, budget), budget, base);
+    }
+
+    public static int usageColorFor(long spent, long budget, int base) {
+        if (budget > 0 && spent > 0) {
+            long pct = spent * 100L / budget;
+            if (pct >= 90) {
+                return danger;
+            }
+            if (pct >= 75) {
+                return warn;
             }
         }
         return base;

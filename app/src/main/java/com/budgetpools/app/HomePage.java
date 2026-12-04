@@ -276,7 +276,13 @@ public class HomePage {
         LinearLayout block = Comp.col(a);
         block.setPadding(0, Theme.dp(a, 12), 0, Theme.dp(a, 3));
         int base = Marks.poolColor(pool);
-        int color = Theme.usageColor(pool.balance, pool.budget, base);
+        // This month's spending comes from the ledger, not from the balance:
+        // a carried-over pool could otherwise show weeks of rent as 0 %.
+        long spentValue = a.db.spentForPool(pool.id, d.monthKey);
+        if (spentValue == 0 && pool.balance < pool.budget) {
+            spentValue = pool.budget - pool.balance;
+        }
+        int color = Theme.usageColorFor(spentValue, pool.budget, base);
 
         LinearLayout row = Comp.row(a);
         View mark = new View(a);
@@ -292,8 +298,7 @@ public class HomePage {
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         titleBox.addView(name);
         TextView spent = Comp.muted(a, a.getString(R.string.pool_spent_line,
-                Money.format(Theme.spent(pool.balance, pool.budget)),
-                Money.format(pool.budget)), Theme.T_META);
+                Money.format(spentValue), Money.format(pool.budget)), Theme.T_META);
         spent.setPadding(0, Theme.dp(a, 3), 0, 0);
         titleBox.addView(spent);
         row.addView(titleBox, new LinearLayout.LayoutParams(0,
@@ -306,7 +311,7 @@ public class HomePage {
         left.setGravity(Gravity.END);
         right.addView(left);
         if (pool.budget > 0) {
-            TextView percent = Comp.text(a, Theme.percent(pool.balance, pool.budget) + " %",
+            TextView percent = Comp.text(a, Theme.percentOf(spentValue, pool.budget) + " %",
                     Theme.T_LABEL, color, true);
             percent.setGravity(Gravity.END);
             percent.setPadding(0, Theme.dp(a, 2), 0, 0);
@@ -315,13 +320,14 @@ public class HomePage {
         row.addView(right);
         block.addView(row);
 
-        LinearLayout barRow = Comp.row(a);
+        // Straight into the column: a MATCH_PARENT child inside a wrap_content
+        // row measured to zero and the bar never appeared.
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(a, 2));
         barParams.topMargin = Theme.dp(a, 9);
         barParams.leftMargin = Theme.dp(a, 13);
-        barRow.addView(Comp.progress(a, pool.balance, pool.budget, color, 2), barParams);
-        block.addView(barRow);
+        block.addView(Comp.progress(a, pool.budget - spentValue, pool.budget, color, 2),
+                barParams);
 
         if (pool.goal > 0) {
             Long savedValue = d.savedByPool.get(pool.id);
