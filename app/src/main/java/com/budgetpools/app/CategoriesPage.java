@@ -14,17 +14,16 @@ import java.util.List;
 /** Preset and own categories with colour marks and a visibility switch. */
 public class CategoriesPage {
 
-    static View build(final MainActivity a) {
+    static View build(final MainActivity a, String backLabel) {
         LinearLayout col = Comp.col(a);
 
         LinearLayout back = Comp.row(a);
         back.setPadding(0, Theme.dp(a, 4), 0, 0);
-        back.addView(Comp.link(a, "\u2039  " + a.getString(R.string.action_back), Theme.muted,
+        back.addView(Comp.link(a, "\u2039  " + backLabel, Theme.muted,
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        a.categoriesOpen = false;
-                        a.render();
+                        a.closeCategories();
                     }
                 }));
         col.addView(back);

@@ -547,21 +547,6 @@ public class Db extends SQLiteOpenHelper {
         return out;
     }
 
-    /** Every real booking for the CSV export, oldest first. */
-    public List<Tx> allEntries() {
-        List<Tx> out = new ArrayList<Tx>();
-        // Cash purchases create a technical cash_out child; exporting both would
-        // count the same euro twice when the column is summed.
-        try (Cursor c = getReadableDatabase().rawQuery(
-                "SELECT _id, type, amount, pool_id, dst_pool_id, category_id, note, ts, month_key, parent_id"
-                        + " FROM entries WHERE parent_id=0 ORDER BY ts ASC, _id ASC", null)) {
-            while (c.moveToNext()) {
-                out.add(readTx(c));
-            }
-        }
-        return out;
-    }
-
     /** Pool ids by how often they were used for an expense, most used first. */
     public List<Long> mostUsedPools(int limit) {
         List<Long> out = new ArrayList<Long>();

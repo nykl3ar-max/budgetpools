@@ -20,11 +20,13 @@ import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.CompoundButton;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.util.Arrays;
 import java.util.Locale;
 
 /** The component set every screen is built from. */
@@ -122,8 +124,23 @@ public class Comp {
         view.setMaxLines(1);
         view.setEllipsize(TextUtils.TruncateAt.END);
         if (Build.VERSION.SDK_INT >= 26) {
-            view.setAutoSizeTextTypeUniformWithConfiguration(Math.round(minSp),
-                    Math.round(maxSp), 1, TypedValue.COMPLEX_UNIT_SP);
+            if (minSp == Math.round(minSp) && maxSp == Math.round(maxSp)) {
+                view.setAutoSizeTextTypeUniformWithConfiguration(Math.round(minSp),
+                        Math.round(maxSp), 1, TypedValue.COMPLEX_UNIT_SP);
+            } else {
+                int count = (int) Math.floor((maxSp - minSp) * 2f) + 1;
+                int[] sizes = new int[count];
+                int sizeCount = 0;
+                for (int i = 0; i < count; i++) {
+                    int px = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
+                            minSp + i * 0.5f, view.getResources().getDisplayMetrics()));
+                    if (sizeCount == 0 || sizes[sizeCount - 1] != px) {
+                        sizes[sizeCount++] = px;
+                    }
+                }
+                view.setAutoSizeTextTypeUniformWithPresetSizes(
+                        Arrays.copyOf(sizes, sizeCount), TypedValue.COMPLEX_UNIT_PX);
+            }
         }
     }
 
@@ -189,7 +206,7 @@ public class Comp {
                                          int[] colors) {
         // At very large system fonts the three columns cannot hold a euro
         // amount; stack them instead of cutting the cents off.
-        boolean stack = c.getResources().getConfiguration().fontScale >= 1.5f;
+        boolean stack = c.getResources().getConfiguration().fontScale >= 1.3f;
         LinearLayout strip = stack ? col(c) : row(c);
         for (int i = 0; i < labels.length; i++) {
             LinearLayout cell = col(c);
@@ -198,14 +215,14 @@ public class Comp {
             label.setEllipsize(TextUtils.TruncateAt.END);
             if (Build.VERSION.SDK_INT >= 26) {
                 label.setAutoSizeTextTypeUniformWithConfiguration(
-                        8, 10, 1, TypedValue.COMPLEX_UNIT_SP);
+                        10, 11, 1, TypedValue.COMPLEX_UNIT_SP);
             }
             cell.addView(label, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
             TextView value = display(c, values[i], 16, colors[i]);
             value.setPadding(0, Theme.dp(c, 5), 0, 0);
-            oneLine(value, 8.5f, 16);
+            oneLine(value, 10.5f, 16);
             cell.addView(value, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -583,6 +600,7 @@ public class Comp {
     public static TextView chevron(Context c) {
         TextView t = text(c, "\u203A", 19, Theme.faint, false);
         t.setPadding(Theme.dp(c, 8), 0, 0, 0);
+        t.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         return t;
     }
 
@@ -602,6 +620,62 @@ public class Comp {
         r.setClickable(true);
         r.setOnClickListener(click);
         press(r);
+        return r;
+    }
+
+    /**
+     * A navigation row with a leading icon tile. The settings hub and every
+     * destination below it use this one shape, so the eye follows icons
+     * instead of counting boxes.
+     */
+    public static LinearLayout menuRow(Context c, int iconRes, String title, String note,
+                                       String value, View.OnClickListener click) {
+        LinearLayout r = row(c);
+        r.setMinimumHeight(Theme.dp(c, 68));
+        r.setPadding(Theme.dp(c, 8), Theme.dp(c, 10), Theme.dp(c, 10), Theme.dp(c, 10));
+
+        FrameLayout tile = new FrameLayout(c);
+        GradientDrawable tileShape = new GradientDrawable();
+        tileShape.setCornerRadius(Theme.dp(c, 12));
+        tileShape.setColor(Theme.alpha(Theme.action, Theme.dark ? 0.14f : 0.10f));
+        tile.setBackground(tileShape);
+        ImageView glyph = icon(c, iconRes, Theme.action, 20);
+        glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        FrameLayout.LayoutParams glyphParams = new FrameLayout.LayoutParams(
+                Theme.dp(c, 20), Theme.dp(c, 20));
+        glyphParams.gravity = Gravity.CENTER;
+        tile.addView(glyph, glyphParams);
+        LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(
+                Theme.dp(c, 38), Theme.dp(c, 38));
+        tileParams.rightMargin = Theme.dp(c, 13);
+        r.addView(tile, tileParams);
+
+        LinearLayout texts = col(c);
+        texts.addView(text(c, title, Theme.T_BODY, Theme.text, false));
+        if (note != null && !note.isEmpty()) {
+            TextView n = muted(c, note, Theme.T_META);
+            n.setMaxLines(2);
+            n.setEllipsize(TextUtils.TruncateAt.END);
+            n.setPadding(0, Theme.dp(c, 3), 0, 0);
+            texts.addView(n);
+        }
+        r.addView(texts, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        if (value != null && !value.isEmpty()) {
+            TextView v = text(c, value, Theme.T_CONTROL, Theme.muted, false);
+            v.setSingleLine(true);
+            v.setEllipsize(TextUtils.TruncateAt.END);
+            v.setPadding(Theme.dp(c, 6), 0, Theme.dp(c, 2), 0);
+            v.setMaxWidth(Theme.dp(c, 120));
+            r.addView(v);
+        }
+        if (click != null) {
+            r.addView(chevron(c));
+            r.setClickable(true);
+            r.setOnClickListener(click);
+            press(r);
+        }
         return r;
     }
 

@@ -416,9 +416,10 @@ public class TxPage {
         // without the equal-width slabs of a grid or a hidden chip behind a swipe.
         LinearLayout filterGrid = Comp.col(a);
         LinearLayout filterRow = null;
+        int chipsPerRow = a.getResources().getConfiguration().fontScale >= 1.3f ? 2 : 3;
         for (int i = 0; i < filters.length; i++) {
             final int index = i;
-            if (i % 3 == 0) {
+            if (i % chipsPerRow == 0) {
                 filterRow = Comp.row(a);
                 if (i > 0) {
                     filterRow.setPadding(0, Theme.dp(a, 8), 0, 0);

@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 
@@ -19,7 +20,8 @@ public class HistoryChart extends View {
 
     public HistoryChart(Context c) {
         super(c);
-        text.setTextSize(Theme.dp(c, 10));
+        text.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 10,
+                c.getResources().getDisplayMetrics()));
         text.setTypeface(Theme.sans());
         setContentDescription("");
     }
@@ -61,7 +63,9 @@ public class HistoryChart extends View {
         }
         int width = getWidth();
         int height = getHeight();
-        float labelHeight = Theme.dp(getContext(), 18);
+        Paint.FontMetrics fontMetrics = text.getFontMetrics();
+        float labelHeight = fontMetrics.descent - fontMetrics.ascent
+                + Theme.dp(getContext(), 4);
         float chartHeight = Math.max(1f, height - labelHeight);
 
         long max = 1;
@@ -93,7 +97,8 @@ public class HistoryChart extends View {
 
             text.setColor(current ? Theme.text : Theme.faint);
             String label = Text.shortMonth(getContext(), i - (values.length - 1));
-            canvas.drawText(label, center, height - Theme.dp(getContext(), 3), text);
+            canvas.drawText(label, center,
+                    height - Theme.dp(getContext(), 2) - fontMetrics.descent, text);
         }
     }
 }

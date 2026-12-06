@@ -11,7 +11,7 @@ Ein einfacher Budgetplaner für Android. Du verteilst dein Monatsgeld auf Pools 
 - Sparziele für Pools festlegen und den Fortschritt direkt auf der Startseite sehen
 - Buchungen, Suche und Auswertung
 - Verlauf der letzten sechs Monate und Auswertung nach Kategorie
-- Schnellbuchung für die häufigsten Pools, CSV-Export für Tabellen
+- Schnellbuchung für die häufigsten Pools
 - Deutsch, Beträge immer in Euro
 - Optionale Erinnerungen und App-Sperre
 

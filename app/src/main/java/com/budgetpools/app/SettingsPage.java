@@ -11,8 +11,24 @@ import android.widget.TextView;
 
 import java.util.Locale;
 
-/** Settings in clear, everyday groups, led by a compact profile card. */
+/**
+ * Settings as a hub. One card carries the three everyday areas, one action
+ * repeats the setup, one row deletes the data. Each area has a page of its
+ * own, so no screen mixes appearance, money and notifications.
+ */
 public class SettingsPage {
+
+    static final int SECTION_FINANCE = 1;
+    static final int SECTION_LOOK = 2;
+    static final int SECTION_NOTIFY = 3;
+
+    /** The one place that knows how many focused pages exist. */
+    static int normalizeSection(int section) {
+        if (section <= 0) {
+            return 0;
+        }
+        return Math.min(section, SECTION_NOTIFY);
+    }
 
     /** Guards the one reset question against a second tap or a rebuilt page. */
     private static boolean resetPromptOpen;
@@ -23,20 +39,137 @@ public class SettingsPage {
 
         addProfile(a, col);
 
-        // ------------------------------------------------------------ general
+        // -------------------------------------------------------- areas
         col.addView(Comp.sectionHeader(a, a.getString(R.string.settings_general), null, null));
-        LinearLayout general = rows(a);
-
-        general.addView(Comp.setting(a, a.getString(R.string.settings_theme),
-                themeLabel(a), new View.OnClickListener() {
+        LinearLayout areas = rows(a);
+        areas.addView(Comp.menuRow(a, R.drawable.ic_euro,
+                a.getString(R.string.settings_finance),
+                a.getString(R.string.settings_finance_desc), null,
+                new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        Sheets.theme(a);
+                        a.openSettings(SECTION_FINANCE);
                     }
                 }));
-        general.addView(Comp.divider(a));
+        areas.addView(Comp.divider(a));
+        areas.addView(Comp.menuRow(a, R.drawable.ic_contrast,
+                a.getString(R.string.settings_look),
+                a.getString(R.string.settings_look_desc), themeLabel(a),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        a.openSettings(SECTION_LOOK);
+                    }
+                }));
+        areas.addView(Comp.divider(a));
+        areas.addView(Comp.menuRow(a, R.drawable.ic_bell,
+                a.getString(R.string.settings_notify),
+                a.getString(R.string.settings_notify_desc), null,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        a.openSettings(SECTION_NOTIFY);
+                    }
+                }));
+        col.addView(areas);
 
-        general.addView(Comp.setting(a, a.getString(R.string.settings_month_start),
+        // ---------------------------------------------------------- setup
+        col.addView(Comp.sectionHeader(a, a.getString(R.string.settings_app), null, null));
+        LinearLayout app = rows(a);
+        app.addView(Comp.menuRow(a, R.drawable.ic_repeat,
+                a.getString(R.string.settings_start_setup),
+                a.getString(R.string.settings_setup_desc), null,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        a.startSetup(0);
+                    }
+                }));
+        col.addView(app);
+
+        // ----------------------------------------------------------- data
+        col.addView(Comp.sectionHeader(a, a.getString(R.string.settings_data), null, null));
+        LinearLayout data = rows(a);
+        data.addView(resetRow(a));
+        col.addView(data);
+
+        TextView version = Comp.muted(a,
+                a.getString(R.string.settings_version_line, BuildConfig.VERSION_NAME),
+                Theme.T_META);
+        version.setGravity(Gravity.CENTER);
+        version.setPadding(0, Theme.dp(a, 22), 0, 0);
+        col.addView(version);
+
+        return Comp.page(a, col);
+    }
+
+    // --------------------------------------------------------------- section
+
+    /** One focused page per area, reached from the hub and left with one back tap. */
+    static View buildSection(final MainActivity a, int section) {
+        LinearLayout col = Comp.col(a);
+        addBack(a, col);
+
+        int titleRes;
+        int hintRes;
+        if (section == SECTION_LOOK) {
+            titleRes = R.string.settings_look;
+            hintRes = R.string.settings_look_hint;
+        } else if (section == SECTION_NOTIFY) {
+            titleRes = R.string.settings_notify;
+            hintRes = R.string.settings_notify_hint;
+        } else {
+            titleRes = R.string.settings_finance;
+            hintRes = R.string.settings_finance_hint;
+        }
+
+        TextView title = Comp.title(a, a.getString(titleRes));
+        title.setPadding(0, Theme.dp(a, 2), 0, 0);
+        col.addView(title);
+
+        TextView hint = Comp.muted(a, a.getString(hintRes), 12);
+        hint.setLineSpacing(Theme.dp(a, 2), 1f);
+        hint.setPadding(0, Theme.dp(a, 8), 0, 0);
+        col.addView(hint);
+
+        if (section == SECTION_LOOK) {
+            buildLook(a, col);
+        } else if (section == SECTION_NOTIFY) {
+            buildNotify(a, col);
+        } else {
+            buildFinance(a, col);
+        }
+        return Comp.page(a, col);
+    }
+
+    private static void addBack(final MainActivity a, LinearLayout col) {
+        LinearLayout back = Comp.row(a);
+        back.setPadding(0, Theme.dp(a, 4), 0, 0);
+        back.addView(Comp.link(a, "\u2039  " + a.getString(R.string.settings_title),
+                Theme.muted, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        a.openSettings(0);
+                    }
+                }));
+        col.addView(back);
+    }
+
+    // --------------------------------------------------------------- finance
+
+    private static void buildFinance(final MainActivity a, LinearLayout col) {
+        col.addView(Comp.sectionHeader(a, a.getString(R.string.settings_month_section),
+                null, null));
+        LinearLayout month = rows(a);
+        month.addView(Comp.setting(a, a.getString(R.string.settings_income),
+                incomeLabel(a), new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        Sheets.income(a);
+                    }
+                }));
+        month.addView(Comp.divider(a));
+        month.addView(Comp.setting(a, a.getString(R.string.settings_month_start),
                 a.getString(R.string.settings_month_start_value, Prefs.monthStart(a)),
                 new View.OnClickListener() {
                     @Override
@@ -44,9 +177,61 @@ public class SettingsPage {
                         Sheets.monthStart(a);
                     }
                 }));
-        general.addView(Comp.divider(a));
+        col.addView(month);
 
-        general.addView(Comp.settingsSwitch(a, a.getString(R.string.settings_applock),
+        col.addView(Comp.sectionHeader(a, a.getString(R.string.settings_pools_section),
+                null, null));
+        LinearLayout pools = rows(a);
+        pools.addView(Comp.settingsSwitch(a, a.getString(R.string.settings_rollover),
+                a.getString(R.string.settings_rollover_desc), Prefs.rolloverGlobal(a),
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton buttonView, boolean checked) {
+                        Prefs.setRolloverGlobal(a, checked);
+                        a.render();
+                    }
+                }));
+        pools.addView(Comp.divider(a));
+        pools.addView(Comp.settingsSwitch(a, a.getString(R.string.cash_title),
+                a.getString(R.string.settings_cash_desc), Prefs.cashEnabled(a),
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton buttonView, boolean checked) {
+                        Prefs.setCashEnabled(a, checked);
+                        if (!checked) {
+                            a.toast(a.getString(R.string.settings_cash_off_hint));
+                        }
+                        a.render();
+                    }
+                }));
+        col.addView(pools);
+
+        col.addView(Comp.sectionHeader(a, a.getString(R.string.settings_categories),
+                null, null));
+        LinearLayout categories = rows(a);
+        categories.addView(Comp.setting(a, a.getString(R.string.settings_categories_manage),
+                null, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        a.openCategories();
+                    }
+                }));
+        col.addView(categories);
+    }
+
+    // ------------------------------------------------------------- appearance
+
+    private static void buildLook(final MainActivity a, LinearLayout col) {
+        LinearLayout card = rows(a);
+        card.addView(Comp.setting(a, a.getString(R.string.settings_theme),
+                themeLabel(a), new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        Sheets.theme(a);
+                    }
+                }));
+        card.addView(Comp.divider(a));
+        card.addView(Comp.settingsSwitch(a, a.getString(R.string.settings_applock),
                 a.getString(R.string.settings_applock_desc), Prefs.lock(a),
                 new CompoundButton.OnCheckedChangeListener() {
                     @Override
@@ -64,69 +249,17 @@ public class SettingsPage {
                         a.applyPrivacyFlags();
                     }
                 }));
-        col.addView(general);
+        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cardParams.topMargin = Theme.dp(a, 18);
+        col.addView(card, cardParams);
+    }
 
-        // -------------------------------------------------------------- budget
-        col.addView(Comp.sectionHeader(a, a.getString(R.string.settings_finance), null, null));
-        LinearLayout plan = rows(a);
+    // ------------------------------------------------------------ notifications
 
-        String incomeValue = "fixed".equals(Prefs.incomeMode(a))
-                ? Money.format(Prefs.incomeAmount(a))
-                : a.getString(R.string.settings_income_manual_short);
-        plan.addView(Comp.setting(a, a.getString(R.string.settings_income), incomeValue,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        Sheets.income(a);
-                    }
-                }));
-        plan.addView(Comp.divider(a));
-
-        plan.addView(Comp.settingsSwitch(a, a.getString(R.string.cash_title),
-                a.getString(R.string.settings_cash_desc), Prefs.cashEnabled(a),
-                new CompoundButton.OnCheckedChangeListener() {
-                    @Override
-                    public void onCheckedChanged(CompoundButton buttonView, boolean checked) {
-                        Prefs.setCashEnabled(a, checked);
-                        if (!checked) {
-                            a.toast(a.getString(R.string.settings_cash_off_hint));
-                        }
-                        a.render();
-                    }
-                }));
-        plan.addView(Comp.divider(a));
-
-        plan.addView(Comp.settingsSwitch(a, a.getString(R.string.settings_rollover),
-                a.getString(R.string.settings_rollover_desc), Prefs.rolloverGlobal(a),
-                new CompoundButton.OnCheckedChangeListener() {
-                    @Override
-                    public void onCheckedChanged(CompoundButton buttonView, boolean checked) {
-                        Prefs.setRolloverGlobal(a, checked);
-                        a.render();
-                    }
-                }));
-        plan.addView(Comp.divider(a));
-
-        plan.addView(Comp.setting(a, a.getString(R.string.settings_categories), null,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        a.openCategories();
-                    }
-                }));
-        plan.addView(Comp.divider(a));
-
-        plan.addView(Comp.setting(a, a.getString(R.string.settings_start_setup), null,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        a.startSetup(0);
-                    }
-                }));
-        col.addView(plan);
-
-        // ----------------------------------------------------------- reminders
-        col.addView(Comp.sectionHeader(a, a.getString(R.string.settings_reminders), null, null));
+    private static void buildNotify(final MainActivity a, LinearLayout col) {
+        col.addView(Comp.sectionHeader(a, a.getString(R.string.settings_reminders),
+                null, null));
         LinearLayout reminders = rows(a);
         reminders.addView(Comp.settingsSwitch(a, a.getString(R.string.settings_remind_fixed),
                 a.getString(R.string.settings_remind_fixed_desc), Prefs.remindFixed(a),
@@ -155,22 +288,8 @@ public class SettingsPage {
                 }));
         col.addView(reminders);
 
-        // ---------------------------------------------------------------- data
-        col.addView(Comp.sectionHeader(a, a.getString(R.string.settings_data), null, null));
-        LinearLayout data = rows(a);
-        data.addView(Comp.settingNote(a, a.getString(R.string.export_title),
-                a.getString(R.string.export_desc), new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        Export.share(a);
-                    }
-                }));
-        data.addView(Comp.divider(a));
-        data.addView(resetRow(a));
-        col.addView(data);
-
-        // ----------------------------------------------------------------- app
-        col.addView(Comp.sectionHeader(a, a.getString(R.string.settings_app), null, null));
+        col.addView(Comp.sectionHeader(a, a.getString(R.string.settings_update_section),
+                null, null));
         LinearLayout updates = rows(a);
         updates.addView(Comp.setting(a, a.getString(R.string.settings_update_interval),
                 intervalLabel(a, Prefs.updateInterval(a)), new View.OnClickListener() {
@@ -187,12 +306,7 @@ public class SettingsPage {
                         UpdateChecker.check(a);
                     }
                 }));
-        updates.addView(Comp.divider(a));
-        updates.addView(Comp.setting(a, a.getString(R.string.settings_version),
-                "v" + BuildConfig.VERSION_NAME, null));
         col.addView(updates);
-
-        return Comp.page(a, col);
     }
 
     // --------------------------------------------------------------- profile
@@ -250,6 +364,12 @@ public class SettingsPage {
         LinearLayout card = Comp.card(a);
         card.setPadding(Theme.dp(a, 4), Theme.dp(a, 2), Theme.dp(a, 4), Theme.dp(a, 2));
         return card;
+    }
+
+    private static String incomeLabel(MainActivity a) {
+        return "fixed".equals(Prefs.incomeMode(a))
+                ? Money.format(Prefs.incomeAmount(a))
+                : a.getString(R.string.settings_income_manual_short);
     }
 
     private static String themeLabel(MainActivity a) {

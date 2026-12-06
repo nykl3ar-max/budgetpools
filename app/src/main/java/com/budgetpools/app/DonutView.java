@@ -21,6 +21,7 @@ public class DonutView extends View {
 
     public DonutView(Context c) {
         super(c);
+        setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeCap(Paint.Cap.BUTT);
         stroke = Theme.dp(c, 10);

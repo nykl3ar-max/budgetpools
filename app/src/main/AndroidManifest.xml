@@ -8,6 +8,7 @@
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
+        android:enableOnBackInvokedCallback="true"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -20,7 +21,7 @@
         <!-- The launcher activity must be exported for the system launcher. -->
         <activity
             android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -32,13 +33,6 @@
         <receiver
             android:name=".ReminderReceiver"
             android:exported="false" />
-
-        <!-- Read-only bridge for the CSV export; no storage permission needed. -->
-        <provider
-            android:name=".ExportProvider"
-            android:authorities="${applicationId}.export"
-            android:exported="false"
-            android:grantUriPermissions="true" />
 
         <receiver
             android:name=".BootReceiver"

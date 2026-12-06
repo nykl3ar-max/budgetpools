@@ -11,7 +11,7 @@ A simple budgeting app for Android. Split your monthly money into pools and book
 - Set savings goals for pools and track progress on the home screen
 - Entries, search and analysis
 - Six-month history and a breakdown by category
-- Quick booking for the most used pools, CSV export
+- Quick booking for the most used pools
 - German UI, amounts always in euro
 - Optional reminders and app lock
 

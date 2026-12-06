@@ -96,31 +96,14 @@ public class HomePage {
 
     // ---------------------------------------------------------------- header
 
-    /** Wordmark and month on one line, then the personal greeting. */
+    /** The month as a quiet lead, then the personal greeting. */
     private static void addMasthead(MainActivity a, LinearLayout col) {
-        LinearLayout top = Comp.row(a);
-        top.setPadding(0, Theme.dp(a, 6), 0, 0);
-        TextView wordmark = Comp.display(a, "budgetpools", 18, Theme.text);
-        top.addView(wordmark);
-        View dot = new View(a);
-        android.graphics.drawable.GradientDrawable shape =
-                new android.graphics.drawable.GradientDrawable();
-        shape.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        shape.setColor(Theme.action);
-        dot.setBackground(shape);
-        LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(
-                Theme.dp(a, 5), Theme.dp(a, 5));
-        dotParams.leftMargin = Theme.dp(a, 4);
-        dotParams.gravity = Gravity.BOTTOM;
-        dotParams.bottomMargin = Theme.dp(a, 5);
-        top.addView(dot, dotParams);
-        top.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
         TextView month = Comp.text(a, MonthEngine.label(a), Theme.T_META, Theme.muted, false);
-        top.addView(month);
-        col.addView(top);
+        month.setPadding(0, Theme.dp(a, 6), 0, 0);
+        col.addView(month);
 
         TextView hello = Comp.title(a, greeting(a));
-        hello.setPadding(0, Theme.dp(a, 12), 0, 0);
+        hello.setPadding(0, Theme.dp(a, 10), 0, 0);
         col.addView(hello);
     }
 
@@ -142,28 +125,38 @@ public class HomePage {
             }
         };
 
-        LinearLayout labelRow = Comp.row(a);
         TextView kicker = Comp.text(a, a.getString(d.days == 1
                         ? R.string.home_today_left : R.string.home_per_day).toUpperCase(
                         java.util.Locale.GERMANY),
                 10.5f, Theme.muted, true);
         kicker.setLetterSpacing(0.09f);
-        labelRow.addView(kicker, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        labelRow.addView(Comp.link(a, a.getString(R.string.home_calc),
-                Theme.action, explain));
-        hero.addView(labelRow);
+        hero.addView(kicker);
 
         TextView big = Comp.display(a, Money.format(d.perDay), Theme.T_FIGURE, Theme.text);
         big.setPadding(0, Theme.dp(a, 2), 0, 0);
         Comp.oneLine(big, 24, Theme.T_FIGURE);
         hero.addView(big);
 
-        TextView sub = Comp.text(a, d.totalAvailable > 0
-                ? a.getString(R.string.home_available_line, Money.format(d.totalAvailable))
-                : a.getString(R.string.home_no_income), Theme.T_META, Theme.muted, false);
+        boolean overdrawn = d.available > 0 && d.totalAvailable <= 0;
+        String subline;
+        if (d.available <= 0) {
+            subline = a.getString(R.string.home_no_income);
+        } else if (overdrawn) {
+            subline = a.getString(R.string.home_overdrawn_line, Money.format(d.free));
+        } else {
+            subline = a.getString(R.string.home_available_line, Money.format(d.totalAvailable));
+        }
+        TextView sub = Comp.text(a, subline, Theme.T_META,
+                overdrawn ? Theme.danger : Theme.muted, false);
         sub.setPadding(0, Theme.dp(a, 5), 0, 0);
         hero.addView(sub);
+        if (overdrawn) {
+            TextView explanation = Comp.text(a,
+                    a.getString(R.string.home_overdrawn_explanation, Money.format(d.perDay)),
+                    Theme.T_META, Theme.muted, false);
+            explanation.setPadding(0, Theme.dp(a, 4), 0, 0);
+            hero.addView(explanation);
+        }
 
         View rule = Comp.rule(a, Theme.lineSoft);
         LinearLayout.LayoutParams ruleParams = new LinearLayout.LayoutParams(
@@ -197,6 +190,7 @@ public class HomePage {
 
         hero.setClickable(true);
         hero.setOnClickListener(explain);
+        hero.setContentDescription(a.getString(R.string.a11y_home_explain));
         Comp.press(hero);
         col.addView(hero, params);
     }

@@ -48,6 +48,9 @@
     <string name="home_per_day">Pro Tag übrig</string>
     <string name="home_today_left">Heute übrig</string>
     <string name="home_available_line">Gesamt verfügbar · %1$s</string>
+    <string name="home_overdrawn_line">Budget überzogen · frei %1$s</string>
+    <string name="home_overdrawn_explanation">%1$s pro Tag, weil nichts mehr verfügbar ist.</string>
+    <string name="a11y_home_explain">Budgetübersicht. Tippen, um die Berechnung zu öffnen.</string>
     <string name="home_total_line">Budgets zusammen · %1$s</string>
     <string name="home_free">Frei verfügbar</string>
     <string name="pools_spent_month">Ausgegeben</string>
@@ -69,7 +72,6 @@
     <string name="action_close">Schließen</string>
     <string name="action_move">Geld verschieben</string>
     <string name="action_add_entry">Neue Buchung</string>
-    <string name="action_back">Zurück</string>
     <string name="action_remove">Entfernen</string>
     <string name="action_clear">Leeren</string>
     <string name="action_pay_all">Alles bezahlen</string>
@@ -202,7 +204,7 @@
     <string name="settings_profile_income_none">Kein festes Einkommen</string>
     <string name="settings_profile_income">Festes Einkommen · %1$s</string>
     <string name="settings_profile_income_manual">Einkommen wird manuell gebucht</string>
-    <string name="settings_app">App &amp; Updates</string>
+    <string name="settings_app">App</string>
     <string name="entry_details">Details</string>
     <string name="a11y_cash_in">Bargeld dazulegen</string>
     <string name="a11y_cash_out">Bargeld rausnehmen</string>
@@ -219,7 +221,18 @@
     <string name="settings_applock">App-Sperre</string>
     <string name="settings_applock_desc">Beim Öffnen nach PIN, Muster oder Fingerabdruck fragen.</string>
 
-    <string name="settings_finance">Budget</string>
+    <string name="settings_finance">Finanzen</string>
+    <string name="settings_finance_desc">Monat, Pools &amp; Bargeld, Kategorien</string>
+    <string name="settings_look">Darstellung &amp; Schutz</string>
+    <string name="settings_look_desc">Aussehen, App-Sperre</string>
+    <string name="settings_notify">Mitteilungen &amp; Updates</string>
+    <string name="settings_notify_desc">Erinnerungen, Update-Prüfung</string>
+    <string name="settings_finance_hint">Einkommen, Monatsbeginn und die Regeln für Pools und Bargeld.</string>
+    <string name="settings_look_hint">Wer wie die App öffnen darf.</string>
+    <string name="settings_notify_hint">Wann die App Bescheid gibt und wie oft sie nach Updates sucht.</string>
+    <string name="settings_month_section">Monat</string>
+    <string name="settings_pools_section">Pools &amp; Bargeld</string>
+    <string name="settings_categories_manage">Verwalten</string>
     <string name="settings_income">Einkommen</string>
     <string name="settings_income_fixed">Jeden Monat gleich</string>
     <string name="settings_income_manual">Selbst eintragen</string>
@@ -231,6 +244,7 @@
     <string name="settings_cash_desc">Bargeld-Karte, Buttons und „Bezahlt mit“ anzeigen.</string>
     <string name="settings_cash_off_hint">Bargeld ist aus. Deine Einträge bleiben.</string>
     <string name="settings_start_setup">Einrichtung wiederholen</string>
+    <string name="settings_setup_desc">Name, Einkommen und Pools neu festlegen.</string>
 
     <string name="settings_reminders">Erinnerungen</string>
     <string name="settings_remind_fixed">Fixkosten fällig</string>
@@ -241,14 +255,8 @@
     <string name="settings_data">Daten</string>
     <string name="settings_reset">Alle Finanzdaten löschen</string>
     <string name="settings_reset_desc">Einmal bestätigen. Danach sind Pools, Buchungen und Fixkosten weg.</string>
-    <string name="export_title">Buchungen als CSV</string>
-    <string name="export_desc">Alle Einträge als Tabelle weitergeben oder sichern.</string>
-    <string name="export_share">Teilen</string>
-    <string name="export_subject">Budgetpools – Buchungen</string>
-    <string name="export_empty">Noch keine Buchungen.</string>
-    <string name="export_failed">Der Export hat nicht geklappt.</string>
-
-    <string name="settings_version">Version</string>
+    <string name="settings_version_line">Budgetpools · v%1$s</string>
+    <string name="settings_update_section">Updates</string>
     <string name="settings_check_update">Nach Updates suchen</string>
     <string name="settings_update_desc">Geht nur online, wenn du hier tippst.</string>
     <string name="settings_update_interval">Updates prüfen</string>
@@ -313,7 +321,6 @@
     <string name="home_tasks">Noch offen</string>
     <string name="home_no_income">Noch kein Einkommen eingetragen</string>
     <string name="home_recent_empty_hint">Sobald du etwas einträgst, taucht es hier auf.</string>
-    <string name="home_calc">Wie gerechnet?</string>
     <string name="home_explain_title">So kommt die Zahl zustande</string>
     <string name="home_explain_body">Einnahmen: %1$s\nFixkosten ohne Pool: %2$s\nBudgets der Pools: %3$s\nDirekt ausgegeben: %4$s\n\nFrei: %5$s\nInsgesamt: %6$s\nPro Tag: %7$s\n\nDie Budgets der Pools sind schon reserviert. Fixkosten mit Pool zahlst du aus dem Pool. Ausgaben ohne Pool gehen extra vom freien Geld ab.</string>
     <plurals name="days_left_count">
@@ -347,7 +354,7 @@
     <string name="notif_daily_body">Kurz eintragen, dann passt es wieder.</string>
     <string name="notif_update_channel">Updates</string>
     <string name="notif_update_channel_desc">Sagt Bescheid, wenn es eine neue Version gibt.</string>
-    <string name="notif_update_title">Neue Version da</string>
+    <string name="notif_update_title">Neues Update ist da</string>
     <string name="notif_update_body">Version %1$s ist da. Tippen, um zur Download-Seite zu gehen.</string>
 
 </resources>

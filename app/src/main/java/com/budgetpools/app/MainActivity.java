@@ -45,6 +45,7 @@ public class MainActivity extends Activity {
     Db db;
     int tab = TAB_HOME;
     boolean categoriesOpen;
+    int settingsSection;
     String categoriesKind = "expense";
     boolean locked;
     boolean unlocked;
@@ -73,6 +74,8 @@ public class MainActivity extends Activity {
             new android.graphics.drawable.GradientDrawable[TAB_COUNT];
     private int lastRenderedTab = -1;
     private boolean lastCategoriesOpen;
+    private int lastSettingsSection = -1;
+    private int appliedNightMode;
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -85,12 +88,21 @@ public class MainActivity extends Activity {
     }
 
     private int themeRes() {
+        return themeRes(null);
+    }
+
+    private int themeRes(Configuration systemConfig) {
         String mode = Prefs.theme(this);
         if ("light".equals(mode)) {
             return R.style.AppTheme_Light;
         }
         if ("dark".equals(mode)) {
             return R.style.AppTheme_Dark;
+        }
+        if (systemConfig != null) {
+            return (systemConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                    == Configuration.UI_MODE_NIGHT_YES
+                    ? R.style.AppTheme_Dark : R.style.AppTheme_Light;
         }
         return R.style.AppTheme;
     }
@@ -111,6 +123,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         setTheme(themeRes());
         super.onCreate(savedInstanceState);
+        appliedNightMode = getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK;
         applyPrivacyFlags();
         db = Db.get(this);
         Money.configure(this);
@@ -122,7 +136,27 @@ public class MainActivity extends Activity {
         }
         if (savedInstanceState != null) {
             setupActive = savedInstanceState.getBoolean("setup_active", false);
-            setupStep = savedInstanceState.getInt("setup_step", 0);
+            setupStep = Math.max(0, Math.min(SetupFlow.STEPS - 1,
+                    savedInstanceState.getInt("setup_step", 0)));
+            tab = Math.max(TAB_HOME, Math.min(TAB_COUNT - 1,
+                    savedInstanceState.getInt("tab", TAB_HOME)));
+            categoriesOpen = savedInstanceState.getBoolean("categories_open", false);
+            categoriesKind = "income".equals(savedInstanceState.getString("categories_kind"))
+                    ? "income" : "expense";
+            settingsSection = SettingsPage.normalizeSection(
+                    savedInstanceState.getInt("settings_section", 0));
+            int filterCount = Prefs.cashEnabled(this) ? 6 : 5;
+            recordsFilter = savedInstanceState.getInt("records_filter", 0);
+            if (recordsFilter < 0 || recordsFilter >= filterCount) {
+                recordsFilter = 0;
+            }
+            recordsAllTime = savedInstanceState.getBoolean("records_all_time", false);
+            recordsAnalysisOpen = savedInstanceState.getBoolean(
+                    "records_analysis_open", false);
+            recordsMonthOffset = Math.min(0,
+                    savedInstanceState.getInt("records_month_offset", 0));
+            String savedQuery = savedInstanceState.getString("records_query");
+            recordsQuery = savedQuery == null ? "" : savedQuery;
         }
         buildShell();
         applySystemBars();
@@ -145,6 +179,25 @@ public class MainActivity extends Activity {
         super.onSaveInstanceState(outState);
         outState.putBoolean("setup_active", setupActive);
         outState.putInt("setup_step", setupStep);
+        outState.putInt("tab", tab);
+        outState.putBoolean("categories_open", categoriesOpen);
+        outState.putString("categories_kind", categoriesKind);
+        outState.putInt("settings_section", settingsSection);
+        outState.putInt("records_filter", recordsFilter);
+        outState.putBoolean("records_all_time", recordsAllTime);
+        outState.putBoolean("records_analysis_open", recordsAnalysisOpen);
+        outState.putInt("records_month_offset", recordsMonthOffset);
+        outState.putString("records_query", recordsQuery);
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        int nightMode = newConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        if (nightMode != appliedNightMode) {
+            appliedNightMode = nightMode;
+            applyLookAndFeel(newConfig);
+        }
     }
 
     @Override
@@ -314,6 +367,7 @@ public class MainActivity extends Activity {
             pill.setColor(Color.TRANSPARENT);
             iconBox.setBackground(pill);
             ImageView icon = Comp.icon(this, icons[i], Theme.muted, 21);
+            icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(
                     Theme.dp(this, 21), Theme.dp(this, 21));
             iconParams.gravity = Gravity.CENTER;
@@ -328,7 +382,7 @@ public class MainActivity extends Activity {
             // ellipsis; the tab bar never wraps to a second line.
             if (Build.VERSION.SDK_INT >= 26) {
                 label.setAutoSizeTextTypeUniformWithConfiguration(
-                        7, 11, 1, TypedValue.COMPLEX_UNIT_SP);
+                        8, 11, 1, TypedValue.COMPLEX_UNIT_SP);
             }
             // One line per tab, as a native bar does, instead of a word broken
             // over two lines at a large text size. maxLines, not setSingleLine:
@@ -397,7 +451,7 @@ public class MainActivity extends Activity {
 
     private void styleNav() {
         for (int i = 0; i < navLabels.length; i++) {
-            boolean active = !categoriesOpen && tab == i;
+            boolean active = tab == i;
             navLabels[i].setSelected(active);
             navIcons[i].setSelected(active);
             navLabels[i].setTextColor(active ? Theme.text : Theme.muted);
@@ -411,6 +465,7 @@ public class MainActivity extends Activity {
     public void setTab(int index) {
         tab = index;
         categoriesOpen = false;
+        settingsSection = 0;
         render();
     }
 
@@ -419,15 +474,35 @@ public class MainActivity extends Activity {
         render();
     }
 
+    /** Leaves the categories page and returns to the area it belongs to. */
+    public void closeCategories() {
+        categoriesOpen = false;
+        render();
+    }
+
+    /** Opens one focused settings page; 0 returns to the hub. */
+    public void openSettings(int section) {
+        settingsSection = SettingsPage.normalizeSection(section);
+        categoriesOpen = false;
+        render();
+    }
+
     public void render() {
         if (content == null) {
+            return;
+        }
+        if (locked) {
+            // A theme or configuration change must never replace the lock
+            // screen with the financial content behind it.
+            showLock();
             return;
         }
         if (!Prefs.onboarded(this) || setupActive) {
             renderSetup();
             return;
         }
-        boolean sameScreen = lastRenderedTab == tab && lastCategoriesOpen == categoriesOpen;
+        boolean sameScreen = lastRenderedTab == tab && lastCategoriesOpen == categoriesOpen
+                && lastSettingsSection == settingsSection;
         int savedScrollY = 0;
         android.widget.ScrollView oldScroll = findScroll(content);
         if (sameScreen && oldScroll != null) {
@@ -437,7 +512,11 @@ public class MainActivity extends Activity {
         nav.setVisibility(View.VISIBLE);
         View view;
         if (categoriesOpen) {
-            view = CategoriesPage.build(this);
+            String backLabel = getString(settingsSection == SettingsPage.SECTION_FINANCE
+                    ? R.string.settings_finance : R.string.settings_title);
+            view = CategoriesPage.build(this, backLabel);
+        } else if (tab == TAB_SETTINGS && settingsSection != 0) {
+            view = SettingsPage.buildSection(this, settingsSection);
         } else if (tab == TAB_POOLS) {
             view = PoolsPage.build(this);
         } else if (tab == TAB_RECORDS) {
@@ -465,6 +544,7 @@ public class MainActivity extends Activity {
         }
         lastRenderedTab = tab;
         lastCategoriesOpen = categoriesOpen;
+        lastSettingsSection = settingsSection;
         styleNav();
     }
 
@@ -527,9 +607,18 @@ public class MainActivity extends Activity {
     }
 
     public void applyLookAndFeel() {
+        applyLookAndFeel(null);
+    }
+
+    private void applyLookAndFeel(Configuration systemConfig) {
+        boolean dark = "system".equals(Prefs.theme(this)) && systemConfig != null
+                ? (systemConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                        == Configuration.UI_MODE_NIGHT_YES
+                : isDarkMode(this);
+        setTheme(themeRes(systemConfig));
         Money.configure(this);
         Theme.loadFonts(this);
-        Theme.init(isDarkMode(this));
+        Theme.init(dark);
         applySystemBars();
         if (root != null) {
             root.setBackgroundColor(Theme.bg);
@@ -714,6 +803,11 @@ public class MainActivity extends Activity {
         }
         if (categoriesOpen) {
             categoriesOpen = false;
+            render();
+            return;
+        }
+        if (tab == TAB_SETTINGS && settingsSection != 0) {
+            settingsSection = 0;
             render();
             return;
         }
