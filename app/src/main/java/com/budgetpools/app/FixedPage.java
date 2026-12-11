@@ -62,24 +62,19 @@ public class FixedPage {
         summaryParams.topMargin = Theme.dp(a, 16);
         col.addView(summary, summaryParams);
 
-        TextView add = Comp.primary(a, a.getString(R.string.fixed_new),
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        Sheets.fixed(a, null);
-                    }
-                });
-        LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        addParams.topMargin = Theme.dp(a, 12);
-        col.addView(add, addParams);
-
         if (fixed.isEmpty()) {
             LinearLayout.LayoutParams emptyParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             emptyParams.topMargin = Theme.dp(a, 16);
-            col.addView(Comp.empty(a, a.getString(R.string.fixed_empty),
-                    a.getString(R.string.fixed_empty_hint), null, null), emptyParams);
+            col.addView(Comp.empty(a, R.drawable.ic_repeat,
+                    a.getString(R.string.fixed_empty),
+                    a.getString(R.string.fixed_empty_hint),
+                    a.getString(R.string.fixed_new), new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            Sheets.fixed(a, null);
+                        }
+                    }), emptyParams);
             addRuleCard(a, col);
             return Comp.page(a, col);
         }
@@ -109,7 +104,7 @@ public class FixedPage {
                     Theme.T_BODY, Theme.text, true);
             done.addView(title);
             TextView sub = Comp.muted(a, a.getString(R.string.fixed_total_label) + ": "
-                    + Money.format(total), 11.5f);
+                    + Money.format(total), 12);
             sub.setPadding(0, Theme.dp(a, 4), 0, 0);
             done.addView(sub);
             col.addView(done);
@@ -158,7 +153,7 @@ public class FixedPage {
         boolean automatic = f.auto == 1 || (f.auto == -1 && Prefs.autoFixed(a));
 
         LinearLayout row = Comp.row(a);
-        row.setPadding(0, Theme.dp(a, 10), 0, Theme.dp(a, 10));
+        row.setPadding(0, Theme.dp(a, 12), 0, Theme.dp(a, 12));
 
         // Every row can be settled for this month, including an automatic rule;
         // otherwise a cost added mid-month would sit "open" with no action.
@@ -189,9 +184,9 @@ public class FixedPage {
         row.addView(text, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView value = Comp.money(a, Money.format(f.amount), 14.5f,
+        TextView value = Comp.money(a, Money.format(f.amount), 15,
                 paid ? Theme.muted : Theme.text, true);
-        value.setPadding(Theme.dp(a, 10), 0, Theme.dp(a, 2), 0);
+        value.setPadding(Theme.dp(a, 8), 0, Theme.dp(a, 4), 0);
         row.addView(value);
 
         row.setClickable(true);
@@ -208,7 +203,7 @@ public class FixedPage {
     private static LinearLayout.LayoutParams checkParams(MainActivity a) {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 Theme.dp(a, 48), Theme.dp(a, 48));
-        params.rightMargin = Theme.dp(a, 6);
+        params.rightMargin = Theme.dp(a, 8);
         return params;
     }
 
@@ -218,7 +213,7 @@ public class FixedPage {
         box.setGravity(Gravity.CENTER);
         final GradientDrawable shape = new GradientDrawable();
         shape.setShape(GradientDrawable.RECTANGLE);
-        shape.setCornerRadius(Theme.dp(a, 9));
+        shape.setCornerRadius(Theme.dp(a, 8));
         shape.setColor(checked ? Theme.good : android.graphics.Color.TRANSPARENT);
         shape.setStroke(Math.max(1, Theme.dp(a, 1)), checked ? Theme.good : Theme.faint);
         box.setBackground(shape);

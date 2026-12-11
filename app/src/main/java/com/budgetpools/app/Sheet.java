@@ -97,10 +97,10 @@ public class Sheet {
         float radius = Theme.dp(c, Theme.RADIUS_SHEET);
         background.setCornerRadii(new float[]{radius, radius, radius, radius, 0, 0, 0, 0});
         root.setBackground(background);
-        final int paddingLeft = Theme.dp(c, 22);
+        final int paddingLeft = Theme.dp(c, 20);
         final int paddingTop = Theme.dp(c, 4);
-        final int paddingRight = Theme.dp(c, 22);
-        final int paddingBottom = Theme.dp(c, 22);
+        final int paddingRight = Theme.dp(c, 20);
+        final int paddingBottom = Theme.dp(c, 20);
         root.setPadding(paddingLeft, paddingTop, paddingRight, paddingBottom);
 
         FrameLayout.LayoutParams rootParams = new FrameLayout.LayoutParams(
@@ -118,12 +118,13 @@ public class Sheet {
 
         if (title != null && !title.isEmpty()) {
             LinearLayout head = Comp.row(c);
-            head.setPadding(0, Theme.dp(c, 14), 0, 0);
+            head.setPadding(0, Theme.dp(c, 16), 0, 0);
             TextView heading = Comp.display(c, title, Theme.T_TITLE, Theme.text);
-            Comp.oneLine(heading, 18, Theme.T_TITLE);
+            heading.setTypeface(Theme.medium());
+            Comp.oneLine(heading, 20, Theme.T_TITLE);
             head.addView(heading, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            TextView close = Comp.text(c, "\u00D7", 22, Theme.muted, false);
+            TextView close = Comp.text(c, "\u00D7", 24, Theme.muted, false);
             close.setGravity(Gravity.CENTER);
             close.setContentDescription(c.getString(R.string.a11y_close));
             close.setClickable(true);
@@ -135,7 +136,7 @@ public class Sheet {
             });
             Comp.press(close);
             head.addView(close, new LinearLayout.LayoutParams(
-                    Theme.dp(c, 44), Theme.dp(c, 44)));
+                    Theme.dp(c, 48), Theme.dp(c, 48)));
             root.addView(head);
         }
 
@@ -165,7 +166,7 @@ public class Sheet {
                             dialog.dismiss();
                         }
                     });
-            cancel.setPadding(Theme.dp(c, 2), Theme.dp(c, 12), Theme.dp(c, 14), Theme.dp(c, 12));
+            cancel.setPadding(Theme.dp(c, 4), Theme.dp(c, 12), Theme.dp(c, 16), Theme.dp(c, 12));
             actions.addView(cancel);
         }
         if (neutral != null) {
@@ -179,7 +180,7 @@ public class Sheet {
                             dialog.dismiss();
                         }
                     });
-            neutralView.setPadding(Theme.dp(c, 8), Theme.dp(c, 10), Theme.dp(c, 8), Theme.dp(c, 10));
+            neutralView.setPadding(Theme.dp(c, 8), Theme.dp(c, 12), Theme.dp(c, 8), Theme.dp(c, 12));
             actions.addView(neutralView);
         }
         // One tap saves once: a double tap must not book the same entry twice.

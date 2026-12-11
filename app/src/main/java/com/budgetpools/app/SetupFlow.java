@@ -75,13 +75,11 @@ public class SetupFlow {
         lastStep = step;
 
         LinearLayout content = Comp.col(a);
-        content.setPadding(Theme.dp(a, 22), Theme.dp(a, 24), Theme.dp(a, 22), Theme.dp(a, 12));
+        content.setPadding(Theme.dp(a, 20), Theme.dp(a, 24), Theme.dp(a, 20), Theme.dp(a, 12));
 
-        // Masthead: the wordmark, then where we are. No back arrow: the system
-        // gesture and the footer both already go back.
+        // The progress counter is enough context; system Back and the footer
+        // already provide navigation.
         LinearLayout masthead = Comp.row(a);
-        TextView wordmark = Comp.display(a, "budgetpools", 18, Theme.text);
-        masthead.addView(wordmark);
         masthead.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
         String counter = a.getString(R.string.setup_counter, step + 1, STEPS);
         masthead.addView(Comp.text(a, counter, Theme.T_LABEL, Theme.faint, true));
@@ -89,7 +87,7 @@ public class SetupFlow {
 
         // The path: three hairlines that fill as steps are completed.
         LinearLayout progress = Comp.row(a);
-        progress.setPadding(0, Theme.dp(a, 14), 0, Theme.dp(a, 26));
+        progress.setPadding(0, Theme.dp(a, 16), 0, Theme.dp(a, 24));
         final View[] segments = new View[STEPS];
         for (int i = 0; i < STEPS; i++) {
             View segment = new View(a);
@@ -98,7 +96,7 @@ public class SetupFlow {
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     0, Math.max(1, Theme.dp(a, 2)), 1f);
             if (i < STEPS - 1) {
-                params.rightMargin = Theme.dp(a, 6);
+                params.rightMargin = Theme.dp(a, 8);
             }
             progress.addView(segment, params);
         }
@@ -113,7 +111,7 @@ public class SetupFlow {
         content.addView(Comp.title(a, a.getString(titleRes)));
         TextView description = Comp.muted(a, a.getString(descRes), Theme.T_BODY);
         description.setLineSpacing(Theme.dp(a, 3), 1f);
-        description.setPadding(0, Theme.dp(a, 7), 0, 0);
+        description.setPadding(0, Theme.dp(a, 8), 0, 0);
         content.addView(description);
         content.addView(Comp.spacer(a, 18));
 
@@ -135,7 +133,7 @@ public class SetupFlow {
 
         LinearLayout footer = Comp.col(a);
         footer.setBackgroundColor(Theme.bg);
-        footer.setPadding(Theme.dp(a, 22), Theme.dp(a, 8), Theme.dp(a, 22), Theme.dp(a, 18));
+        footer.setPadding(Theme.dp(a, 20), Theme.dp(a, 8), Theme.dp(a, 20), Theme.dp(a, 16));
         footer.addView(Comp.divider(a), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Theme.dp(a, 1))));
 
@@ -160,12 +158,12 @@ public class SetupFlow {
         });
         LinearLayout.LayoutParams primaryParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        primaryParams.topMargin = Theme.dp(a, 14);
+        primaryParams.topMargin = Theme.dp(a, 16);
         footer.addView(primary, primaryParams);
 
         LinearLayout links = Comp.row(a);
         links.setGravity(Gravity.CENTER);
-        links.setPadding(0, Theme.dp(a, 2), 0, 0);
+        links.setPadding(0, Theme.dp(a, 4), 0, 0);
         if (step > 0) {
             links.addView(Comp.link(a, a.getString(R.string.setup_back), Theme.muted,
                     new View.OnClickListener() {
@@ -177,6 +175,9 @@ public class SetupFlow {
                     }));
         }
         if (Prefs.onboarded(a)) {
+            if (step > 0) {
+                links.addView(new View(a), new LinearLayout.LayoutParams(Theme.dp(a, 8), 1));
+            }
             TextView cancelLink = Comp.link(a, a.getString(R.string.action_cancel), Theme.muted,
                     new View.OnClickListener() {
                         @Override
@@ -184,7 +185,7 @@ public class SetupFlow {
                             a.finishSetup();
                         }
                     });
-            cancelLink.setPadding(Theme.dp(a, 18), Theme.dp(a, 6), Theme.dp(a, 4), Theme.dp(a, 6));
+            cancelLink.setPadding(Theme.dp(a, 16), Theme.dp(a, 8), Theme.dp(a, 4), Theme.dp(a, 8));
             links.addView(cancelLink);
         } else if (step == 0) {
             // "Skip" belongs to the welcome step. The later steps offer their
@@ -198,7 +199,7 @@ public class SetupFlow {
                             a.finishSetup();
                         }
                     });
-            skipLink.setPadding(Theme.dp(a, 18), Theme.dp(a, 6), Theme.dp(a, 4), Theme.dp(a, 6));
+            skipLink.setPadding(Theme.dp(a, 16), Theme.dp(a, 8), Theme.dp(a, 4), Theme.dp(a, 8));
             links.addView(skipLink);
         }
         footer.addView(links, new LinearLayout.LayoutParams(
@@ -232,7 +233,7 @@ public class SetupFlow {
             segment.setPivotX(0f);
             segment.animate().scaleX(1f)
                     .setStartDelay(90L + i * 55L)
-                    .setDuration(filled ? 260 : 120)
+                    .setDuration(filled ? 240 : 150)
                     .start();
         }
         return root;
@@ -249,7 +250,7 @@ public class SetupFlow {
         col.addView(nameField);
 
         TextView nameNote = Comp.muted(a, a.getString(R.string.setup_name_note), Theme.T_META);
-        nameNote.setPadding(0, Theme.dp(a, 6), 0, 0);
+        nameNote.setPadding(0, Theme.dp(a, 8), 0, 0);
         col.addView(nameNote);
 
         LinearLayout monthRow = Comp.settingFlat(a,
@@ -278,7 +279,7 @@ public class SetupFlow {
         col.addView(monthRow);
 
         TextView later = Comp.muted(a, a.getString(R.string.setup_profile_hint), Theme.T_META);
-        later.setPadding(0, Theme.dp(a, 14), 0, 0);
+        later.setPadding(0, Theme.dp(a, 16), 0, 0);
         col.addView(later);
     }
 
@@ -286,8 +287,8 @@ public class SetupFlow {
 
     private static void buildIncome(final MainActivity a, LinearLayout col, final Draft d) {
         LinearLayout plate = Comp.col(a);
-        plate.setBackground(Comp.shape(a, Theme.surface, Theme.RADIUS_CARD, Theme.lineSoft));
-        plate.setPadding(Theme.dp(a, 14), Theme.dp(a, 10), Theme.dp(a, 14), Theme.dp(a, 10));
+        plate.setBackground(Comp.shape(a, Theme.surface, Theme.RADIUS_CARD, null));
+        plate.setPadding(Theme.dp(a, 16), Theme.dp(a, 12), Theme.dp(a, 16), Theme.dp(a, 12));
         plate.setGravity(Gravity.CENTER);
 
         incomeField = Comp.amountCenter(a, d.income > 0 ? Money.plain(d.income) : "");
@@ -301,7 +302,7 @@ public class SetupFlow {
         plate.addView(amountRow);
 
         TextView optional = Comp.muted(a, a.getString(R.string.setup_income_optional), 11);
-        optional.setPadding(0, Theme.dp(a, 2), 0, Theme.dp(a, 6));
+        optional.setPadding(0, Theme.dp(a, 4), 0, Theme.dp(a, 8));
         optional.setGravity(Gravity.CENTER);
         plate.addView(optional);
         col.addView(plate);
@@ -310,7 +311,7 @@ public class SetupFlow {
         final TextView hint = Comp.muted(a, a.getString("fixed".equals(d.incomeMode)
                 ? R.string.setup_income_fixed_hint
                 : R.string.setup_income_manual_hint, Prefs.monthStart(a)), 12);
-        hint.setPadding(0, Theme.dp(a, 9), 0, 0);
+        hint.setPadding(0, Theme.dp(a, 8), 0, 0);
 
         Comp.Segment mode = new Comp.Segment(a, new String[]{
                 a.getString(R.string.income_auto),
@@ -324,7 +325,7 @@ public class SetupFlow {
                                 : R.string.setup_income_manual_hint,
                         Prefs.monthStart(a)));
             }
-        });
+        }, true);
         col.addView(mode);
         col.addView(hint);
 
@@ -338,7 +339,7 @@ public class SetupFlow {
                             a.startSetup(2);
                         }
                     });
-            later.setPadding(0, Theme.dp(a, 14), 0, 0);
+            later.setPadding(0, Theme.dp(a, 16), 0, 0);
             col.addView(later);
         }
     }
@@ -373,14 +374,14 @@ public class SetupFlow {
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             if (i < suggestions.length - 1) {
-                params.rightMargin = Theme.dp(a, 6);
+                params.rightMargin = Theme.dp(a, 8);
             }
             quick.addView(chip, params);
         }
         col.addView(quick);
 
         LinearLayout headers = Comp.row(a);
-        headers.setPadding(Theme.dp(a, 24), Theme.dp(a, 16), 0, Theme.dp(a, 2));
+        headers.setPadding(Theme.dp(a, 24), Theme.dp(a, 16), 0, Theme.dp(a, 4));
         headers.addView(Comp.muted(a, a.getString(R.string.field_name), 11),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView budgetLabel = Comp.muted(a, a.getString(R.string.setup_pool_budget_label), 11);
@@ -396,18 +397,18 @@ public class SetupFlow {
             Row row = new Row();
 
             LinearLayout line = Comp.row(a);
-            line.setPadding(0, Theme.dp(a, 2), 0, Theme.dp(a, 2));
+            line.setPadding(0, Theme.dp(a, 4), 0, Theme.dp(a, 4));
             TextView index = Comp.text(a, String.format(java.util.Locale.GERMANY, "%02d", i + 1),
                     Theme.T_LABEL, Theme.faint, true);
             index.setGravity(Gravity.CENTER_VERTICAL);
             LinearLayout.LayoutParams indexParams = new LinearLayout.LayoutParams(
-                    Theme.dp(a, 24), Theme.dp(a, 44));
+                    Theme.dp(a, 24), Theme.dp(a, 48));
             line.addView(index, indexParams);
 
             row.name = Comp.field(a, model.name, a.getString(R.string.setup_pool_name_hint),
                     InputType.TYPE_CLASS_TEXT);
             row.name.setBackground(null);
-            row.name.setPadding(0, Theme.dp(a, 8), Theme.dp(a, 6), Theme.dp(a, 8));
+            row.name.setPadding(0, Theme.dp(a, 8), Theme.dp(a, 8), Theme.dp(a, 8));
             row.name.setTextSize(Theme.T_BODY);
             line.addView(row.name, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -418,10 +419,10 @@ public class SetupFlow {
             row.amount.setPadding(0, Theme.dp(a, 8), 0, Theme.dp(a, 8));
             row.amount.setTextSize(Theme.T_BODY);
             line.addView(row.amount, new LinearLayout.LayoutParams(
-                    Theme.dp(a, 78), ViewGroup.LayoutParams.WRAP_CONTENT));
+                    Theme.dp(a, 80), ViewGroup.LayoutParams.WRAP_CONTENT));
 
             if (models.size() > 1 && model.id <= 0) {
-                TextView remove = Comp.text(a, "\u00D7", 18, Theme.faint, false);
+                TextView remove = Comp.text(a, "\u00D7", 20, Theme.faint, false);
                 remove.setGravity(Gravity.CENTER);
                 remove.setContentDescription(a.getString(R.string.action_remove));
                 remove.setPadding(Theme.dp(a, 8), 0, 0, 0);
@@ -438,7 +439,7 @@ public class SetupFlow {
                 });
                 Comp.press(remove);
                 line.addView(remove, new LinearLayout.LayoutParams(
-                        Theme.dp(a, 26), Theme.dp(a, 44)));
+                        Theme.dp(a, 48), Theme.dp(a, 48)));
             }
             col.addView(line);
             View rule = Comp.rule(a, Theme.lineSoft);
@@ -461,12 +462,12 @@ public class SetupFlow {
         }
 
         final TextView sum = Comp.muted(a, "", 12);
-        sum.setPadding(0, Theme.dp(a, 10), 0, 0);
+        sum.setPadding(0, Theme.dp(a, 12), 0, 0);
         col.addView(sum);
         final PlanBar planBar = new PlanBar(a);
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(a, 2));
-        barParams.topMargin = Theme.dp(a, 7);
+        barParams.topMargin = Theme.dp(a, 8);
         col.addView(planBar, barParams);
 
         final TextView[] poolCountView = new TextView[1];
@@ -543,7 +544,7 @@ public class SetupFlow {
                 });
         LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        addParams.topMargin = Theme.dp(a, 14);
+        addParams.topMargin = Theme.dp(a, 16);
         col.addView(add, addParams);
 
         if (!Prefs.onboarded(a)) {
@@ -558,14 +559,14 @@ public class SetupFlow {
                             a.finishSetup();
                         }
                     });
-            withoutPools.setPadding(0, Theme.dp(a, 14), 0, 0);
+            withoutPools.setPadding(0, Theme.dp(a, 16), 0, 0);
             col.addView(withoutPools);
         }
 
         LinearLayout review = Comp.card(a);
         LinearLayout.LayoutParams reviewParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        reviewParams.topMargin = Theme.dp(a, 18);
+        reviewParams.topMargin = Theme.dp(a, 16);
         review.addView(Comp.section(a, a.getString(R.string.setup_review_title)));
         addReviewRow(a, review, a.getString(R.string.setup_review_name),
                 d.name.isEmpty() ? a.getString(R.string.setup_review_empty) : d.name,
@@ -614,7 +615,7 @@ public class SetupFlow {
     private static TextView addReviewRow(MainActivity a, LinearLayout card, String label,
                                          String value, boolean muted) {
         LinearLayout row = Comp.row(a);
-        row.setPadding(0, Theme.dp(a, 7), 0, 0);
+        row.setPadding(0, Theme.dp(a, 8), 0, 0);
         row.addView(Comp.muted(a, label, 11), new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView v = Comp.text(a, value, Theme.T_CONTROL, muted ? Theme.muted : Theme.text, true);

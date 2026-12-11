@@ -29,7 +29,7 @@ public class Dlg {
     private static View textBody(Context c, String text) {
         LinearLayout body = Comp.col(c);
         TextView t = Comp.text(c, text, Theme.T_BODY, Theme.muted, false);
-        t.setLineSpacing(Theme.dp(c, 3), 1f);
+        t.setLineSpacing(Theme.dp(c, 4), 1f);
         body.addView(t);
         return body;
     }
@@ -49,7 +49,7 @@ public class Dlg {
                                             final Runnable onDismiss) {
         LinearLayout body = Comp.col(c);
         TextView t = Comp.text(c, text, Theme.T_BODY, Theme.muted, false);
-        t.setLineSpacing(Theme.dp(c, 3), 1f);
+        t.setLineSpacing(Theme.dp(c, 4), 1f);
         body.addView(t);
         Dialog dialog = Sheet.show(c, title, body, positive, new Check() {
             @Override
@@ -77,7 +77,7 @@ public class Dlg {
             final int index = i;
             LinearLayout row = Comp.row(c);
             row.setMinimumHeight(Theme.dp(c, 48));
-            row.setPadding(Theme.dp(c, 8), Theme.dp(c, 10), Theme.dp(c, 8), Theme.dp(c, 10));
+            row.setPadding(Theme.dp(c, 8), Theme.dp(c, 12), Theme.dp(c, 8), Theme.dp(c, 12));
             row.addView(Comp.text(c, items[i], Theme.T_BODY, Theme.text, index == selected),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             if (index == selected) {

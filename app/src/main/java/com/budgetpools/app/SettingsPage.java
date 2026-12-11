@@ -97,7 +97,7 @@ public class SettingsPage {
                 a.getString(R.string.settings_version_line, BuildConfig.VERSION_NAME),
                 Theme.T_META);
         version.setGravity(Gravity.CENTER);
-        version.setPadding(0, Theme.dp(a, 22), 0, 0);
+        version.setPadding(0, Theme.dp(a, 24), 0, 0);
         col.addView(version);
 
         return Comp.page(a, col);
@@ -124,7 +124,7 @@ public class SettingsPage {
         }
 
         TextView title = Comp.title(a, a.getString(titleRes));
-        title.setPadding(0, Theme.dp(a, 2), 0, 0);
+        title.setPadding(0, Theme.dp(a, 4), 0, 0);
         col.addView(title);
 
         TextView hint = Comp.muted(a, a.getString(hintRes), 12);
@@ -251,7 +251,7 @@ public class SettingsPage {
                 }));
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardParams.topMargin = Theme.dp(a, 18);
+        cardParams.topMargin = Theme.dp(a, 16);
         col.addView(card, cardParams);
     }
 
@@ -334,10 +334,12 @@ public class SettingsPage {
         LinearLayout texts = Comp.col(a);
         LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        textParams.leftMargin = Theme.dp(a, 13);
-        texts.addView(Comp.display(a, name.isEmpty()
-                ? a.getString(R.string.settings_profile_no_name) : name, 19, Theme.text));
-        TextView sub = Comp.muted(a, meta, 11.5f);
+        textParams.leftMargin = Theme.dp(a, 12);
+        TextView profileName = Comp.display(a, name.isEmpty()
+                ? a.getString(R.string.settings_profile_no_name) : name, Theme.T_HEADING, Theme.text);
+        profileName.setTypeface(Theme.medium());
+        texts.addView(profileName);
+        TextView sub = Comp.muted(a, meta, 12);
         sub.setPadding(0, Theme.dp(a, 4), 0, 0);
         texts.addView(sub);
         row.addView(texts, textParams);
@@ -362,7 +364,7 @@ public class SettingsPage {
 
     private static LinearLayout rows(MainActivity a) {
         LinearLayout card = Comp.card(a);
-        card.setPadding(Theme.dp(a, 4), Theme.dp(a, 2), Theme.dp(a, 4), Theme.dp(a, 2));
+        card.setPadding(Theme.dp(a, 4), Theme.dp(a, 4), Theme.dp(a, 4), Theme.dp(a, 4));
         return card;
     }
 
@@ -413,7 +415,7 @@ public class SettingsPage {
 
     private static View resetRow(final MainActivity a) {
         LinearLayout row = Comp.col(a);
-        row.setPadding(Theme.dp(a, 14), Theme.dp(a, 12), Theme.dp(a, 10), Theme.dp(a, 12));
+        row.setPadding(Theme.dp(a, 16), Theme.dp(a, 12), Theme.dp(a, 8), Theme.dp(a, 12));
         row.addView(Comp.text(a, a.getString(R.string.settings_reset), Theme.T_BODY,
                 Theme.danger, false));
         TextView desc = Comp.muted(a, a.getString(R.string.settings_reset_desc), Theme.T_META);

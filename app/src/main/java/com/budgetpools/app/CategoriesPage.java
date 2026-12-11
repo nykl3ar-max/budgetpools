@@ -29,7 +29,7 @@ public class CategoriesPage {
         col.addView(back);
 
         TextView title = Comp.title(a, a.getString(R.string.categories_title));
-        title.setPadding(0, Theme.dp(a, 2), 0, 0);
+        title.setPadding(0, Theme.dp(a, 4), 0, 0);
         col.addView(title);
 
         TextView hint = Comp.muted(a, a.getString(R.string.categories_hint), 12);
@@ -49,7 +49,7 @@ public class CategoriesPage {
                         a.categoriesKind = index == 0 ? "expense" : "income";
                         a.render();
                     }
-                });
+                }, true);
         LinearLayout.LayoutParams segmentParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         segmentParams.topMargin = Theme.dp(a, 16);
@@ -67,7 +67,7 @@ public class CategoriesPage {
 
         col.addView(Comp.sectionHeader(a, a.getString(R.string.categories_presets), null, null));
         LinearLayout presetCard = Comp.card(a);
-        presetCard.setPadding(Theme.dp(a, 8), Theme.dp(a, 2), Theme.dp(a, 8), Theme.dp(a, 2));
+        presetCard.setPadding(Theme.dp(a, 8), Theme.dp(a, 4), Theme.dp(a, 8), Theme.dp(a, 4));
         for (int i = 0; i < presets.size(); i++) {
             final Category c = presets.get(i);
             if (i > 0) {
@@ -84,7 +84,7 @@ public class CategoriesPage {
             col.addView(Comp.empty(a, a.getString(R.string.categories_empty), null, null, null));
         } else {
             LinearLayout ownCard = Comp.card(a);
-            ownCard.setPadding(Theme.dp(a, 8), Theme.dp(a, 2), Theme.dp(a, 8), Theme.dp(a, 2));
+            ownCard.setPadding(Theme.dp(a, 8), Theme.dp(a, 4), Theme.dp(a, 8), Theme.dp(a, 4));
             for (int i = 0; i < own.size(); i++) {
                 if (i > 0) {
                     ownCard.addView(Comp.divider(a));
@@ -103,7 +103,7 @@ public class CategoriesPage {
                 });
         LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        addParams.topMargin = Theme.dp(a, 18);
+        addParams.topMargin = Theme.dp(a, 16);
         col.addView(add, addParams);
 
         ScrollView scroll = Comp.page(a, col);
@@ -114,7 +114,7 @@ public class CategoriesPage {
         int color = Marks.categoryColor(c);
         LinearLayout row = Comp.row(a);
         row.setMinimumHeight(Theme.dp(a, 56));
-        row.setPadding(Theme.dp(a, 8), Theme.dp(a, 10), Theme.dp(a, 8), Theme.dp(a, 10));
+        row.setPadding(Theme.dp(a, 8), Theme.dp(a, 12), Theme.dp(a, 8), Theme.dp(a, 12));
 
         // A quiet colour mark replaces the old monogram ("A Auto"): the name
         // already carries the meaning, the dot only keeps the identity.
@@ -127,7 +127,7 @@ public class CategoriesPage {
         dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(
                 Theme.dp(a, 8), Theme.dp(a, 8));
-        dotParams.rightMargin = Theme.dp(a, 14);
+        dotParams.rightMargin = Theme.dp(a, 16);
         dotParams.gravity = Gravity.CENTER_VERTICAL;
         row.addView(dot, dotParams);
 

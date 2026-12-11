@@ -11,7 +11,7 @@
     <string name="nav_settings">Einstellungen</string>
 
     <!-- Setup -->
-    <string name="setup_hello">Willkommen.</string>
+    <string name="setup_hello">Einrichtung</string>
     <string name="setup_counter">%1$d / %2$d</string>
     <string name="setup_income_title">Was kommt rein?</string>
     <string name="setup_pools_title">Wofür geht es raus?</string>
@@ -33,14 +33,10 @@
     <string name="setup_finish_without_pools">Ohne Pools starten</string>
     <string name="setup_name">Dein Name (optional)</string>
     <string name="setup_name_hint">Wie dürfen wir dich nennen?</string>
-    <string name="setup_name_note">Damit dich die Startseite persönlich begrüßen kann. Du kannst das auch weglassen.</string>
+    <string name="setup_name_note">Erscheint in deinem Profil. Du kannst das auch weglassen.</string>
     <string name="setup_skip">Überspringen</string>
 
     <!-- Greeting -->
-    <string name="greet_morning">Guten Morgen</string>
-    <string name="greet_afternoon">Guten Tag</string>
-    <string name="greet_evening">Guten Abend</string>
-    <string name="greeting_with_name">%1$s, %2$s</string>
 
     <!-- Home -->
     <string name="home_pools">Pools</string>
@@ -50,7 +46,7 @@
     <string name="home_available_line">Gesamt verfügbar · %1$s</string>
     <string name="home_overdrawn_line">Budget überzogen · frei %1$s</string>
     <string name="home_overdrawn_explanation">%1$s pro Tag, weil nichts mehr verfügbar ist.</string>
-    <string name="a11y_home_explain">Budgetübersicht. Tippen, um die Berechnung zu öffnen.</string>
+    <string name="a11y_home_explain">%1$s: %2$s. %3$s. Einnahmen %4$s. Fixkosten %5$s. Frei verfügbar %6$s. %7$s. Tippen für die Berechnung.</string>
     <string name="home_total_line">Budgets zusammen · %1$s</string>
     <string name="home_free">Frei verfügbar</string>
     <string name="pools_spent_month">Ausgegeben</string>

@@ -65,13 +65,11 @@ public class MainActivity extends Activity {
 
     private LinearLayout root;
     private FrameLayout content;
+    private FrameLayout actionDock;
     private LinearLayout navWrap;
-    private View navDivider;
     private LinearLayout nav;
     private final TextView[] navLabels = new TextView[TAB_COUNT];
     private final ImageView[] navIcons = new ImageView[TAB_COUNT];
-    private final android.graphics.drawable.GradientDrawable[] navPills =
-            new android.graphics.drawable.GradientDrawable[TAB_COUNT];
     private int lastRenderedTab = -1;
     private boolean lastCategoriesOpen;
     private int lastSettingsSection = -1;
@@ -85,6 +83,49 @@ public class MainActivity extends Activity {
         cfg.setLocale(locale);
         cfg.setLayoutDirection(locale);
         super.attachBaseContext(base.createConfigurationContext(cfg));
+    }
+
+    private void addMainAction() {
+        actionDock.removeAllViews();
+        if (categoriesOpen || tab == TAB_SETTINGS) {
+            actionDock.setVisibility(View.GONE);
+            return;
+        }
+
+        int labelRes;
+        View.OnClickListener click;
+        if (tab == TAB_POOLS) {
+            labelRes = R.string.home_new_pool;
+            click = new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Sheets.pool(MainActivity.this, null);
+                }
+            };
+        } else if (tab == TAB_FIXED) {
+            labelRes = R.string.fixed_new;
+            click = new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Sheets.fixed(MainActivity.this, null);
+                }
+            };
+        } else {
+            labelRes = R.string.action_add_entry;
+            click = new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Sheets.entry(MainActivity.this, 0, null);
+                }
+            };
+        }
+
+        ImageView action = Comp.fab(this, getString(labelRes), click);
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                Theme.dp(this, 56), Theme.dp(this, 56), Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        params.rightMargin = Theme.dp(this, 16);
+        actionDock.addView(action, params);
+        actionDock.setVisibility(View.VISIBLE);
     }
 
     private int themeRes() {
@@ -128,7 +169,6 @@ public class MainActivity extends Activity {
         applyPrivacyFlags();
         db = Db.get(this);
         Money.configure(this);
-        Theme.loadFonts(this);
         Theme.init(isDarkMode(this));
         MonthEngine.ensure(this);
         if (!Prefs.onboarded(this) && hasData()) {
@@ -282,10 +322,11 @@ public class MainActivity extends Activity {
         // dereferences a null decor on Android 15+.
         View decor = window.getDecorView();
         window.setStatusBarColor(Color.TRANSPARENT);
-        // Android 7 has no light navigation icons, so it keeps the classic
-        // dark bar there instead of drawing paper underneath white buttons.
+        // Android 7 has no light navigation icons, so light mode keeps a dark
+        // bar there to preserve contrast; dark mode can blend into the app.
         boolean navBehind = Build.VERSION.SDK_INT >= 26;
-        window.setNavigationBarColor(navBehind ? Color.TRANSPARENT : Color.BLACK);
+        window.setNavigationBarColor(navBehind ? Color.TRANSPARENT
+                : Theme.dark ? Theme.bg : Color.BLACK);
         if (Build.VERSION.SDK_INT >= 30) {
             window.setDecorFitsSystemWindows(false);
         } else {
@@ -332,16 +373,19 @@ public class MainActivity extends Activity {
         root.addView(content, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        actionDock = new FrameLayout(this);
+        actionDock.setBackgroundColor(Theme.bg);
+        actionDock.setVisibility(View.GONE);
+        root.addView(actionDock, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(this, 72)));
+
         navWrap = new LinearLayout(this);
         navWrap.setOrientation(LinearLayout.VERTICAL);
         navWrap.setBackgroundColor(Theme.bg);
-        navDivider = Comp.divider(this);
-        navWrap.addView(navDivider, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Theme.dp(this, 1))));
 
         nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
-        nav.setPadding(Theme.dp(this, 4), Theme.dp(this, 7), Theme.dp(this, 4),
+        nav.setPadding(Theme.dp(this, 4), Theme.dp(this, 8), Theme.dp(this, 4),
                 Theme.dp(this, 8));
 
         String[] labels = {
@@ -358,44 +402,30 @@ public class MainActivity extends Activity {
             LinearLayout item = Comp.col(this);
             item.setGravity(Gravity.CENTER);
 
-            // The active tab gets a soft pill behind its icon: one accent
-            // signal, readable at a glance, without a second toolbar.
-            FrameLayout iconBox = new FrameLayout(this);
-            android.graphics.drawable.GradientDrawable pill =
-                    new android.graphics.drawable.GradientDrawable();
-            pill.setCornerRadius(Theme.dp(this, 12));
-            pill.setColor(Color.TRANSPARENT);
-            iconBox.setBackground(pill);
-            ImageView icon = Comp.icon(this, icons[i], Theme.muted, 21);
+            ImageView icon = Comp.icon(this, icons[i], Theme.muted, 20);
             icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(
-                    Theme.dp(this, 21), Theme.dp(this, 21));
-            iconParams.gravity = Gravity.CENTER;
-            iconBox.addView(icon, iconParams);
-            LinearLayout.LayoutParams boxParams = new LinearLayout.LayoutParams(
-                    Theme.dp(this, 46), Theme.dp(this, 30));
-            item.addView(iconBox, boxParams);
+            item.addView(icon, new LinearLayout.LayoutParams(
+                    Theme.dp(this, 24), Theme.dp(this, 24)));
 
-            TextView label = Comp.text(this, labels[i], 10.5f, Theme.muted, false);
+            TextView label = Comp.text(this, labels[i], 11, Theme.muted, false);
             label.setGravity(Gravity.CENTER);
             // The longest label must survive a large system font without an
             // ellipsis; the tab bar never wraps to a second line.
             if (Build.VERSION.SDK_INT >= 26) {
                 label.setAutoSizeTextTypeUniformWithConfiguration(
-                        8, 11, 1, TypedValue.COMPLEX_UNIT_SP);
+                        10, 11, 1, TypedValue.COMPLEX_UNIT_SP);
             }
             // One line per tab, as a native bar does, instead of a word broken
             // over two lines at a large text size. maxLines, not setSingleLine:
             // the latter would let the label measure past its column.
             label.setMaxLines(1);
             label.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            label.setPadding(Theme.dp(this, 1), Theme.dp(this, 3),
-                    Theme.dp(this, 1), 0);
+            label.setPadding(0, Theme.dp(this, 4), 0, 0);
             item.addView(label, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
 
-            item.setPadding(0, Theme.dp(this, 5), 0, Theme.dp(this, 6));
+            item.setPadding(0, Theme.dp(this, 4), 0, Theme.dp(this, 8));
             item.setClickable(true);
             item.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -406,7 +436,6 @@ public class MainActivity extends Activity {
             Comp.press(item);
             navLabels[i] = label;
             navIcons[i] = icon;
-            navPills[i] = pill;
             nav.addView(item, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
@@ -440,7 +469,7 @@ public class MainActivity extends Activity {
                 // keyboard and system bars, so setup and lock, which hide the
                 // tab bar, still stay clear of three-button navigation.
                 root.setPadding(left, top, right, Math.max(imeBottom, barBottom));
-                nav.setPadding(Theme.dp(MainActivity.this, 4), Theme.dp(MainActivity.this, 7),
+                nav.setPadding(Theme.dp(MainActivity.this, 4), Theme.dp(MainActivity.this, 8),
                         Theme.dp(MainActivity.this, 4), Theme.dp(MainActivity.this, 8));
                 return insets;
             }
@@ -454,11 +483,9 @@ public class MainActivity extends Activity {
             boolean active = tab == i;
             navLabels[i].setSelected(active);
             navIcons[i].setSelected(active);
-            navLabels[i].setTextColor(active ? Theme.text : Theme.muted);
+            navLabels[i].setTextColor(active ? Theme.action : Theme.faint);
             navLabels[i].setTypeface(active ? Theme.medium() : Theme.sans());
             navIcons[i].setColorFilter(active ? Theme.action : Theme.muted);
-            navPills[i].setColor(active ? Theme.alpha(Theme.action, 0.13f)
-                    : Color.TRANSPARENT);
         }
     }
 
@@ -530,6 +557,7 @@ public class MainActivity extends Activity {
         }
         content.addView(view, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        addMainAction();
         if (sameScreen && savedScrollY > 0) {
             final android.widget.ScrollView sv = findScroll(view);
             if (sv != null) {
@@ -599,6 +627,7 @@ public class MainActivity extends Activity {
             return;
         }
         nav.setVisibility(View.GONE);
+        actionDock.setVisibility(View.GONE);
         content.removeAllViews();
         View stepView = SetupFlow.build(this, setupStep, setupDirection);
         content.addView(stepView, new FrameLayout.LayoutParams(
@@ -617,7 +646,6 @@ public class MainActivity extends Activity {
                 : isDarkMode(this);
         setTheme(themeRes(systemConfig));
         Money.configure(this);
-        Theme.loadFonts(this);
         Theme.init(dark);
         applySystemBars();
         if (root != null) {
@@ -626,8 +654,8 @@ public class MainActivity extends Activity {
         if (navWrap != null) {
             navWrap.setBackgroundColor(Theme.bg);
         }
-        if (navDivider != null) {
-            navDivider.setBackgroundColor(Theme.line);
+        if (actionDock != null) {
+            actionDock.setBackgroundColor(Theme.bg);
         }
         lastSetupStep = -1;
         render();
@@ -651,6 +679,7 @@ public class MainActivity extends Activity {
             return;
         }
         nav.setVisibility(View.GONE);
+        actionDock.setVisibility(View.GONE);
         content.removeAllViews();
 
         LinearLayout col = Comp.col(this);
@@ -659,12 +688,13 @@ public class MainActivity extends Activity {
         col.setBackgroundColor(Theme.bg);
 
         TextView title = Comp.display(this, getString(R.string.lock_title), Theme.T_TITLE, Theme.text);
+        title.setTypeface(Theme.medium());
         title.setGravity(Gravity.CENTER);
         col.addView(title);
 
         TextView body = Comp.muted(this, getString(R.string.lock_body), 14);
         body.setGravity(Gravity.CENTER);
-        body.setPadding(0, Theme.dp(this, 10), 0, Theme.dp(this, 22));
+        body.setPadding(0, Theme.dp(this, 12), 0, Theme.dp(this, 24));
         col.addView(body);
 
         col.addView(Comp.primary(this, getString(R.string.lock_unlock),

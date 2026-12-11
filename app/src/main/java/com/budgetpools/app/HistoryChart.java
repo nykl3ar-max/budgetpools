@@ -20,7 +20,7 @@ public class HistoryChart extends View {
 
     public HistoryChart(Context c) {
         super(c);
-        text.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 10,
+        text.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11,
                 c.getResources().getDisplayMetrics()));
         text.setTypeface(Theme.sans());
         setContentDescription("");
@@ -44,7 +44,7 @@ public class HistoryChart extends View {
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
-        animator.setDuration(520);
+        animator.setDuration(240);
         animator.setInterpolator(new DecelerateInterpolator());
         animator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override

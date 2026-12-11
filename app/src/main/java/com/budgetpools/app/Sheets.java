@@ -66,7 +66,7 @@ public class Sheets {
     private static void addChip(LinearLayout row, TextView chip) {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.rightMargin = Theme.dp(row.getContext(), 6);
+        params.rightMargin = Theme.dp(row.getContext(), 8);
         row.addView(chip, params);
     }
 
@@ -99,7 +99,7 @@ public class Sheets {
         chip.setSelected(active);
         chip.setTextColor(active ? Theme.onAccent : Theme.text);
         chip.setBackground(Comp.shape(c, active ? Theme.accent : Theme.raised,
-                Theme.RADIUS_CHIP, active ? null : Theme.line));
+                Theme.RADIUS_CHIP, null));
         chip.setTypeface(active
                 ? android.graphics.Typeface.create("sans-serif-medium",
                         android.graphics.Typeface.NORMAL)
@@ -151,11 +151,11 @@ public class Sheets {
                     });
             LinearLayout.LayoutParams editParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            editParams.topMargin = Theme.dp(a, 18);
+            editParams.topMargin = Theme.dp(a, 16);
             content.addView(editButton, editParams);
         } else {
             TextView hint = Comp.muted(a, a.getString(R.string.fixed_generated_readonly), 12);
-            hint.setPadding(0, Theme.dp(a, 18), 0, 0);
+            hint.setPadding(0, Theme.dp(a, 16), 0, 0);
             content.addView(hint);
         }
         if ("cash_in".equals(tx.type) || "cash_out".equals(tx.type)) {
@@ -164,7 +164,7 @@ public class Sheets {
             content.addView(hint);
         }
         LinearLayout deleteRow = Comp.row(a);
-        deleteRow.setPadding(0, Theme.dp(a, 18), 0, 0);
+        deleteRow.setPadding(0, Theme.dp(a, 16), 0, 0);
         deleteRow.addView(Comp.link(a, a.getString(R.string.action_delete), Theme.danger,
                 new View.OnClickListener() {
                     @Override
@@ -291,14 +291,22 @@ public class Sheets {
         content.addView(chipScroll(a, catChips));
 
         content.addView(Comp.label(a, a.getString(R.string.field_color)));
-        LinearLayout dots = Comp.row(a);
+        LinearLayout dots = Comp.col(a);
         final int[] colorValues = new int[Theme.POOL_COLORS_DARK.length + 1];
         colorValues[0] = 0;
         for (int i = 1; i < colorValues.length; i++) {
             colorValues[i] = Theme.poolColors(i - 1);
         }
         final View[] dotViews = new View[colorValues.length];
+        LinearLayout dotRow = null;
         for (int i = 0; i < dotViews.length; i++) {
+            if (i % 4 == 0) {
+                dotRow = Comp.row(a);
+                if (i > 0) {
+                    dotRow.setPadding(0, Theme.dp(a, 8), 0, 0);
+                }
+                dots.addView(dotRow);
+            }
             final int index = i;
             final int value = colorValues[i];
             final int shown = value == 0 ? Theme.action : value;
@@ -309,8 +317,8 @@ public class Sheets {
                     ? a.getString(R.string.a11y_color_accent)
                     : a.getString(R.string.a11y_color_n, i));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    Theme.dp(a, 40), Theme.dp(a, 40));
-            params.rightMargin = Theme.dp(a, 8);
+                    Theme.dp(a, 48), Theme.dp(a, 48));
+            params.rightMargin = i % 4 == 3 ? 0 : Theme.dp(a, 8);
             dot.setLayoutParams(params);
             dot.setClickable(true);
             dot.setFocusable(true);
@@ -325,7 +333,7 @@ public class Sheets {
                     }
                 }
             });
-            dots.addView(dot);
+            dotRow.addView(dot);
         }
         content.addView(dots);
 
@@ -338,7 +346,7 @@ public class Sheets {
         final int[] rollover = {p.rollover};
         if (edit) {
             content.addView(Comp.label(a, a.getString(R.string.field_month_end)));
-            LinearLayout roll = Comp.row(a);
+            LinearLayout roll = Comp.col(a);
             String[] labels = {
                     a.getString(R.string.rollover_global),
                     a.getString(R.string.rollover_carry),
@@ -357,9 +365,13 @@ public class Sheets {
                                 }
                             }
                         });
-                addChip(roll, rollChips[i]);
+                LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                chipParams.topMargin = i == 0 ? 0 : Theme.dp(a, 8);
+                roll.addView(rollChips[i], chipParams);
             }
-            content.addView(roll);
+            content.addView(roll, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
 
         Sheet.show(a, edit ? a.getString(R.string.pool_edit_title)
@@ -539,7 +551,7 @@ public class Sheets {
         content.addView(actions);
 
         LinearLayout deleteRow = Comp.row(a);
-        deleteRow.setPadding(0, Theme.dp(a, 14), 0, 0);
+        deleteRow.setPadding(0, Theme.dp(a, 16), 0, 0);
         deleteRow.addView(Comp.link(a, a.getString(R.string.pool_delete), Theme.danger,
                 new View.OnClickListener() {
                     @Override

@@ -8,26 +8,10 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.List;
 
 /** Start screen: one daily figure, then the things that need attention. */
 public class HomePage {
-
-    static String greeting(MainActivity a) {
-        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        int res;
-        if (hour < 12) {
-            res = R.string.greet_morning;
-        } else if (hour < 18) {
-            res = R.string.greet_afternoon;
-        } else {
-            res = R.string.greet_evening;
-        }
-        String base = a.getString(res);
-        String name = Prefs.name(a).trim();
-        return name.isEmpty() ? base : a.getString(R.string.greeting_with_name, base, name);
-    }
 
     static View build(final MainActivity a) {
         final Data d = new Data(a);
@@ -96,22 +80,18 @@ public class HomePage {
 
     // ---------------------------------------------------------------- header
 
-    /** The month as a quiet lead, then the personal greeting. */
+    /** The month is the page's context. */
     private static void addMasthead(MainActivity a, LinearLayout col) {
-        TextView month = Comp.text(a, MonthEngine.label(a), Theme.T_META, Theme.muted, false);
-        month.setPadding(0, Theme.dp(a, 6), 0, 0);
+        TextView month = Comp.title(a, MonthEngine.label(a));
+        month.setPadding(0, Theme.dp(a, 4), 0, 0);
         col.addView(month);
-
-        TextView hello = Comp.title(a, greeting(a));
-        hello.setPadding(0, Theme.dp(a, 10), 0, 0);
-        col.addView(hello);
     }
 
     private static void addHero(final MainActivity a, LinearLayout col, final Data d) {
         final LinearLayout hero = Comp.heroCard(a);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = Theme.dp(a, 18);
+        params.topMargin = Theme.dp(a, 16);
 
         View.OnClickListener explain = new View.OnClickListener() {
             @Override
@@ -125,15 +105,13 @@ public class HomePage {
             }
         };
 
-        TextView kicker = Comp.text(a, a.getString(d.days == 1
-                        ? R.string.home_today_left : R.string.home_per_day).toUpperCase(
-                        java.util.Locale.GERMANY),
-                10.5f, Theme.muted, true);
-        kicker.setLetterSpacing(0.09f);
+        String kickerText = a.getString(d.days == 1
+                ? R.string.home_today_left : R.string.home_per_day);
+        TextView kicker = Comp.text(a, kickerText, Theme.T_META, Theme.muted, true);
         hero.addView(kicker);
 
         TextView big = Comp.display(a, Money.format(d.perDay), Theme.T_FIGURE, Theme.text);
-        big.setPadding(0, Theme.dp(a, 2), 0, 0);
+        big.setPadding(0, Theme.dp(a, 4), 0, 0);
         Comp.oneLine(big, 24, Theme.T_FIGURE);
         hero.addView(big);
 
@@ -148,7 +126,7 @@ public class HomePage {
         }
         TextView sub = Comp.text(a, subline, Theme.T_META,
                 overdrawn ? Theme.danger : Theme.muted, false);
-        sub.setPadding(0, Theme.dp(a, 5), 0, 0);
+        sub.setPadding(0, Theme.dp(a, 4), 0, 0);
         hero.addView(sub);
         if (overdrawn) {
             TextView explanation = Comp.text(a,
@@ -162,7 +140,7 @@ public class HomePage {
         LinearLayout.LayoutParams ruleParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Theme.dp(a, 1)));
         ruleParams.topMargin = Theme.dp(a, 16);
-        ruleParams.bottomMargin = Theme.dp(a, 14);
+        ruleParams.bottomMargin = Theme.dp(a, 16);
         hero.addView(rule, ruleParams);
 
         hero.addView(Comp.statStrip(a,
@@ -185,12 +163,17 @@ public class HomePage {
         TextView meta = Comp.text(a, Text.daysLeft(a, d.days) + "  ·  "
                 + a.getString(R.string.home_total_line, Money.format(d.totalBudget)),
                 11, Theme.faint, false);
-        meta.setPadding(0, Theme.dp(a, 14), 0, 0);
+        meta.setPadding(0, Theme.dp(a, 16), 0, 0);
         hero.addView(meta);
 
         hero.setClickable(true);
         hero.setOnClickListener(explain);
-        hero.setContentDescription(a.getString(R.string.a11y_home_explain));
+        // The card is one tap target, so its description must carry the
+        // figures. A generic label would hide the daily amount from TalkBack.
+        hero.setContentDescription(a.getString(R.string.a11y_home_explain,
+                kickerText, Money.format(d.perDay), subline,
+                Money.format(d.available), Money.format(d.fixedTotal),
+                Money.format(d.free), Text.daysLeft(a, d.days)));
         Comp.press(hero);
         col.addView(hero, params);
     }
@@ -222,36 +205,15 @@ public class HomePage {
             }
         }
         if (quick.isEmpty()) {
-            // A fresh install has nothing to book yet. Give both paths a
-            // visible, quiet home instead of an empty section label.
-            LinearLayout empty = Comp.card(a);
-            empty.addView(Comp.text(a, a.getString(R.string.home_no_pools_title),
-                    Theme.T_BODY, Theme.text, true));
-            TextView hint = Comp.muted(a, a.getString(R.string.home_no_pools_hint), 11.5f);
-            hint.setPadding(0, Theme.dp(a, 4), 0, 0);
-            empty.addView(hint);
-            LinearLayout actions = Comp.row(a);
-            actions.setPadding(0, Theme.dp(a, 12), 0, 0);
-            TextView firstEntry = Comp.secondary(a, a.getString(R.string.action_add_entry),
-                    new View.OnClickListener() {
-                        @Override
-                        public void onClick(View v) {
-                            Sheets.entry(a, 0, null);
-                        }
-                    });
-            LinearLayout.LayoutParams entryParams = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            entryParams.rightMargin = Theme.dp(a, 8);
-            actions.addView(firstEntry, entryParams);
-            actions.addView(Comp.secondary(a, a.getString(R.string.pool_new_title),
-                    new View.OnClickListener() {
+            LinearLayout empty = Comp.empty(a, R.drawable.ic_wallet,
+                    a.getString(R.string.home_no_pools_title),
+                    a.getString(R.string.home_no_pools_hint),
+                    a.getString(R.string.home_new_pool), new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
                             Sheets.pool(a, null);
                         }
-                    }), new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            empty.addView(actions);
+                    });
             LinearLayout.LayoutParams emptyParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             emptyParams.topMargin = Theme.dp(a, 16);
@@ -259,20 +221,11 @@ public class HomePage {
             return;
         }
         LinearLayout quickHead = Comp.row(a);
-        quickHead.setPadding(0, Theme.dp(a, 16), 0, Theme.dp(a, 2));
+        quickHead.setPadding(0, Theme.dp(a, 16), 0, Theme.dp(a, 8));
         TextView quickLabel = Comp.text(a, a.getString(R.string.home_quick),
                 Theme.T_META, Theme.faint, false);
         quickHead.addView(quickLabel, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        // The general entry lives in the page instead of a dock that covers
-        // the last section. One tap from the first screen, no overlay.
-        quickHead.addView(Comp.link(a, a.getString(R.string.action_add_entry),
-                Theme.action, new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        Sheets.entry(a, 0, null);
-                    }
-                }));
         col.addView(quickHead);
         LinearLayout chips = Comp.row(a);
         chips.setPadding(0, 0, Theme.dp(a, 8), 0);
@@ -295,7 +248,7 @@ public class HomePage {
         scroll.addView(chips);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = Theme.dp(a, 4);
+        params.topMargin = Theme.dp(a, 8);
         col.addView(scroll, params);
     }
 
@@ -326,7 +279,7 @@ public class HomePage {
     private static View taskRow(final MainActivity a, final FixedCost f) {
         final boolean[] busy = {false};
         LinearLayout row = Comp.row(a);
-        row.setPadding(0, Theme.dp(a, 10), 0, Theme.dp(a, 10));
+        row.setPadding(0, Theme.dp(a, 12), 0, Theme.dp(a, 12));
 
         final TextView circle = Comp.text(a, "", Theme.T_META, Theme.muted, true);
         circle.setGravity(Gravity.CENTER);
@@ -334,7 +287,7 @@ public class HomePage {
         android.graphics.drawable.GradientDrawable shape =
                 new android.graphics.drawable.GradientDrawable();
         shape.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-        shape.setCornerRadius(Theme.dp(a, 9));
+        shape.setCornerRadius(Theme.dp(a, 8));
         shape.setColor(android.graphics.Color.TRANSPARENT);
         shape.setStroke(Theme.dp(a, 1), Theme.alpha(Theme.faint, 0.85f));
         circle.setBackground(shape);
@@ -346,7 +299,7 @@ public class HomePage {
         LinearLayout text = Comp.col(a);
         text.addView(Comp.text(a, f.name, Theme.T_BODY, Theme.text, false));
         if (f.poolId > 0) {
-            TextView sub = Comp.muted(a, Text.poolName(a, f.poolId), 11.5f);
+            TextView sub = Comp.muted(a, Text.poolName(a, f.poolId), 12);
             sub.setPadding(0, Theme.dp(a, 4), 0, 0);
             text.addView(sub);
         }
@@ -389,14 +342,14 @@ public class HomePage {
         titleBox.addView(Comp.text(a, a.getString(R.string.cash_wallet_title),
                 Theme.T_BODY, Theme.text, true));
         TextView hint = Comp.muted(a, cash == 0
-                ? a.getString(R.string.cash_empty) : a.getString(R.string.cash_hint), 11.5f);
+                ? a.getString(R.string.cash_empty) : a.getString(R.string.cash_hint), 12);
         hint.setSingleLine(true);
         hint.setEllipsize(android.text.TextUtils.TruncateAt.END);
         hint.setPadding(0, Theme.dp(a, 4), 0, 0);
         titleBox.addView(hint);
         head.addView(titleBox, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView value = Comp.money(a, Money.format(cash), 19,
+        TextView value = Comp.money(a, Money.format(cash), Theme.T_HEADING,
                 cash == 0 ? Theme.muted : Theme.text, false);
         value.setGravity(Gravity.END);
         head.addView(value);
@@ -444,13 +397,15 @@ public class HomePage {
                 }));
 
         if (recent.isEmpty()) {
-            LinearLayout empty = Comp.card(a);
-            empty.addView(Comp.text(a, a.getString(R.string.home_no_activity),
-                    Theme.T_BODY, Theme.text, true));
-            TextView hint = Comp.muted(a, a.getString(R.string.home_recent_empty_hint), 11.5f);
-            hint.setPadding(0, Theme.dp(a, 5), 0, 0);
-            empty.addView(hint);
-            col.addView(empty);
+            col.addView(Comp.empty(a, R.drawable.ic_list,
+                    a.getString(R.string.home_no_activity),
+                    a.getString(R.string.home_recent_empty_hint),
+                    a.getString(R.string.action_add_entry), new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            Sheets.entry(a, 0, null);
+                        }
+                    }));
             return;
         }
 

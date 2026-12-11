@@ -125,7 +125,7 @@ public class EntrySheet {
                             fillCats[0].run();
                             preview[0].run();
                         }
-                    });
+                    }, true);
             content.addView(segment, segmentParams);
         }
 
@@ -192,7 +192,7 @@ public class EntrySheet {
                 poolChips);
         content.addView(poolBlock);
         final TextView poolHint = Comp.muted(a, "", 12);
-        poolHint.setPadding(0, Theme.dp(a, 6), 0, 0);
+        poolHint.setPadding(0, Theme.dp(a, 8), 0, 0);
         content.addView(poolHint);
 
         final LinearLayout toChips = Comp.col(a);
@@ -412,7 +412,7 @@ public class EntrySheet {
 
         // ----------------------------------------------------------- preview
         final TextView previewView = Comp.muted(a, "", 12);
-        previewView.setPadding(0, Theme.dp(a, 10), 0, 0);
+        previewView.setPadding(0, Theme.dp(a, 12), 0, 0);
         content.addView(previewView);
 
         preview[0] = new Runnable() {
@@ -553,7 +553,7 @@ public class EntrySheet {
         content.addView(balance);
 
         TextView requiredHint = Comp.muted(a, a.getString(R.string.entry_required_hint), 11);
-        requiredHint.setPadding(0, Theme.dp(a, 10), 0, 0);
+        requiredHint.setPadding(0, Theme.dp(a, 12), 0, 0);
         content.addView(requiredHint);
         content.addView(Comp.requiredLabel(a, a.getString(R.string.field_amount)));
         final EditText amount = Comp.amountCenter(a, "");
@@ -613,8 +613,8 @@ public class EntrySheet {
 
     private static LinearLayout amountBox(Context c, final EditText amount) {
         LinearLayout box = Comp.col(c);
-        box.setBackground(Comp.shape(c, Theme.raised, Theme.RADIUS_CONTROL, Theme.line));
-        box.setPadding(Theme.dp(c, 18), Theme.dp(c, 14), Theme.dp(c, 18), Theme.dp(c, 14));
+        box.setBackground(Comp.shape(c, Theme.raised, Theme.RADIUS_CONTROL, null));
+        box.setPadding(Theme.dp(c, 16), Theme.dp(c, 16), Theme.dp(c, 16), Theme.dp(c, 16));
         box.setClickable(true);
         box.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -628,7 +628,7 @@ public class EntrySheet {
         row.addView(amount, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView symbol = Comp.text(c, Money.symbol(Money.code()), Theme.T_HEADING, Theme.muted, true);
-        symbol.setPadding(Theme.dp(c, 10), 0, 0, 0);
+        symbol.setPadding(Theme.dp(c, 8), 0, 0, 0);
         row.addView(symbol);
         box.addView(row);
         return box;
@@ -666,7 +666,7 @@ public class EntrySheet {
         chip.setMinHeight(Theme.dp(c, 48));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        params.leftMargin = index % 2 == 0 ? 0 : Theme.dp(c, 4);
+        params.leftMargin = index % 2 == 0 ? 0 : Theme.dp(c, 8);
         params.rightMargin = index % 2 == 0 ? Theme.dp(c, 4) : 0;
         row.addView(chip, params);
     }
@@ -695,7 +695,7 @@ public class EntrySheet {
                 : android.graphics.Typeface.create("sans-serif",
                         android.graphics.Typeface.NORMAL));
         chip.setBackground(Comp.shape(c, active ? Theme.accent : Theme.raised,
-                Theme.RADIUS_CHIP, active ? null : Theme.line));
+                Theme.RADIUS_CHIP, null));
     }
 
     private static void syncBlocks(String type, View pool, View to, View cat, View payment,

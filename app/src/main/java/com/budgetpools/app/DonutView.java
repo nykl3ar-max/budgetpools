@@ -33,7 +33,7 @@ public class DonutView extends View {
         selected = -1;
         progress = 0f;
         ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
-        animator.setDuration(650);
+        animator.setDuration(240);
         animator.setInterpolator(new DecelerateInterpolator());
         animator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override

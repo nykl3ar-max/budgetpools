@@ -75,13 +75,9 @@ public class TxPage {
 
     static View row(final MainActivity a, final Tx tx, boolean withDate) {
         LinearLayout row = Comp.row(a);
-        row.setPadding(0, Theme.dp(a, 10), 0, Theme.dp(a, 10));
+        row.setPadding(0, Theme.dp(a, 12), 0, Theme.dp(a, 12));
 
-        TextView mark = Comp.mark(a, typeGlyph(tx.type), Marks.typeColor(tx.type), 32);
-        LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(
-                Theme.dp(a, 32), Theme.dp(a, 32));
-        markParams.rightMargin = Theme.dp(a, 11);
-        row.addView(mark, markParams);
+        row.addView(Comp.glyph(a, typeGlyph(tx.type), Marks.typeColor(tx.type), 20, 8));
 
         Category cat = tx.categoryId > 0 ? a.db.category(tx.categoryId) : null;
         boolean transfer = "transfer".equals(tx.type);
@@ -131,6 +127,16 @@ public class TxPage {
             }
             meta.append(cat.displayName(a));
         }
+        // A saving and an expense both read as a minus in the amount. Name the
+        // type in the meta so a screen reader can tell them apart.
+        String typeLabel = Text.typeLabel(a, tx.type);
+        if (("saving".equals(tx.type) || "transfer".equals(tx.type))
+                && !title.equals(typeLabel) && !meta.toString().contains(typeLabel)) {
+            if (meta.length() > 0) {
+                meta.append(" \u00B7 ");
+            }
+            meta.append(typeLabel);
+        }
         if (withDate) {
             if (meta.length() > 0) {
                 meta.append(" \u00B7 ");
@@ -141,7 +147,7 @@ public class TxPage {
             meta.append(" \u00B7 ");
         }
         meta.append(Text.time(a, tx.ts));
-        TextView sub = Comp.muted(a, meta.toString(), 11.5f);
+        TextView sub = Comp.muted(a, meta.toString(), 12);
         sub.setSingleLine(true);
         sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
         sub.setPadding(0, Theme.dp(a, 4), 0, 0);
@@ -160,9 +166,9 @@ public class TxPage {
         } else {
             amount = "-" + Money.format(tx.amount);
         }
-        TextView value = Comp.money(a, amount, 14.5f, amountColor, true);
+        TextView value = Comp.money(a, amount, 15, amountColor, true);
         value.setGravity(Gravity.END);
-        value.setPadding(Theme.dp(a, 10), 0, 0, 0);
+        value.setPadding(Theme.dp(a, 8), 0, 0, 0);
         row.addView(value);
 
         row.setClickable(true);
@@ -194,7 +200,7 @@ public class TxPage {
                 a.recordsMonthOffset = 0;
                 a.render();
             }
-        });
+        }, true);
         LinearLayout.LayoutParams periodParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         periodParams.topMargin = Theme.dp(a, 12);
@@ -233,7 +239,7 @@ public class TxPage {
                 }));
         LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        summaryParams.topMargin = Theme.dp(a, 14);
+        summaryParams.topMargin = Theme.dp(a, 16);
         col.addView(summary, summaryParams);
 
         Comp.Segment viewMode = new Comp.Segment(a, new String[]{
@@ -245,7 +251,7 @@ public class TxPage {
                 a.recordsAnalysisOpen = index == 1;
                 a.render();
             }
-        });
+        }, true);
         LinearLayout.LayoutParams viewParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         viewParams.topMargin = Theme.dp(a, 12);
@@ -267,7 +273,7 @@ public class TxPage {
         LinearLayout bar = Comp.row(a);
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        barParams.topMargin = Theme.dp(a, 4);
+        barParams.topMargin = Theme.dp(a, 8);
 
         TextView previous = monthArrow(a, "\u2039", true, new View.OnClickListener() {
             @Override
@@ -281,6 +287,7 @@ public class TxPage {
 
         TextView label = Comp.display(a,
                 MonthEngine.labelForOffset(a, a.recordsMonthOffset), 16, Theme.text);
+        label.setTypeface(Theme.medium());
         label.setGravity(Gravity.CENTER);
         bar.addView(label, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -302,7 +309,7 @@ public class TxPage {
 
     private static TextView monthArrow(MainActivity a, String glyph, boolean enabled,
                                        View.OnClickListener click) {
-        TextView arrow = Comp.text(a, glyph, 22, enabled ? Theme.text : Theme.faint, false);
+        TextView arrow = Comp.text(a, glyph, 24, enabled ? Theme.text : Theme.faint, false);
         arrow.setGravity(Gravity.CENTER);
         arrow.setClickable(true);
         arrow.setOnClickListener(click);
@@ -320,14 +327,14 @@ public class TxPage {
         if (empty) {
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            params.topMargin = Theme.dp(a, 14);
+            params.topMargin = Theme.dp(a, 16);
             col.addView(Comp.empty(a, a.getString(R.string.records_analysis_empty),
                     a.getString(R.string.records_history_hint), null, null), params);
             return;
         }
         LinearLayout.LayoutParams firstParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        firstParams.topMargin = Theme.dp(a, 14);
+        firstParams.topMargin = Theme.dp(a, 16);
         col.addView(historyCard(a), firstParams);
 
         LinearLayout.LayoutParams donutParams = new LinearLayout.LayoutParams(
@@ -374,10 +381,17 @@ public class TxPage {
             }
         });
         LinearLayout searchRow = Comp.row(a);
-        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        boolean stackSearchActions = a.getResources().getConfiguration().fontScale >= 1.3f;
         searchRow.setPadding(0, Theme.dp(a, 16), 0, 0);
-        searchRow.addView(search, searchParams);
+        if (stackSearchActions) {
+            searchRow.setOrientation(LinearLayout.VERTICAL);
+            searchRow.addView(search, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            searchRow.addView(search, searchParams);
+        }
         TextView submit = Comp.link(a, a.getString(R.string.records_search_action),
                 Theme.action, new View.OnClickListener() {
                     @Override
@@ -386,8 +400,15 @@ public class TxPage {
                         a.render();
                     }
                 });
-        submit.setPadding(Theme.dp(a, 10), Theme.dp(a, 6), Theme.dp(a, 4), Theme.dp(a, 6));
-        searchRow.addView(submit);
+        submit.setPadding(Theme.dp(a, 8), Theme.dp(a, 8), Theme.dp(a, 4), Theme.dp(a, 8));
+        LinearLayout searchActions = searchRow;
+        if (stackSearchActions) {
+            searchActions = Comp.row(a);
+            searchActions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+            searchRow.addView(searchActions, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        searchActions.addView(submit);
         if (!a.recordsQuery.isEmpty()) {
             TextView clear = Comp.link(a, a.getString(R.string.action_clear), Theme.muted,
                     new View.OnClickListener() {
@@ -397,8 +418,8 @@ public class TxPage {
                             a.render();
                         }
                     });
-            clear.setPadding(Theme.dp(a, 8), Theme.dp(a, 6), 0, Theme.dp(a, 6));
-            searchRow.addView(clear);
+            clear.setPadding(Theme.dp(a, 8), Theme.dp(a, 8), 0, Theme.dp(a, 8));
+            searchActions.addView(clear);
         }
         col.addView(searchRow);
 
@@ -412,40 +433,16 @@ public class TxPage {
         for (int i = 0; i < filterCount; i++) {
             filters[i] = a.getString(FILTER_LABELS[i]);
         }
-        // Two compact rows of natural-width chips. Every filter stays visible
-        // without the equal-width slabs of a grid or a hidden chip behind a swipe.
-        LinearLayout filterGrid = Comp.col(a);
-        LinearLayout filterRow = null;
-        int chipsPerRow = a.getResources().getConfiguration().fontScale >= 1.3f ? 2 : 3;
-        for (int i = 0; i < filters.length; i++) {
-            final int index = i;
-            if (i % chipsPerRow == 0) {
-                filterRow = Comp.row(a);
-                if (i > 0) {
-                    filterRow.setPadding(0, Theme.dp(a, 8), 0, 0);
-                }
-                filterGrid.addView(filterRow);
-            }
-            TextView chip = Comp.chip(a, filters[i], a.recordsFilter == i,
-                    new View.OnClickListener() {
-                        @Override
-                        public void onClick(View v) {
-                            a.recordsFilter = index;
-                            a.render();
-                        }
-                    });
-            // maxLines, not setSingleLine: the latter drops the minimum height.
-            chip.setMaxLines(1);
-            chip.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            chipParams.rightMargin = Theme.dp(a, 8);
-            filterRow.addView(chip, chipParams);
-        }
         LinearLayout.LayoutParams filterParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        filterParams.topMargin = Theme.dp(a, 14);
-        col.addView(filterGrid, filterParams);
+        filterParams.topMargin = Theme.dp(a, 12);
+        col.addView(Comp.filterGrid(a, filters, a.recordsFilter, new Comp.OnIndex() {
+            @Override
+            public void onIndex(int index) {
+                a.recordsFilter = index;
+                a.render();
+            }
+        }), filterParams);
 
         // ---------------------------------------------------------- entries
         // The heading follows the filter, so it never claims more than the list shows.
@@ -522,10 +519,10 @@ public class TxPage {
         chart.setValues(a.db.monthlyExpenses(6));
         LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(a, 128));
-        chartParams.topMargin = Theme.dp(a, 10);
+        chartParams.topMargin = Theme.dp(a, 12);
         card.addView(chart, chartParams);
         TextView hint = Comp.muted(a, a.getString(R.string.records_history_hint), 11);
-        hint.setPadding(0, Theme.dp(a, 6), 0, 0);
+        hint.setPadding(0, Theme.dp(a, 8), 0, 0);
         card.addView(hint);
         return card;
     }
@@ -555,7 +552,7 @@ public class TxPage {
             }
             long categoryId = entry.getKey();
             LinearLayout row = Comp.row(a);
-            row.setPadding(0, Theme.dp(a, 10), 0, Theme.dp(a, 10));
+            row.setPadding(0, Theme.dp(a, 12), 0, Theme.dp(a, 12));
             TextView name = Comp.text(a, categoryId > 0
                             ? Text.categoryName(a, categoryId)
                             : a.getString(R.string.uncategorized),
@@ -568,7 +565,7 @@ public class TxPage {
             row.addView(Comp.text(a, pct + " %", Theme.T_LABEL, Theme.muted, false));
             TextView value = Comp.money(a, Money.format(amount), Theme.T_CONTROL,
                     Theme.text, false);
-            value.setPadding(Theme.dp(a, 10), 0, 0, 0);
+            value.setPadding(Theme.dp(a, 8), 0, 0, 0);
             row.addView(value);
             card.addView(row);
             shown++;
@@ -576,7 +573,7 @@ public class TxPage {
         if (restCount > 0) {
             card.addView(Comp.divider(a));
             LinearLayout row = Comp.row(a);
-            row.setPadding(0, Theme.dp(a, 10), 0, Theme.dp(a, 10));
+            row.setPadding(0, Theme.dp(a, 12), 0, Theme.dp(a, 12));
             row.addView(Comp.text(a,
                     a.getString(R.string.records_more_categories, restCount),
                     Theme.T_CONTROL, Theme.muted, false),
@@ -586,7 +583,7 @@ public class TxPage {
             row.addView(Comp.text(a, pct + " %", Theme.T_LABEL, Theme.muted, false));
             TextView restValue = Comp.money(a, Money.format(rest), Theme.T_CONTROL,
                     Theme.muted, false);
-            restValue.setPadding(Theme.dp(a, 10), 0, 0, 0);
+            restValue.setPadding(Theme.dp(a, 8), 0, 0, 0);
             row.addView(restValue);
             card.addView(row);
         }
@@ -655,8 +652,8 @@ public class TxPage {
 
         FrameLayout chart = new FrameLayout(a);
         LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(a, 178));
-        chartParams.topMargin = Theme.dp(a, 6);
+                ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(a, 180));
+        chartParams.topMargin = Theme.dp(a, 8);
         card.addView(chart, chartParams);
 
         final DonutView donut = new DonutView(a);
@@ -674,7 +671,7 @@ public class TxPage {
         TextView caption = Comp.text(a, a.getString(R.string.records_filter_expenses),
                 Theme.T_LABEL, Theme.muted, false);
         caption.setGravity(Gravity.CENTER);
-        caption.setPadding(0, Theme.dp(a, 3), 0, 0);
+        caption.setPadding(0, Theme.dp(a, 4), 0, 0);
         center.addView(caption);
         FrameLayout.LayoutParams centerParams = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -696,10 +693,10 @@ public class TxPage {
             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            nameParams.leftMargin = Theme.dp(a, 10);
+            nameParams.leftMargin = Theme.dp(a, 8);
             legend.addView(name, nameParams);
             TextView share = Comp.muted(a, shares[i] + " %", 11);
-            share.setPadding(Theme.dp(a, 8), 0, Theme.dp(a, 10), 0);
+            share.setPadding(Theme.dp(a, 8), 0, Theme.dp(a, 8), 0);
             legend.addView(share);
             legend.addView(Comp.money(a, Money.format(data[i]), Theme.T_META, Theme.text, true));
             final int tint = palette[i];

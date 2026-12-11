@@ -13,13 +13,7 @@ public class PoolsPage {
 
     static View build(final MainActivity a) {
         LinearLayout col = Comp.col(a);
-        col.addView(Comp.header(a, a.getString(R.string.home_pools),
-                a.getString(R.string.home_new_pool), new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        Sheets.pool(a, null);
-                    }
-                }));
+        col.addView(Comp.header(a, a.getString(R.string.home_pools), null, null));
 
         final List<Pool> pools = a.db.pools();
         final String monthKey = MonthEngine.currentKey(a);
@@ -27,9 +21,10 @@ public class PoolsPage {
             LinearLayout.LayoutParams emptyParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             emptyParams.topMargin = Theme.dp(a, 20);
-            col.addView(Comp.empty(a, a.getString(R.string.home_no_pools_title),
+            col.addView(Comp.empty(a, R.drawable.ic_wallet,
+                    a.getString(R.string.home_no_pools_title),
                     a.getString(R.string.home_no_pools_hint),
-                    a.getString(R.string.pool_new_title), new View.OnClickListener() {
+                    a.getString(R.string.home_new_pool), new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
                             Sheets.pool(a, null);
@@ -91,12 +86,6 @@ public class PoolsPage {
         int color = Theme.usageColorFor(spentValue, pool.budget, base);
 
         LinearLayout top = Comp.row(a);
-        View dot = Comp.dot(a, base, 9);
-        LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(
-                Theme.dp(a, 9), Theme.dp(a, 9));
-        dotParams.rightMargin = Theme.dp(a, 12);
-        top.addView(dot, dotParams);
-
         LinearLayout names = Comp.col(a);
         TextView name = Comp.text(a, pool.name, 16, Theme.text, true);
         name.setSingleLine(true);
@@ -106,7 +95,7 @@ public class PoolsPage {
             String categoryName = Text.categoryName(a, pool.categoryId);
             // A pool called "Freizeit" needs no second line saying "Freizeit".
             if (!categoryName.equalsIgnoreCase(pool.name)) {
-                TextView category = Comp.muted(a, categoryName, 11.5f);
+                TextView category = Comp.muted(a, categoryName, 12);
                 category.setPadding(0, Theme.dp(a, 4), 0, 0);
                 names.addView(category);
             }
@@ -121,9 +110,9 @@ public class PoolsPage {
         value.setGravity(Gravity.END);
         right.addView(value);
         TextView caption = Comp.text(a, a.getString(R.string.pools_balance_total),
-                10.5f, Theme.muted, true);
+                11, Theme.muted, true);
         caption.setGravity(Gravity.END);
-        caption.setPadding(0, Theme.dp(a, 3), 0, 0);
+        caption.setPadding(0, Theme.dp(a, 4), 0, 0);
         right.addView(caption);
         top.addView(right);
         card.addView(top);
@@ -131,34 +120,35 @@ public class PoolsPage {
         View bar = Comp.progress(a, pool.budget - spentValue, pool.budget, color, 6);
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(a, 6));
-        barParams.topMargin = Theme.dp(a, 14);
+        barParams.topMargin = Theme.dp(a, 16);
         card.addView(bar, barParams);
 
         LinearLayout bottom = Comp.row(a);
-        bottom.setPadding(0, Theme.dp(a, 11), 0, 0);
+        bottom.setPadding(0, Theme.dp(a, 12), 0, 0);
         TextView spentLine = Comp.muted(a, a.getString(R.string.pool_spent_line,
-                Money.format(spentValue), Money.format(pool.budget)), 11.5f);
+                Money.format(spentValue), Money.format(pool.budget)), 12);
         spentLine.setSingleLine(true);
         spentLine.setEllipsize(android.text.TextUtils.TruncateAt.END);
         bottom.addView(spentLine, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        if (pool.budget > 0) {
-            bottom.addView(Comp.badge(a,
-                    Theme.percentOf(spentValue, pool.budget) + " %", color));
-        } else {
-            bottom.addView(Comp.badge(a, a.getString(R.string.pool_no_budget),
-                    Theme.alpha(Theme.muted, 0.9f)));
-        }
+        String percentValue = pool.budget > 0
+                ? Theme.percentOf(spentValue, pool.budget) + " %"
+                : a.getString(R.string.pool_no_budget);
+        int percentColor = pool.budget > 0 && spentValue > 0 ? color : Theme.muted;
+        TextView percent = Comp.text(a, percentValue, 12, percentColor, true);
+        percent.setGravity(Gravity.END);
+        percent.setPadding(Theme.dp(a, 8), 0, 0, 0);
+        bottom.addView(percent);
         card.addView(bottom);
 
         if (pool.goal > 0) {
-            TextView goal = Comp.muted(a, Text.savedLine(a, saved, pool.goal), 11.5f);
+            TextView goal = Comp.muted(a, Text.savedLine(a, saved, pool.goal), 12);
             goal.setPadding(0, Theme.dp(a, 12), 0, 0);
             card.addView(goal);
             View goalBar = Comp.progressSaved(a, saved, pool.goal, base, 3);
             LinearLayout.LayoutParams goalParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(a, 3));
-            goalParams.topMargin = Theme.dp(a, 6);
+            goalParams.topMargin = Theme.dp(a, 8);
             card.addView(goalBar, goalParams);
         }
 
