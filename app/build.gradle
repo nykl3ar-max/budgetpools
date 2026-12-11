@@ -2,6 +2,14 @@ plugins {
     id 'com.android.application'
 }
 
+// Keep the release password out of the repository. The local file is ignored
+// by git; environment variables still override it.
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file("keystore/keystore.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+
 android {
     namespace 'com.budgetpools.app'
     compileSdk 36
@@ -19,11 +27,11 @@ android {
     signingConfigs {
         release {
             storeFile file("../keystore/budgetpools-release.jks")
-            // Never keep signing passwords in the repository. Set these
-            // environment variables in the release build environment.
-            storePassword System.getenv("BP_KEYSTORE_PASSWORD")
-            keyAlias System.getenv("BP_KEY_ALIAS") ?: "budgetpools"
-            keyPassword System.getenv("BP_KEY_PASSWORD") ?: System.getenv("BP_KEYSTORE_PASSWORD")
+            // The local, ignored keystore/keystore.properties supplies the
+            // password. Environment variables still override it.
+            storePassword System.getenv("BP_KEYSTORE_PASSWORD") ?: keystoreProperties.getProperty("storePassword")
+            keyAlias System.getenv("BP_KEY_ALIAS") ?: keystoreProperties.getProperty("keyAlias") ?: "budgetpools"
+            keyPassword System.getenv("BP_KEY_PASSWORD") ?: keystoreProperties.getProperty("keyPassword") ?: System.getenv("BP_KEYSTORE_PASSWORD") ?: keystoreProperties.getProperty("storePassword")
             enableV1Signing false
             enableV2Signing true
             enableV3Signing true

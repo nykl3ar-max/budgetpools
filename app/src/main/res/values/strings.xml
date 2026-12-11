@@ -15,24 +15,24 @@
     <string name="setup_counter">%1$d / %2$d</string>
     <string name="setup_income_title">Was kommt rein?</string>
     <string name="setup_pools_title">Wofür geht es raus?</string>
-    <string name="setup_profile_desc">Drei kurze Schritte, dann steht dein Monat. Alles lässt sich später ändern.</string>
-    <string name="setup_profile_hint">Name und Monatsstart kannst du später in den Einstellungen ändern. Beträge sind immer in Euro.</string>
-    <string name="setup_income_desc">Ein Betrag reicht. Wenn du ihn noch nicht weißt, kannst du ihn später eintragen.</string>
-    <string name="setup_income_optional">Kannst du auch leer lassen.</string>
-    <string name="setup_income_later">Später eintragen</string>
-    <string name="setup_pools_desc">Plane zuerst die zwei Dinge, für die du am häufigsten Geld ausgibst.</string>
-    <string name="setup_pools_hint_short">Lass Beträge oder Zeilen leer, wenn du noch nicht sicher bist.</string>
-    <string name="setup_pool_budget_label">Im Monat</string>
-    <string name="setup_review_title">Übersicht</string>
+    <string name="setup_profile_desc">Sprache, Name und dein Monatsrhythmus.</string>
+    <string name="setup_profile_hint">Name, Währung und Monatsstart lassen sich jederzeit in den Einstellungen ändern.</string>
+    <string name="setup_income_desc">Trage dein monatliches Einkommen ein. Wenn du es noch nicht weißt, kannst du es später ergänzen.</string>
+    <string name="setup_income_optional">Du kannst den Betrag auch leer lassen.</string>
+    <string name="setup_income_later">Mach ich später</string>
+    <string name="setup_pools_desc">Lege die Monatsbudgets an, die du brauchst.</string>
+    <string name="setup_pools_hint_short">Leere Zeilen werden übersprungen.</string>
+    <string name="setup_pool_budget_label">Budget</string>
+    <string name="setup_review_title">Zusammenfassung</string>
     <string name="setup_review_name">Name</string>
     <string name="setup_review_income">Einkommen</string>
     <string name="setup_review_pools">Pools</string>
-    <string name="setup_review_empty">Noch nichts</string>
+    <string name="setup_review_empty">Noch offen</string>
     <string name="setup_pool_name_hint">z. B. Lebensmittel</string>
     <string name="setup_pool_total">Verplant: %1$s</string>
     <string name="setup_finish_without_pools">Ohne Pools starten</string>
     <string name="setup_name">Dein Name (optional)</string>
-    <string name="setup_name_hint">Wie dürfen wir dich nennen?</string>
+    <string name="setup_name_hint">Name</string>
     <string name="setup_name_note">Erscheint in deinem Profil. Du kannst das auch weglassen.</string>
     <string name="setup_skip">Überspringen</string>
 
@@ -52,11 +52,11 @@
     <string name="pools_spent_month">Ausgegeben</string>
     <string name="pools_balance_total">Bestand</string>
     <string name="pools_budget_total">Budgets</string>
-    <string name="home_recent">Zuletzt eingetragen</string>
+    <string name="home_recent">Letzte Buchungen</string>
     <string name="home_all">Alle</string>
     <string name="home_no_pools_title">Noch keine Pools</string>
-    <string name="home_no_pools_hint">Mach dir einen Pool für dein Monatsbudget.</string>
-    <string name="home_no_activity">Noch nichts eingetragen.</string>
+    <string name="home_no_pools_hint">Lege deinen ersten Monatsbudget-Pool an.</string>
+    <string name="home_no_activity">Noch keine Buchungen.</string>
     <string name="home_quick">Schnell buchen</string>
 
     <!-- Actions -->
@@ -69,16 +69,16 @@
     <string name="action_move">Geld verschieben</string>
     <string name="action_add_entry">Neue Buchung</string>
     <string name="action_remove">Entfernen</string>
-    <string name="action_clear">Leeren</string>
-    <string name="action_pay_all">Alles bezahlen</string>
+    <string name="action_clear">Zurücksetzen</string>
+    <string name="action_pay_all">Alle bezahlen</string>
     <string name="action_add_expense">Ausgabe eintragen</string>
 
     <!-- Transaction types -->
     <string name="type_income">Einnahme</string>
     <string name="type_expense">Ausgabe</string>
     <string name="type_saving">Sparen</string>
-    <string name="type_cash_in">Bargeld rein</string>
-    <string name="type_cash_out">Bargeld raus</string>
+    <string name="type_cash_in">Bar-Einnahme</string>
+    <string name="type_cash_out">Bar-Ausgabe</string>
     <string name="type_transfer">Umbuchung</string>
 
     <!-- Pool dialogs -->
@@ -89,14 +89,14 @@
     <string name="pool_spent_line">%1$s von %2$s ausgegeben</string>
     <string name="pool_spent_label">Ausgegeben</string>
     <string name="pool_no_budget">Kein Budget</string>
-    <string name="pool_spent_input">Schon ausgegeben (optional)</string>
+    <string name="pool_spent_input">Bereits ausgegeben (optional)</string>
     <string name="opening_balance_note">Anfangsstand</string>
     <string name="pool_goal">Sparziel (optional)</string>
     <string name="pool_goal_label">Sparziel</string>
     <string name="pool_goal_line">%1$s von %2$s gespart</string>
     <string name="pool_recent">Letzte Buchungen</string>
     <string name="field_name">Name</string>
-    <string name="field_budget">Budget im Monat</string>
+    <string name="field_budget">Monatliches Budget</string>
     <string name="field_amount">Betrag</string>
     <string name="field_note">Notiz (optional)</string>
     <string name="field_date">Datum</string>
@@ -104,76 +104,76 @@
     <string name="field_pool">Pool</string>
     <string name="field_color">Farbe</string>
     <string name="field_month_end">Am Monatsende</string>
-    <string name="field_to_pool">In welchen Pool?</string>
-    <string name="field_automatic">Wie wird\'s bezahlt?</string>
+    <string name="field_to_pool">Ziel-Pool</string>
+    <string name="field_automatic">Abrechnung</string>
     <string name="field_type">Art</string>
     <string name="field_none">Keine</string>
-    <string name="field_payment">Bezahlt mit</string>
+    <string name="field_payment">Zahlungsart</string>
     <string name="percent_spent_label">Anteil</string>
 
-    <string name="rollover_global">Wie üblich</string>
-    <string name="rollover_carry">Rest bleibt im Pool</string>
-    <string name="rollover_reset">Frisch starten</string>
+    <string name="rollover_global">Globale Einstellung nutzen</string>
+    <string name="rollover_carry">Restbetrag übertragen</string>
+    <string name="rollover_reset">Auf Budget zurücksetzen</string>
 
-    <string name="err_name_required">Da fehlt noch ein Name.</string>
-    <string name="err_amount_invalid">Der Betrag stimmt so nicht.</string>
-    <string name="err_budget_required">Trag ein Budget ein – oder lass die Zeile weg.</string>
-    <string name="err_pool_required">Wähl noch einen Pool.</string>
-    <string name="err_same_pool">Nimm zwei verschiedene Pools.</string>
-    <string name="err_pool_choice">Wähl einen Pool – oder „Kein Pool“.</string>
+    <string name="err_name_required">Bitte einen Namen eingeben.</string>
+    <string name="err_amount_invalid">Bitte einen gültigen Betrag eingeben.</string>
+    <string name="err_budget_required">Bitte ein Budget eingeben oder die Zeile entfernen.</string>
+    <string name="err_pool_required">Bitte einen Pool auswählen.</string>
+    <string name="err_same_pool">Bitte zwei verschiedene Pools auswählen.</string>
+    <string name="err_pool_choice">Bitte einen Pool oder „Kein Pool“ auswählen.</string>
     <string name="no_pool">Kein Pool</string>
 
     <!-- Records -->
     <string name="records_title">Buchungen</string>
     <string name="records_filter_all">Alle</string>
     <string name="records_search_action">Suchen</string>
-    <string name="records_search_hint">Wonach suchst du?</string>
-    <string name="records_filter_transfer">Umbuchung</string>
+    <string name="records_search_hint">Titel, Kategorie oder Betrag</string>
+    <string name="records_filter_transfer">Umbuchungen</string>
     <string name="records_filter_expenses">Ausgaben</string>
     <string name="records_filter_income">Einnahmen</string>
     <string name="records_filter_savings">Sparen</string>
     <string name="records_filter_cash">Bargeld</string>
-    <string name="records_empty">Hier ist noch nichts.</string>
-    <string name="records_empty_hint">Sobald du etwas einträgst, steht es hier.</string>
+    <string name="records_empty">Keine Buchungen in diesem Zeitraum.</string>
+    <string name="records_empty_hint">Neue Ausgaben und Einnahmen erscheinen hier.</string>
     <string name="records_empty_search">Nichts gefunden für „%1$s“.</string>
-    <string name="records_list_title">Alle Einträge</string>
+    <string name="records_list_title">Alle Buchungen</string>
     <string name="records_view_list">Liste</string>
     <string name="records_view_analysis">Auswertung</string>
-    <string name="records_analysis_empty">Noch nichts ausgegeben.</string>
-    <string name="records_balance">Übrig</string>
+    <string name="records_analysis_empty">Noch keine Ausgaben in diesem Zeitraum.</string>
+    <string name="records_balance">Saldo</string>
     <string name="records_no_pool">Ohne Pool</string>
-    <string name="records_month_previous">Monat zurück</string>
-    <string name="records_month_next">Monat weiter</string>
+    <string name="records_month_previous">Vorheriger Monat</string>
+    <string name="records_month_next">Nächster Monat</string>
     <string name="records_history">Verlauf</string>
     <string name="records_history_hint">Ausgaben der letzten sechs Monate.</string>
     <string name="records_by_category">Nach Kategorie</string>
     <string name="records_by_pool">Nach Pool</string>
     <string name="records_more_categories">… und %1$d weitere</string>
     <string name="this_month">Dieser Monat</string>
-    <string name="all_time">Alle Monate</string>
-    <string name="tx_detail_title">Eintrag</string>
-    <string name="tx_delete_confirm">Eintrag löschen? Der Betrag kommt zurück in den Pool.</string>
-    <string name="tx_delete_confirm_nopool">Eintrag löschen?</string>
-    <string name="tx_cash_note">Bargeld läuft extra, außerhalb der Pools.</string>
+    <string name="all_time">Gesamter Zeitraum</string>
+    <string name="tx_detail_title">Buchung</string>
+    <string name="tx_delete_confirm">Diese Buchung löschen? Der Betrag wird wieder draufgerechnet.</string>
+    <string name="tx_delete_confirm_nopool">Diese Buchung löschen?</string>
+    <string name="tx_cash_note">Bargeld wird getrennt von den Pools geführt.</string>
 
     <!-- Fixed costs -->
     <string name="fixed_title">Fixkosten</string>
-    <string name="fixed_new">Fixkosten hinzufügen</string>
-    <string name="fixed_auto">Automatisch</string>
-    <string name="fixed_manual">Manuell</string>
-    <string name="fixed_mark_paid">Abhaken</string>
+    <string name="fixed_new">Neue Fixkosten</string>
+    <string name="fixed_auto">Automatisch abziehen</string>
+    <string name="fixed_manual">Manuell eintragen</string>
+    <string name="fixed_mark_paid">Als bezahlt eintragen</string>
     <string name="fixed_badge_paid">Bezahlt</string>
     <string name="fixed_open_short">Offen</string>
     <string name="fixed_empty">Noch keine Fixkosten.</string>
-    <string name="fixed_empty_hint">Miete, Strom oder Abo einmal anlegen – dann jeden Monat abhaken.</string>
+    <string name="fixed_empty_hint">Miete, Strom oder Abo einmal anlegen, dann jeden Monat abhaken.</string>
     <string name="fixed_rule">Automatik</string>
     <string name="fixed_global_auto">Fixkosten automatisch abziehen</string>
-    <string name="fixed_global_auto_desc">Gilt jeden Monat für Fixkosten, bei denen „wie eingestellt“ steht.</string>
-    <string name="fixed_total_label">Im Monat</string>
+    <string name="fixed_global_auto_desc">Gilt zu Beginn jedes Finanzmonats für Fixkosten mit der globalen Regel.</string>
+    <string name="fixed_total_label">Monatlich</string>
     <string name="fixed_paid">Bezahlt</string>
-    <string name="fixed_all_paid">Alles schon bezahlt</string>
-    <string name="fixed_generated_readonly">Diese Ausgabe kommt aus einer Fixkosten-Regel. Du kannst sie hier nicht ändern.</string>
-    <string name="confirm_delete_fixed">Diesen Posten löschen?</string>
+    <string name="fixed_all_paid">Alle Fixkosten bezahlt</string>
+    <string name="fixed_generated_readonly">Diese Ausgabe wurde aus einer Fixkosten-Regel erzeugt und ist schreibgeschützt.</string>
+    <string name="confirm_delete_fixed">Diese Fixkosten löschen?</string>
     <plurals name="fixed_pay_all_body">
         <item quantity="one">1 offener Fixkostenposten wird jetzt bezahlt, insgesamt %2$s.</item>
         <item quantity="other">%1$d offene Fixkosten werden jetzt bezahlt, insgesamt %2$s.</item>
@@ -182,14 +182,14 @@
     <!-- Cash -->
     <string name="cash_title">Bargeld</string>
     <string name="cash_wallet_title">In der Tasche</string>
-    <string name="cash_balance">Bargeld</string>
-    <string name="cash_empty">Noch nichts mit Bargeld.</string>
-    <string name="cash_hint">Zählt nicht zu den Pools.</string>
-    <string name="cash_in_title">Bargeld dazulegen</string>
-    <string name="cash_out_title">Bargeld rausnehmen</string>
-    <string name="cash_in_action">Dazulegen</string>
-    <string name="cash_out_action">Rausnehmen</string>
-    <string name="payment_account">Konto oder Karte</string>
+    <string name="cash_balance">Bargeldbestand</string>
+    <string name="cash_empty">Noch keine Bar-Buchungen.</string>
+    <string name="cash_hint">Getrennt von den Pools.</string>
+    <string name="cash_in_title">Bargeld einzahlen</string>
+    <string name="cash_out_title">Bargeld auszahlen</string>
+    <string name="cash_in_action">Einzahlen</string>
+    <string name="cash_out_action">Auszahlen</string>
+    <string name="payment_account">Konto / Karte</string>
     <string name="payment_cash">Bargeld</string>
 
     <!-- Settings -->
@@ -207,17 +207,17 @@
     <string name="a11y_close">Schließen</string>
     <string name="a11y_color_accent">Akzentfarbe</string>
     <string name="a11y_color_n">Farbe %1$d</string>
-    <string name="settings_name_remove">Name löschen</string>
-    <string name="settings_theme">Aussehen</string>
+    <string name="settings_name_remove">Name entfernen</string>
+    <string name="settings_theme">Darstellung</string>
     <string name="settings_theme_light">Hell</string>
     <string name="settings_theme_dark">Dunkel</string>
-    <string name="settings_theme_system">Wie das Handy</string>
-    <string name="settings_month_start">Monat beginnt am</string>
+    <string name="settings_theme_system">Systemstandard</string>
+    <string name="settings_month_start">Starttag des Finanzmonats</string>
     <string name="settings_month_start_value">Tag %1$d</string>
     <string name="settings_applock">App-Sperre</string>
-    <string name="settings_applock_desc">Beim Öffnen nach PIN, Muster oder Fingerabdruck fragen.</string>
+    <string name="settings_applock_desc">Beim Öffnen der App Geräte-PIN, Muster oder Biometrie verlangen.</string>
 
-    <string name="settings_finance">Finanzen</string>
+    <string name="settings_finance">Budget</string>
     <string name="settings_finance_desc">Monat, Pools &amp; Bargeld, Kategorien</string>
     <string name="settings_look">Darstellung &amp; Schutz</string>
     <string name="settings_look_desc">Aussehen, App-Sperre</string>
@@ -230,32 +230,32 @@
     <string name="settings_pools_section">Pools &amp; Bargeld</string>
     <string name="settings_categories_manage">Verwalten</string>
     <string name="settings_income">Einkommen</string>
-    <string name="settings_income_fixed">Jeden Monat gleich</string>
-    <string name="settings_income_manual">Selbst eintragen</string>
+    <string name="settings_income_fixed">Festes monatliches Einkommen</string>
+    <string name="settings_income_manual">Jeden Monat manuell eintragen</string>
     <string name="settings_income_manual_short">Manuell</string>
-    <string name="settings_income_amount">Einkommen im Monat</string>
-    <string name="settings_rollover">Rest im Pool lassen</string>
-    <string name="settings_rollover_desc">Das neue Budget kommt zum Rest dazu.</string>
-    <string name="settings_categories">Kategorien</string>
-    <string name="settings_cash_desc">Bargeld-Karte, Buttons und „Bezahlt mit“ anzeigen.</string>
-    <string name="settings_cash_off_hint">Bargeld ist aus. Deine Einträge bleiben.</string>
-    <string name="settings_start_setup">Einrichtung wiederholen</string>
+    <string name="settings_income_amount">Monatliches Einkommen</string>
+    <string name="settings_rollover">Restbetrag übertragen</string>
+    <string name="settings_rollover_desc">Standardeinstellung für Pools.</string>
+    <string name="settings_categories">Kategorien verwalten</string>
+    <string name="settings_cash_desc">Bargeld-Karte, Buttons und Zahlungsart anzeigen.</string>
+    <string name="settings_cash_off_hint">Bargeld ausgeblendet. Vorhandene Buchungen bleiben erhalten.</string>
+    <string name="settings_start_setup">Setup-Assistent starten</string>
     <string name="settings_setup_desc">Name, Einkommen und Pools neu festlegen.</string>
 
     <string name="settings_reminders">Erinnerungen</string>
-    <string name="settings_remind_fixed">Fixkosten fällig</string>
-    <string name="settings_remind_fixed_desc">Jeden Tag um 19 Uhr, solange Fixkosten offen sind.</string>
-    <string name="settings_remind_daily">Täglich erinnern</string>
-    <string name="settings_remind_daily_desc">Jeden Tag um 19 Uhr: kurz Ausgaben eintragen.</string>
+    <string name="settings_remind_fixed">Fällige Fixkosten</string>
+    <string name="settings_remind_fixed_desc">Täglicher Hinweis um 19 Uhr, solange manuelle Fixkosten offen sind.</string>
+    <string name="settings_remind_daily">Tägliche Buchung</string>
+    <string name="settings_remind_daily_desc">Täglicher Hinweis um 19 Uhr zum Eintragen der Ausgaben.</string>
 
     <string name="settings_data">Daten</string>
-    <string name="settings_reset">Alle Finanzdaten löschen</string>
-    <string name="settings_reset_desc">Einmal bestätigen. Danach sind Pools, Buchungen und Fixkosten weg.</string>
+    <string name="settings_reset">Alle Daten zurücksetzen</string>
+    <string name="settings_reset_desc">Löscht alle Finanzdaten nach zwei Bestätigungen.</string>
     <string name="settings_version_line">Budgetpools · v%1$s</string>
     <string name="settings_update_section">Updates</string>
     <string name="settings_check_update">Nach Updates suchen</string>
-    <string name="settings_update_desc">Geht nur online, wenn du hier tippst.</string>
-    <string name="settings_update_interval">Updates prüfen</string>
+    <string name="settings_update_desc">Nutzt kurz deine Internetverbindung nur, wenn du diese Schaltfläche antippst.</string>
+    <string name="settings_update_interval">Update-Prüfung</string>
     <string name="update_daily">Täglich</string>
     <string name="update_weekly">Wöchentlich</string>
     <string name="update_monthly">Monatlich</string>
@@ -264,13 +264,13 @@
     <!-- Categories -->
     <string name="categories_title">Kategorien</string>
     <string name="categories_presets">Vorlagen</string>
-    <string name="categories_custom">Deine Kategorien</string>
+    <string name="categories_custom">Eigene Kategorien</string>
     <string name="categories_new">Neue Kategorie</string>
     <string name="categories_empty">Noch keine eigenen Kategorien.</string>
-    <string name="categories_hint">Vorlagen kannst du ausblenden und wieder zeigen. Deine eigenen kannst du umbenennen oder löschen.</string>
+    <string name="categories_hint">Vorlagen lassen sich aus- und wieder einblenden. Eigene Kategorien lassen sich umbenennen oder löschen.</string>
     <string name="categories_hidden">Ausgeblendet</string>
     <string name="categories_edit_title">Kategorie bearbeiten</string>
-    <string name="confirm_delete_category">Kategorie löschen? Die Beträge bleiben.</string>
+    <string name="confirm_delete_category">Diese Kategorie löschen? Beträge bestehender Buchungen bleiben erhalten.</string>
 
     <string name="preset_rent">Miete</string>
     <string name="preset_groceries">Lebensmittel</string>
@@ -278,33 +278,33 @@
     <string name="uncategorized">Ohne Kategorie</string>
 
     <!-- Updates -->
-    <string name="update_checking">Ich schaue nach Updates…</string>
-    <string name="update_available">Es gibt Version %1$s. Du hast %2$s.</string>
-    <string name="update_none">Du hast schon die neueste Version (%1$s).</string>
+    <string name="update_checking">Suche nach Updates</string>
+    <string name="update_available">Version %1$s ist verfügbar. Du nutzt %2$s.</string>
+    <string name="update_none">Du nutzt bereits die aktuelle Version (%1$s).</string>
     <string name="update_offline">Kein Internet. Ich kann gerade nicht nachsehen.</string>
-    <string name="update_unavailable">Ich konnte die Infos zur neuen Version nicht laden (HTTP %1$d).</string>
-    <string name="update_open_release">Zur Download-Seite</string>
-    <string name="update_untrusted_source">Die Seite sieht nicht seriös aus. Ich habe nichts geöffnet.</string>
-    <string name="update_open_failed">Die Seite ließ sich nicht öffnen.</string>
+    <string name="update_unavailable">Release-Informationen konnten nicht gelesen werden (HTTP %1$d). Das Repository ist nicht öffentlich erreichbar.</string>
+    <string name="update_open_release">Release-Seite öffnen</string>
+    <string name="update_untrusted_source">Die Update-Quelle ist nicht vertrauenswürdig. Es wurde nichts geöffnet.</string>
+    <string name="update_open_failed">Die Release-Seite konnte nicht geöffnet werden.</string>
     <string name="update_title">Update</string>
 
     <!-- Reset -->
-    <string name="reset_title">Wirklich alles löschen?</string>
-    <string name="reset_body">Pools, Buchungen und Fixkosten werden gelöscht. Das lässt sich nicht rückgängig machen.</string>
-    <string name="reset_confirm">Ja, alles löschen</string>
+    <string name="reset_title">Alle Daten löschen?</string>
+    <string name="reset_body">Alle Pools, Buchungen und Fixkosten werden gelöscht. Das kann nicht rückgängig gemacht werden.</string>
+    <string name="reset_confirm">Alle Daten löschen</string>
 
     <!-- Lock -->
-    <string name="lock_title">Budgetpools ist zu</string>
-    <string name="lock_body">Mit PIN, Muster oder Fingerabdruck aufmachen.</string>
-    <string name="lock_unlock">Aufmachen</string>
-    <string name="lock_no_credential">Richte zuerst eine PIN, ein Muster oder den Fingerabdruck ein.</string>
+    <string name="lock_title">Budgetpools ist gesperrt</string>
+    <string name="lock_body">Mit Geräte-PIN, Muster oder Biometrie entsperren.</string>
+    <string name="lock_unlock">Entsperren</string>
+    <string name="lock_no_credential">Bitte zuerst eine Geräte-PIN, ein Muster oder Biometrie einrichten.</string>
 
     <!-- Notes -->
-    <string name="auto_income_note">Einkommen</string>
+    <string name="auto_income_note">Monatliches Einkommen</string>
     <string name="auto_fixed_note">Fixkosten: %1$s</string>
-    <string name="confirm_delete_pool">Pool mit allen Einträgen löschen? Fixkosten, die dazugehören, bleiben – nur ohne Pool.</string>
+    <string name="confirm_delete_pool">Diesen Pool mit allen Buchungen löschen? Verknüpfte Fixkosten bleiben erhalten und werden vom Pool getrennt.</string>
     <string name="name_dialog_title">Dein Name</string>
-    <string name="month_day_title">Monat beginnt am</string>
+    <string name="month_day_title">Starttag des Finanzmonats</string>
     <string name="month_day_new_month">Ab diesem Tag beginnt jetzt ein neuer Monat: Einkommen und Fixkosten laufen wie bei einem Monatswechsel, Pools starten nach ihrer Regel neu.</string>
     <string name="month_day_back">Der Monat springt damit zurück: Die Startseite zeigt dann einen anderen Monat. Gebucht wird nichts.</string>
 
@@ -314,25 +314,25 @@
     <string name="stat_manual">Manuell</string>
     <string name="today">Heute</string>
     <string name="yesterday">Gestern</string>
-    <string name="home_tasks">Noch offen</string>
-    <string name="home_no_income">Noch kein Einkommen eingetragen</string>
-    <string name="home_recent_empty_hint">Sobald du etwas einträgst, taucht es hier auf.</string>
-    <string name="home_explain_title">So kommt die Zahl zustande</string>
-    <string name="home_explain_body">Einnahmen: %1$s\nFixkosten ohne Pool: %2$s\nBudgets der Pools: %3$s\nDirekt ausgegeben: %4$s\n\nFrei: %5$s\nInsgesamt: %6$s\nPro Tag: %7$s\n\nDie Budgets der Pools sind schon reserviert. Fixkosten mit Pool zahlst du aus dem Pool. Ausgaben ohne Pool gehen extra vom freien Geld ab.</string>
+    <string name="home_tasks">Offene Aufgaben</string>
+    <string name="home_no_income">Noch kein Einkommen hinterlegt</string>
+    <string name="home_recent_empty_hint">Sobald du etwas buchst, erscheint es hier.</string>
+    <string name="home_explain_title">So rechnet die Startseite</string>
+    <string name="home_explain_body">Einnahmen: %1$s\nFixkosten ohne Pool: %2$s\nPool-Budgets: %3$s\nDirekte Ausgaben: %4$s\n\nFrei verfügbar: %5$s\nGesamt verfügbar: %6$s\nPro Tag: %7$s\n\nPool-Budgets sind bereits reserviert. Fixkosten mit Pool werden aus ihrem Pool bezahlt; direkte Ausgaben ohne Pool werden zusätzlich vom freien Betrag abgezogen.</string>
     <plurals name="days_left_count">
         <item quantity="one">%1$d Tag übrig</item>
         <item quantity="other">%1$d Tage übrig</item>
     </plurals>
 
     <string name="entry_preview">%1$s danach: %2$s übrig</string>
-    <string name="entry_preview_hint">%1$s gerade: %2$s</string>
-    <string name="entry_required_hint">Was ein * hat, musst du ausfüllen.</string>
+    <string name="entry_preview_hint">%1$s aktuell: %2$s</string>
+    <string name="entry_required_hint">Mit * markierte Felder sind Pflicht.</string>
     <string name="entry_pool_balance">%2$s übrig in %1$s</string>
-    <string name="entry_edit_title">Eintrag bearbeiten</string>
-    <string name="setup_pool_live">Rein: %1$s · verplant: %2$s · Puffer: %3$s</string>
-    <string name="setup_income_fixed_hint">Kommt am %1$d. automatisch rein.</string>
-    <string name="setup_income_manual_hint">Diesen Monat buchen wir sie einmal, danach trägst du sie selbst ein.</string>
-    <string name="setup_income_mode">Wie kommt es rein?</string>
+    <string name="entry_edit_title">Buchung bearbeiten</string>
+    <string name="setup_pool_live">Verfügbar %1$s · verplant %2$s · Puffer %3$s</string>
+    <string name="setup_income_fixed_hint">Wird am %1$d. des Monats automatisch gebucht.</string>
+    <string name="setup_income_manual_hint">Du buchst dein Einkommen jeden Monat selbst.</string>
+    <string name="setup_income_mode">Eingangsart</string>
     <string name="setup_back">Zurück</string>
     <string name="setup_next">Weiter</string>
     <string name="setup_finish">Fertig</string>
@@ -340,17 +340,17 @@
 
     <!-- Notifications -->
     <string name="notif_channel">Erinnerungen</string>
-    <string name="notif_channel_desc">Hinweise zu Fixkosten und Einträgen</string>
-    <string name="notif_fixed_title">Noch offen: Fixkosten</string>
+    <string name="notif_channel_desc">Hinweise zu Fixkosten und Buchungen</string>
+    <string name="notif_fixed_title">Offene Fixkosten</string>
     <plurals name="notif_fixed_body">
         <item quantity="one">1 Fixkostenposten ist offen, zusammen %2$s.</item>
         <item quantity="other">%1$d Fixkostenposten sind offen, zusammen %2$s.</item>
     </plurals>
-    <string name="notif_daily_title">Was hast du ausgegeben?</string>
-    <string name="notif_daily_body">Kurz eintragen, dann passt es wieder.</string>
+    <string name="notif_daily_title">Ausgaben eintragen</string>
+    <string name="notif_daily_body">Halte deine Buchungen aktuell.</string>
     <string name="notif_update_channel">Updates</string>
-    <string name="notif_update_channel_desc">Sagt Bescheid, wenn es eine neue Version gibt.</string>
-    <string name="notif_update_title">Neues Update ist da</string>
-    <string name="notif_update_body">Version %1$s ist da. Tippen, um zur Download-Seite zu gehen.</string>
+    <string name="notif_update_channel_desc">Meldet neue Versionen von Budgetpools.</string>
+    <string name="notif_update_title">Update verfügbar</string>
+    <string name="notif_update_body">Version %1$s ist verfügbar. Antippen, um die Release-Seite zu öffnen.</string>
 
 </resources>
